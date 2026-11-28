@@ -1,0 +1,106 @@
+{
+  "id": "1637f5de4e87",
+  "title": "codemother's commons machine takes each write as a request and lands it as its own commit",
+  "owning_intention": "cairn/devices/codemother/machines/commons/intention+why.json",
+  "intention": "codemother holds a commons machine that answers queueme with a list of commons writes, takes the requests one at a time in arrival order, writes each through the artifact door, commits only its paths on main, pulls, pushes, and replies to the asker with the commit.",
+  "why": "Outline 9.4.15 (Akien 2026-11-28): 'we just give codemother a handler path to a machine that takes care of cairn commons. all this who's got the card goes away'. One owner gates writes (Law 6).",
+  "traces_to": "Law 6: everything has exactly one owner, and the owner alone gates writes.",
+  "how": "Copy clearance/gate.py's deferred FIFO worker into a CommonsGate (DOOR='commons', verb queueme). Its _run validates the body, writes each entry through cairn.tools.artifact.artifact.write, runs git add -- <paths>, commits -- <paths> with Asked-by and Commons-Writer trailers, pulls --rebase and pushes, and replies by reply_to. Register it in shim.py declared_machines, deferred. Red-first proof in a scratch commons with a bare origin.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "two requests queued together land as two commits on origin main, in arrival order, each commit touching only its own request's paths"
+      },
+      {
+        "n": 2,
+        "claim": "an unrelated dirty file in the commons tree is in neither commit and is still dirty afterwards"
+      },
+      {
+        "n": 3,
+        "claim": "each asker is answered by reply_to with its own commit's sha, and that sha is reachable from origin/main"
+      },
+      {
+        "n": 4,
+        "claim": "a request naming a path outside the commons root, or arriving while the commons HEAD is not main, is refused with the reason named, and nothing is written or committed"
+      },
+      {
+        "n": 5,
+        "claim": "codemother's shim declares a commons gate built deferred"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: gate.py holds CommonsGate(participant=None, roots=None, deferred=False), whose queueme answers the body {\"writes\": [{\"path\": <commons-relative>, \"verb\": <artifact door verb>, \"content\": <whole new text>}], \"why\": <one line>}. _QUEUES/_WORKERS/_START, the deferred branch of queueme, _settle, _reply and _work are copied from clearance/gate.py with DOOR='commons'. _run refuses (accepted False, refusal, reason) a body with no writes, a path that resolves outside the commons root, and a commons whose `git symbolic-ref --short HEAD` is not main. Otherwise it writes each entry with artifact.write(root/path, content, verb=..., why=f'{why} (asked by {sender})'), then runs git add -- <paths>, then git commit -q -m <why> -m 'Asked-by: <sender>' -m 'Commons-Writer: codemother' -- <paths>, then git pull --rebase -q and git push -q. It answers {accepted True, sha, paths, asked_by}. A failure after the commit is answered accepted True with after_commit naming it. The commons root is roots['commons'] or the live repo-sibling CairnCommons; a bus caller cannot choose it. Imports no device (RULE 1).",
+      "writes_to": [
+        "cairn/devices/codemother/machines/commons/gate.py",
+        "cairn/devices/codemother/machines/commons/__init__.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/tools/artifact/artifact.py",
+        "cairn/machines/ticket/ticket.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: shim.py declared_machines adds \"commons\": CommonsGate(participant=Voice(self._bus), deferred=True) beside clearance.",
+      "writes_to": [
+        "cairn/devices/codemother/shim.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/shim.py"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: the machine's charter intention+why.json: role, why (9.4.15 verbatim), public_interface 'devices/codemother/0/machines/commons/queueme {writes, why}', how_it_learns, and its owner codemother. History and state are projected by its first crossing.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/commons/intention+why.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/intention+why.json"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "D4: the red-first proof builds a scratch commons git repo on branch main with a bare origin, names it to the artifact door with set_diagnostic_roots, and builds the gate with roots={'commons': ...} and a participant stub that records posts. One tooth per clause; PROVES = {'1637f5de4e87': {...}}.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/commons/proofs/test_two_asks_land_as_two_commits_in_arrival_order.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_crossings_commit_never_holds_codemothers_lock.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/commons/gate.py",
+      "cairn/devices/codemother/machines/commons/__init__.py",
+      "cairn/devices/codemother/shim.py",
+      "cairn/devices/codemother/machines/commons/intention+why.json",
+      "cairn/devices/codemother/machines/commons/proofs/test_two_asks_land_as_two_commits_in_arrival_order.py",
+      "cairn/devices/codemother/machines/commons/history.json",
+      "cairn/devices/codemother/machines/commons/state.json",
+      "cairn/devices/codemother/machines/commons/validations/"
+    ],
+    "out": [
+      "every caller of the commons (the cast door, question door, saveslate, chart_gate, tester): children of 696eac5779a5",
+      "cairn-side crossing records (commit_crossing_records): a sibling child"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-28",
+      "saw": "akienasus_cc_0 and akiendelllinux_cc_0 idled on each other's dirt in the one house commons tree (~/dev/src/CairnCommons on akiendelllinux), and the shared-index guard refused the orchestrator's commit; 3647 and ff09's closes each needed hand commits of crossing records there before clearance took the next step",
+      "how": "the orchestrator's report and this session's own refused PROVEME crossing ('commons dirty') on 364704f371dd"
+    },
+    {
+      "when": "2026-11-28",
+      "saw": "akiendell's BUILDME crossings dropped their history entry n=2 (ff0959ce2955, 00954ec7e8e5): commit_crossing_records committed onto the checked-out branch (crlf-red-first, 184e13ec5) and a land cut from origin/main left it behind",
+      "how": "akiendell_cc_0's measurement relayed by the orchestrator; ff09's close refused 'no build to answer' until build_commits was written"
+    }
+  ]
+}
