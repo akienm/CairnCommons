@@ -1,16 +1,16 @@
 {
   "id": "b6225d5c77ef",
   "title": "session open reds a repo whose git hooks do not match their tracked sources",
-  "owning_intention": "bin/intention+why.json",
-  "intention": "The session-open banner (bin/cmd/slate) reads the cairn checkout's and the commons' .git/hooks and prints a red line for each of pre-commit, commit-msg and post-merge that is missing or differs from what its tracked installer writes for this checkout, naming the installer command that fixes it.",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "At session open, a check owned by the cc device (cairn/devices/cc/hooks_check.py, run by its instance shortcut cairn/devices/cc/0/bin/hookcheck, registered as its own SessionStart hook) reads the cairn checkout's and the commons' .git/hooks and prints a red line for each of pre-commit, commit-msg and post-merge that is missing or differs from what its tracked installer writes for this checkout, naming the installer command that fixes it. Repo-root bin/ is not touched (outline 5.4.3.7).",
   "why": "Measured 2026-11-28 on akienasus: both repos' .git/hooks held only *.sample from the 11-11 clone on, so every commit there skipped the suite reseal and the artifact and title checks, and nothing red it. 880a's build 7c1bd5562 left 87 tester seals stale; 0a80's 1b39efea0 left skills/design stale. A box with no hooks is invisible.",
   "traces_to": "Law 4 (a rule that matters is enforced by physics: an uninstalled hook enforces nothing); Law 7 (errors are loud at diagnostic surfaces)",
-  "how": "Add a hooks check to bin/cmd/slate beside _live_troubles. For each repo (the cairn checkout bin/cairn runs from, the commons root it resolves) and each hook: cairn pre-commit compares to cairn/devices/tester/hooks/pre-commit (as reseal.py verify_hook does, via its published CLI or function); the commons pre-commit and both commit-msg hooks compare to what cairn artifact install-hook / install-title-hook write; both post-merge hooks compare to what cairn/tools/intentions_model_compiler/recompile_gate.sh install writes, its GATE= line normalised to this checkout. Print missing or drifted hooks as red lines with the fixing command. Never install anything. Red-first proof in bin/proofs builds scratch repos.",
+  "how": "cairn/devices/cc/hooks_check.py: for each repo (the cairn checkout, the commons beside it) and each hook, compare the installed file to its tracked source: the cairn pre-commit through the tester's published `cairn test --reseal-verify`; the commons pre-commit and both commit-msg hooks to what `cairn artifact install-hook` / `install-title-hook` write; both post-merge hooks to what cairn/tools/intentions_model_compiler/recompile_gate.sh install writes, its GATE= line normalised to this checkout. Reach each installer only through its CLI (RULE 1). Print missing or drifted hooks as red lines with the fixing command; never install. cairn/devices/cc/0/bin/hookcheck runs it; .claude/settings.json gains a SessionStart entry for it (standing approval, CLAUDE.md). Red-first proof in cairn/devices/cc/proofs builds scratch repos.",
   "falsifier": {
     "clauses": [
       {
         "n": 1,
-        "claim": "a scratch repo whose .git/hooks holds only *.sample has every expected hook named missing by the session-open check, printed red above the slate"
+        "claim": "a scratch repo whose .git/hooks holds only *.sample has every expected hook named missing by the session-open hook check, each as a red line naming its installer"
       },
       {
         "n": 2,
@@ -25,12 +25,12 @@
   "decisions": [
     {
       "n": 1,
-      "text": "D1: bin/cmd/slate gains the hooks check and prints its reds at session open.",
+      "text": "D1: cairn/devices/cc/hooks_check.py holds the check; cairn/devices/cc/0/bin/hookcheck runs it.",
       "writes_to": [
-        "bin/cmd/slate"
+        "cairn/devices/cc/hooks_check.py",
+        "cairn/devices/cc/0/bin/hookcheck"
       ],
       "reads": [
-        "bin/cmd/slate",
         "cairn/devices/tester/reseal.py",
         "cairn/tools/artifact/__main__.py",
         "cairn/tools/intentions_model_compiler/recompile_gate.sh"
@@ -38,19 +38,33 @@
     },
     {
       "n": 2,
-      "text": "D2: the proof builds scratch repos, one tooth per clause.",
+      "text": "D2: .claude/settings.json registers cairn/devices/cc/0/bin/hookcheck as a SessionStart hook (standing approval, CLAUDE.md).",
       "writes_to": [
-        "bin/proofs/test_session_open_reds_a_repo_whose_hooks_do_not_match.py"
+        ".claude/settings.json"
+      ],
+      "reads": [
+        ".claude/settings.json"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: the proof builds scratch repos, one tooth per clause.",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_session_open_reds_a_repo_whose_hooks_do_not_match.py"
       ],
       "reads": []
     }
   ],
   "bounds": {
     "in": [
-      "bin/cmd/slate",
-      "bin/proofs/test_session_open_reds_a_repo_whose_hooks_do_not_match.py"
+      "cairn/devices/cc/hooks_check.py",
+      "cairn/devices/cc/0/bin/hookcheck",
+      ".claude/settings.json",
+      "cairn/devices/cc/intention+why.json",
+      "cairn/devices/cc/proofs/test_session_open_reds_a_repo_whose_hooks_do_not_match.py"
     ],
     "out": [
+      "bin/",
       "every other component"
     ]
   },
