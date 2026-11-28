@@ -1,46 +1,70 @@
 {
   "id": "ff0959ce2955",
-  "title": "the red proof cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py reseals green",
+  "title": "the ticket door accepts a CRLF ticket on read and normalises it to LF on write",
   "owning_intention": "cairn/tools/base/intention+why.json",
-  "intention": "cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py reseals green, so the red the tester found is not lost.",
-  "why": "Outline 9.4.2.3.7.5 (reds don't get lost): the tester measured it. cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py ran red; teeth red: test_a_crlf_ticket_takes_a_phase_write_and_stays_crlf, test_an_lf_ticket_stays_lf.",
+  "intention": "ticket_file.ticket_shape reads a CRLF ticket as its LF self, and a phase write lands canonical LF and names the normalisation in the journal why.",
+  "why": "From idea d071861c4b91. Measured 2026-11-28 on akiendell: a ticket written with Path.write_text is CRLF, and ticket_shape raised IllegalTransition ('the ticket serialisation cannot be reproduced') comparing raw bytes with LF-only json.dumps. That reds the outline_check stub proofs opens_a_question_per_conflict, reuses_a_hand_opened_question and opens_only_on_a_line_the_ticket_touches on Windows while they are green on Linux. Akien: the door accepts and normalises. LF stays the one canonical form; the artifact door already refuses CRLF on write (f9ba6c89844d), so only reads need the tolerance.",
   "traces_to": "Law 7 (errors are permanent in records of truth); outline 9.4.2.3.7.5",
-  "how": "Find why cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py reds and fix it so that the proof reseals green. Keys: red:cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py::test_a_crlf_ticket_takes_a_phase_write_and_stays_crlf, red:cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py::test_an_lf_ticket_stays_lf.",
+  "how": "ticket_shape compares raw.replace(CRLF, LF); write_ticket appends a normalisation note to the journal why when the file on disk stood CRLF. The artifact door is untouched.",
   "falsifier": {
     "clauses": [
       {
         "n": 1,
-        "claim": "the proof reseals green"
+        "claim": "a CRLF ticket takes a phase write: ticket_shape accepts it and the file lands canonical LF"
+      },
+      {
+        "n": 2,
+        "claim": "the journal why handed to the door names the CRLF -> LF normalisation"
+      },
+      {
+        "n": 3,
+        "claim": "an LF ticket stays LF and its why carries no normalisation note"
       }
     ]
   },
   "bounds": {
     "in": [
+      "cairn/tools/base/ticket_file.py",
       "cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py"
     ],
     "out": [
-      "every other component"
+      "every other component",
+      "cairn/tools/artifact/artifact.py"
     ]
   },
   "measured": [
     {
       "when": "2026-11-28",
-      "saw": "cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py ran red; teeth red: test_a_crlf_ticket_takes_a_phase_write_and_stays_crlf, test_an_lf_ticket_stays_lf",
-      "how": "the tester's run, record C:/automation/local/cairn/cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py; keys red:cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py::test_a_crlf_ticket_takes_a_phase_write_and_stays_crlf, red:cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py::test_an_lf_ticket_stays_lf"
+      "saw": "IllegalTransition from ticket_shape on CRLF fixtures: opens_a_question_per_conflict 4 teeth, reuses_a_hand_opened_question 3 of 3, opens_only_on_a_line_the_ticket_touches 2 of 2, all green on akienasus",
+      "how": "bin/cairn test on akiendell, diagnostic runs, origin/main ea759d750"
+    },
+    {
+      "when": "2026-11-28",
+      "saw": "the artifact door refuses a CRLF JSON record on write: 'is a JSON record and the body is not canonical' (f9ba6c89844d, _refuse_non_canonical), so only reads need tolerance",
+      "how": "the CRLF fixture routed through artifact.write failed at its own setup write"
     }
   ],
   "fixes": [
+    "cairn/tools/base/ticket_file.py",
     "cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py"
   ],
   "decisions": [
     {
       "n": 1,
-      "text": "D1 (the /sorted builder_check): Find why cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py reds and fix it so that the proof reseals green. Keys: red:cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py::test_a_crlf_ticket_takes_a_phase_write_and_stays_crlf, red:cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py::test_an_lf_ticket_stays_lf.",
-      "by": "tester",
-      "step": "cast",
-      "source": "sorted",
-      "at": "2026-11-28T19:08:31+00:00",
-      "writes_to": [],
+      "text": "D1: ticket_shape reads CRLF as LF; write_ticket names the normalisation in the why.",
+      "writes_to": [
+        "cairn/tools/base/ticket_file.py"
+      ],
+      "reads": [
+        "cairn/tools/base/ticket_file.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the proof writes raw CRLF bytes past the door (the way Windows write_text or autocrlf does), one tooth per clause.",
+      "writes_to": [
+        "cairn/tools/base/proofs/test_a_crlf_ticket_takes_a_phase_write_in_its_own_line_endings.py"
+      ],
       "reads": []
     }
   ]
