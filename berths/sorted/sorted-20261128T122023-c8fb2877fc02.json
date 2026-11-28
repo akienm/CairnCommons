@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Three assumptions carry weight. (1) The six hooks that matter are pre-commit, commit-msg and post-merge in both cairn and CairnCommons, each with a tracked installer: cairn pre-commit from cairn/devices/tester/hooks/pre-commit (cairn test --reseal-install / --reseal-verify, reseal.py verify_hook); the CairnCommons pre-commit and both commit-msg hooks from cairn artifact install-hook / install-title-hook; both post-merge hooks from cairn/tools/intentions_model_compiler/recompile_gate.sh install. Measured 2026-11-28: akiendelllinux has exactly these six. (2) 'Match' means byte-identical to what the installer writes today, except that recompile_gate.sh bakes the repo's own absolute gate path into post-merge (measured: the Dell's and akienasus's post-merge differ only in that GATE= line). So the check compares against the installer's output for THIS checkout, not against another box's file. (3) Session open (bin/cmd/slate) runs on every box where a CC session starts, which is every box that commits; a box nobody opens a session on commits nothing through CC.",
+    "builder_check": "A Haiku builder needs these answered, and the ticket carries them: where the check runs (bin/cmd/slate's session-open banner, beside _live_troubles); which repos (the cairn checkout bin/cairn runs from, and the commons root it resolves); the expected hooks and the tracked source of each, listed in assumption_check; how to compare (call each installer's render or dry-run form if it has one, otherwise read the tracked source file; post-merge compares with its GATE= line normalised to this checkout's path); what to print (one red line per missing or drifted hook, with the installer command that fixes it); and that the check never installs anything itself, because a diagnostic surface only reports.",
+    "children": "none, because one check in bin/cmd/slate covers all six hooks",
+    "collision_check": "No collision. cairn/devices/tester/reseal.py verify_hook already reads the cairn pre-commit against its source on demand; its why is that a host-seam's seal expires as the host drifts, so it must be a live read. This ticket keeps that why and adds the missing trigger: nothing calls verify_hook unless a human remembers to. It calls the published CLIs and installer outputs and reaches into no component's internals (RULE 1). Existing hook tickets 6935a4a71f93 (post-commit), cdac80129536 and e0f318650123 are about what hooks do, not whether they are installed.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Clauses: (1) for a scratch repo whose .git/hooks holds only *.sample, the session-open hook check names every one of the expected hooks as missing, and the banner prints it as a red line above the slate; (2) a hook present but not byte-identical to its tracked installer's output (one changed byte) is named as drifted; (3) with all hooks installed by their installers, the check names nothing. Horizon: the proof's own run.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "Two points are deliberately left out. The ground loop could also run the check on the beat; one diagnostic surface is enough for a defect that only matters at commit time, and session open is read before any commit. A worktree shares its main checkout's .git/hooks, so a check per main checkout covers every worktree. Windows boxes: the hooks dir is the same .git/hooks, and the check is a file read with no bash, so it holds there too (hostname-comes-from-the-system-device does not apply: no OS branch).",
+    "node_class": "code-seam",
+    "questions": "none, because the fix's address and shape follow cairn/devices/tester/reseal.py verify_hook's existing contract and add no spec choice",
+    "task_or_ticket": "ticket",
+    "title": "session open reds a repo whose git hooks do not match their tracked sources",
+    "watchme": "none, because the session-open banner in bin/cmd/slate is itself the live reading, taken at every session start on every box; the proof bin/proofs/test_session_open_reds_a_repo_whose_hooks_do_not_match.py is the whole of its correctness",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "akienasus had no git hooks in either repo from its 11-11 clone until 2026-11-28. Every commit there skipped the suite reseal and the artifact and title checks; 880a's build left 87 tester seals stale and 0a80's left skills/design stale, and nothing red either."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "db5c771a1939",
+  "skill": "sorted",
+  "title": "session open reds a repo whose git hooks do not match their tracked sources",
+  "trace_id": "fbf4e597f54e",
+  "when": "2026-11-28T12:20:23.593210"
+}

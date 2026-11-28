@@ -1,0 +1,64 @@
+{
+  "id": "b6225d5c77ef",
+  "title": "session open reds a repo whose git hooks do not match their tracked sources",
+  "owning_intention": "bin/intention+why.json",
+  "intention": "The session-open banner (bin/cmd/slate) reads the cairn checkout's and the commons' .git/hooks and prints a red line for each of pre-commit, commit-msg and post-merge that is missing or differs from what its tracked installer writes for this checkout, naming the installer command that fixes it.",
+  "why": "Measured 2026-11-28 on akienasus: both repos' .git/hooks held only *.sample from the 11-11 clone on, so every commit there skipped the suite reseal and the artifact and title checks, and nothing red it. 880a's build 7c1bd5562 left 87 tester seals stale; 0a80's 1b39efea0 left skills/design stale. A box with no hooks is invisible.",
+  "traces_to": "Law 4 (a rule that matters is enforced by physics: an uninstalled hook enforces nothing); Law 7 (errors are loud at diagnostic surfaces)",
+  "how": "Add a hooks check to bin/cmd/slate beside _live_troubles. For each repo (the cairn checkout bin/cairn runs from, the commons root it resolves) and each hook: cairn pre-commit compares to cairn/devices/tester/hooks/pre-commit (as reseal.py verify_hook does, via its published CLI or function); the commons pre-commit and both commit-msg hooks compare to what cairn artifact install-hook / install-title-hook write; both post-merge hooks compare to what cairn/tools/intentions_model_compiler/recompile_gate.sh install writes, its GATE= line normalised to this checkout. Print missing or drifted hooks as red lines with the fixing command. Never install anything. Red-first proof in bin/proofs builds scratch repos.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a scratch repo whose .git/hooks holds only *.sample has every expected hook named missing by the session-open check, printed red above the slate"
+      },
+      {
+        "n": 2,
+        "claim": "a hook present but one byte different from its tracked installer's output is named drifted"
+      },
+      {
+        "n": 3,
+        "claim": "with every hook installed by its installer, the check names nothing"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: bin/cmd/slate gains the hooks check and prints its reds at session open.",
+      "writes_to": [
+        "bin/cmd/slate"
+      ],
+      "reads": [
+        "bin/cmd/slate",
+        "cairn/devices/tester/reseal.py",
+        "cairn/tools/artifact/__main__.py",
+        "cairn/tools/intentions_model_compiler/recompile_gate.sh"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the proof builds scratch repos, one tooth per clause.",
+      "writes_to": [
+        "bin/proofs/test_session_open_reds_a_repo_whose_hooks_do_not_match.py"
+      ],
+      "reads": []
+    }
+  ],
+  "bounds": {
+    "in": [
+      "bin/cmd/slate",
+      "bin/proofs/test_session_open_reds_a_repo_whose_hooks_do_not_match.py"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-28",
+      "saw": "akienasus /home/akien/cairn/.git/hooks and /home/akien/CairnCommons/.git/hooks held only *.sample; akiendelllinux held pre-commit, commit-msg, post-merge in both; after installing on akienasus, five match the Dell byte-for-byte and post-merge differs only in its GATE= path",
+      "how": "ls .git/hooks and md5sum on both boxes"
+    }
+  ]
+}
