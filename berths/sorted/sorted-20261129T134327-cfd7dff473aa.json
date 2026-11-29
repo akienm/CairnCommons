@@ -1,0 +1,37 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: the five write gates in store.py (add_owned_constraint:386, add_owned_index:425, write:456, update:492, delete:565, drop_table:588) all compare `recorded != owner`, so one helper _may_write(recorded, actor, conn) replaces the comparison in each, and the exact-match fast path runs first, so a write by the recorded owner costs no extra query. create_owned_table's refusal to re-create under a different owner stays exact: that is ownership not changing, not a write. The holders registry is created lazily by the holder functions, never in connect(), and holder_chain reads a missing table as 'no chain' (to_regclass), so a store with no holder ever set reads exactly as today. Under a test run connect() is cairn_testing, so the proof's chain never touches live; cairn_holders joins _OWN_REGISTRIES so a test run's reads of it route to testing. First attach is the name's own act (by == name): Law 6 says delegated access happens only through the owner's gate, and attaching a holder grants that holder write over the name's tables, so the name's own gate is the one that opens. Re-parenting a held name is the act of a holder above it (4.3.1.4.1: an override passes through the holder's gate). Both are hypotheses resting on Law 6 and 4.3.1.4.1, not questions.",
+    "builder_check": "A Haiku builder would ask: where does the chain live (cairn_holders: name text PK, holder text NULL, principal boolean NOT NULL DEFAULT false, CHECK holder IS NULL OR holder <> name, CHECK principal = (holder IS NULL)); what level means (0 the recorded owner, k the kth holder above, 'principal' the top if it is a principal, else None); how to stop a race in the cycle check (set_holder takes pg_advisory_xact_lock inside an explicit transaction on its own connection); how the proof cleans up (it names its chain with a uuid suffix and deletes its own rows from cairn_holders on the testing connection, which it may do because it is inside db_domain). The decisions carry each.",
+    "children": "none, because the change is one module, cairn/devices/db_domain/tools/client/store.py, plus its charter and one proof",
+    "collision_check": "Law 6 (exactly one owner) against co-ownership up the chain: a distinction, not a collision. Each name records ONE immediate holder (single inheritance, 19.4.2), and the write right of the ones above is inherited down that one line (4.3.1.4.1 'co-owned by the one above'). Superseded ticket aa4463bbd067 (a database per owner) is ruled out by 19.4.2's 'never where the data sits'. 19.4.4 keeps reads ungated, and this keeps them so.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Clauses: (1) owner_of at levels 0..3 and 'principal' walks the stored chain, beyond the top is None, holder_chain names the line; (2) a holder above the recorded owner passes every owner-gated door, an outsider is refused naming the recorded owner and nothing lands; (3) each illegal set_holder raises OwnershipError and leaves the chain unchanged; (4) a re-parent by a holder above passes and the bypassed holder loses its write; (5) an owner with no chain reads as today. Horizon: the build commit, red first because store has no set_holder or level.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "Covered: the chain walk and owner_of at a level; co-ownership for every owner-gated door; the refusals (cycle, hijack of a held name, attaching a name other than oneself, a principal given a holder, an unregistered holder); a re-parent through a holder above and the old holder losing its write; no chain reads as today. Named out: who holds whom on this installation (no chain is seeded; that is a later act through set_holder); a vault-bound principal identity (19.4.3); releasing a name from its holder (no consumer has pulled it); reads stay ungated (19.4.4).",
+    "node_class": "code-seam",
+    "questions": "none, because the aim is Akien's outline line 19.4.2 at ea759d750 and both gate choices rest on Law 6 and 4.3.1.4.1 (cairn/devices/cairn/requirements/19-the-roots.md)",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "ownership in the store is a holder chain, asked at a level",
+    "watchme": "none, because no chain is seeded and no consumer sets a holder yet: every caller of the gate in cairn/devices/db_domain/tools/client/store.py passes its own exact owner, so the build's proof is the whole of its correctness until a consumer attaches a holder",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The holder chain costs one table and one helper: the exact-owner fast path is unchanged, and the chain is read only when the actor is not the recorded owner."
+    },
+    {
+      "stratum": "tree",
+      "text": "First attach is the name's own act, and a re-parent is a holder-above's act. Both read straight off Law 6 and 4.3.1.4.1, so they ride as hypotheses, not questions."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "c2c3aa0773a4",
+  "skill": "sorted",
+  "title": "ownership in the store is a holder chain, asked at a level",
+  "trace_id": "f704e1a04171",
+  "when": "2026-11-29T13:43:27.297516"
+}

@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered putting a holder column on cairn_owned itself. Rejected: cairn_owned is per table, and the chain is between owners (codemother is held by the librarian, whatever tables she has), so a per-table column would repeat the same holder on every table of an owner and drift. One row per name is the column 19.4.2 prices. Also considered aa44's database-per-owner: 19.4.2 rules it out (the chain governs who gates writes, never where data sits).",
+      "hidden_assumption": "That the owner strings in cairn_owned (bus, codemother, librarian, chart, db_domain, orient, cairn, inferenceproxy, build_inspector) are the names the chain links. If a principal must be a different kind of name (a credentialed user, 19.4.3), register_principal may later need to bind to a vault identity. And that 'override' in 19.4.2 is a level re-recording its own holder, not a per-field override of inherited properties, which this ticket does not build.",
+      "prior_art": "Consulted the congruency lab (refreshed) for holder/inherit: cairn-tools-chain is the chart chain, not ownership; no intention carries an ownership chain. Ticket aa4463bbd067 is SUPERSEDED by this outline line. Question open-75c7de2af562 (answered 2026-09-06) rules delegation is the employer's act and the librarian reads everything until hardening, which this keeps (reads stay ungated). Idea 2026-09-06-three-things-separate-paper-ownership-from-real is codemother's hand over inspectors, not the store chain. store.py's own OPEN EDGES name ownership transfer and delegated access as later capabilities: this is the first of them.",
+      "real_collision": "Law 6 says exactly one owner. Co-ownership up the chain reads like several owners, but 19.4.2 itself names it single inheritance: each name records ONE immediate holder, and the ancestors' write right is inherited down that one line, which 4.3.1.4.1 calls 'co-owned by the one above'. A distinction to record, not a collision. No collision with 19.4.4 (reads stay ungated)."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, against the testing database: a chain akien <- librarian <- codemother <- chart answers owner_of(chart_table, level) at 0, 1, 2 and principal; a write to chart's table by codemother or akien passes and by bus is refused; a cycle and a hijack of a held name are refused loudly; and with no chain stored every existing owner-gate proof stays green. Wrong intent if a consumer needs ownership that is not single-inheritance (two holders for one name), or if the chain has to govern where data sits rather than who gates writes.",
+    "from_idea": "none, because the source is Akien's outline line itself: cairn/devices/cairn/requirements/19-the-roots.md 19.4.2 at commit ea759d750, which superseded ticket aa4463bbd067 (CairnCommons commit 7c4cd7a15)",
+    "how": "db_domain's store grows one registry, cairn_holders (name PK, holder NULL only for a principal, CHECK holder <> name), beside cairn_owned. New functions: register_principal(name); set_holder(name, holder, by) gated so a held name moves only through a holder above it and an unheld name only joins by its own act, with a cycle refused; holder_chain(name) walks up to the top; owner_of(table, level=...) answers at a level (0 = the recorded owner, k up the chain, 'principal' = the top or None). write() and the other owner-gated doors admit the recorded owner OR any holder above it. Nothing is seeded, so with no chain stored every gate reads exactly as it does today. Red-first proof against the testing database.",
+    "shape": "new track",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 6 (one owner per thing, writes gated by the owner, delegation only through the owner's gate) and outline 19.4.2 (ownership is a chain like subclasses; designed in now it costs a column, retrofitted it costs a migration); 4.3.1.4.1 (each delegate stays co-owned by the one above, by inheritance)",
+    "what": "Ownership in the durable store is a single-inheritance chain: each name records only its immediate holder, a principal tops a chain, ownership can be asked at any level of the chain, and a holder co-owns, so may write, everything held beneath it."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "aa44's replacement is one registry, not a migration: cairn_holders (name -> immediate holder), with the chain walk and co-ownership in the existing write gate; nothing seeded, so live gates are unchanged until a holder is attached through its gate."
+    },
+    {
+      "stratum": "tree",
+      "text": "Who holds whom (codemother under the librarian or under a principal; bus under whom) is a later act through set_holder, not part of this build."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "2ec445fe209d",
+  "skill": "intent",
+  "title": "Ownership in the durable store is a single-inheritance chain: each name records only its immediate holder, a principal t",
+  "trace_id": "541395077710",
+  "when": "2026-11-29T13:41:55.211763"
+}
