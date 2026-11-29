@@ -6,14 +6,6 @@
   "why": "Outline 9.4.2.3.7.5 (reds don't get lost): the tester measured it. cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py ran red; teeth red: test_the_owner_indexes_its_table_once.",
   "traces_to": "Law 7 (errors are permanent in records of truth); outline 9.4.2.3.7.5",
   "how": "Find why cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py reds and fix it so that the proof reseals green. Keys: red:cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py::test_the_owner_indexes_its_table_once.",
-  "falsifier": {
-    "clauses": [
-      {
-        "n": 1,
-        "claim": "the proof reseals green"
-      }
-    ]
-  },
   "bounds": {
     "in": [
       "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py"
@@ -27,12 +19,26 @@
       "when": "2026-11-29",
       "saw": "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py ran red; teeth red: test_the_owner_indexes_its_table_once",
       "how": "the tester's run, record /home/akien/dev/src/cairn/cairn/devices/db_domain/validations/test_an_owned_index_is_owner_gated.json; keys red:cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py::test_the_owner_indexes_its_table_once"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "under a test run (database_name() cairn_testing), store.query(pg_indexes ..., tables={}) answered {'db': 'cairn', 'n': 0} for a scratch table just indexed, while store.connect() answered ('cairn_testing', 1). _read_connection routes a read naming no tables to LIVE read-only (tickets e4fd7f28faaf, b7b90c36cb37), so the proof's _indexes helper reads live's catalog, where the testing table does not exist. Tooth 1 reds on it; teeth 2 and 3 assert an index is ABSENT through the same helper, so they read green whatever lands.",
+      "how": "bin/cairn test --exec over a scratch script: store.scratch, add_owned_index, then current_database() and count(*) of pg_indexes through store.query(tables={}) and through store.connect(); and the same proof red at HEAD 330104b63 in a clean worktree"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "adjudicated (outline 9.4.2.3.7.6, the code's why against the tooth's): the code stands. _read_connection's why is that a test run never reads a table it did not create from cairn_testing, and never writes live; a nameless catalog read going live read-only is that rule working. The tooth's why (d494ff4ae955) is that the owner's index lands, once, and no one else's does: it must read the catalog of the database the index was created in. The tooth is measuring the wrong thing, so the tooth changes: _indexes reads pg_indexes through store.connect(), the run's own database. No tooth is removed or loosened; teeth 2 and 3 stop passing vacuously.",
+      "how": "read against d494ff4ae955's falsifier and _read_connection's docstring in cairn/devices/db_domain/tools/client/store.py"
     }
   ],
   "fixes": [
     "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py"
   ],
-  "decisions": [
+  "writes_to": [
+    "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py",
+    "cairn/devices/db_domain/validations/test_an_owned_index_is_owner_gated.json"
+  ],
+  "outcomes": [
     {
       "n": 1,
       "text": "D1 (the /sorted builder_check): Find why cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py reds and fix it so that the proof reseals green. Keys: red:cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py::test_the_owner_indexes_its_table_once.",
@@ -41,7 +47,159 @@
       "source": "sorted",
       "at": "2026-11-29T21:03:18+00:00",
       "writes_to": [],
-      "reads": []
+      "reads": [],
+      "claim": "test_the_owner_indexes_its_table_once holds with the proof's _indexes reading pg_indexes through store.connect(), the run's own database, instead of store.query(tables={}), which under a test run reads live read-only by design; teeth 2 and 3 read the same catalog, so their absence checks stop passing vacuously; no tooth is removed; the proof reseals green",
+      "after": []
     }
-  ]
+  ],
+  "chart": {
+    "orient": {
+      "request": "54623b072004: the red proof cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py reseals green (in: cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py, cairn/devices/db_domain/validations/test_an_owned_index_is_owner_gated.json)",
+      "intent": "The owner-index proof reads the catalog of the database its index was created in, so it reseals green and its absence teeth bite.",
+      "scope": "the files named in bounds.in of CairnCommons/tickets/54623b072004-the-red-proof-cairn-devices-db-domain-proofs-test-an-owned-index-is-owner-gated.json",
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent": "claude",
+        "scope": "claude"
+      }
+    },
+    "constrain": {
+      "constraints": [
+        {
+          "text": "out of bounds: cairn/devices/db_domain/tools/client/store.py",
+          "source": "CairnCommons/tickets/54623b072004-the-red-proof-cairn-devices-db-domain-proofs-test-an-owned-index-is-owner-gated.json",
+          "kind": "law"
+        },
+        {
+          "text": "out of bounds: every other component",
+          "source": "CairnCommons/tickets/54623b072004-the-red-proof-cairn-devices-db-domain-proofs-test-an-owned-index-is-owner-gated.json",
+          "kind": "law"
+        }
+      ],
+      "bounds": {
+        "in": [
+          "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py",
+          "cairn/devices/db_domain/validations/test_an_owned_index_is_owner_gated.json"
+        ],
+        "out": [
+          "cairn/devices/db_domain/tools/client/store.py",
+          "every other component"
+        ]
+      },
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent_ref": "floor",
+        "bounds": "claude"
+      }
+    },
+    "survey": {
+      "sought": [
+        "the proof 54623b072004 fixes",
+        "the test-run read routing"
+      ],
+      "holdings": [
+        {
+          "what": "the owner-index proof",
+          "address": "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py"
+        },
+        {
+          "what": "_read_connection, query and connect",
+          "address": "cairn/devices/db_domain/tools/client/store.py"
+        }
+      ],
+      "absences": [
+        {
+          "what": "D1: the proof's _indexes reads pg_indexes through store.connect(); PROVES names 54623b072004 clause 1",
+          "measure": "Measured 2026-11-29: under a test run store.query(tables={}) answered db 'cairn', 0 indexes, for a scratch table just indexed; store.connect() answered cairn_testing, 1. The code's routing is by design; the tooth reads the wrong catalog."
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "constrain_ref": "floor",
+        "sought": "claude",
+        "holdings": "claude",
+        "absences": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "decompose": {
+      "sub_problems": [
+        {
+          "what": "D1: the proof's _indexes reads pg_indexes through store.connect(); PROVES names 54623b072004 clause 1",
+          "why": "Measured 2026-11-29: under a test run store.query(tables={}) answered db 'cairn', 0 indexes, for a scratch table just indexed; store.connect() answered cairn_testing, 1. The code's routing is by design; the tooth reads the wrong catalog.",
+          "kind": "build",
+          "fills": "D1: the proof's _indexes reads pg_indexes through store.connect(); PROVES names 54623b072004 clause 1",
+          "uses": [
+            "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py",
+            "cairn/devices/db_domain/tools/client/store.py"
+          ],
+          "writes_to": [
+            "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py",
+            "cairn/devices/db_domain/validations/test_an_owned_index_is_owner_gated.json"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "survey_ref": "floor",
+        "sub_problems": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "triage": {
+      "order": [
+        {
+          "what": "D1: the proof's _indexes reads pg_indexes through store.connect(); PROVES names 54623b072004 clause 1",
+          "why_now": "the tester cast the red; the orchestrator ordered it"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "decompose_ref": "floor",
+        "order": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "hypothesize": {
+      "hypotheses": [
+        {
+          "piece": "D1: the proof's _indexes reads pg_indexes through store.connect(); PROVES names 54623b072004 clause 1",
+          "expect": "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py green",
+          "falsifier": "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py reds after the change",
+          "instrument": "bin/cairn test cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "triage_ref": "floor",
+        "hypotheses": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "validate": {
+      "criteria": [
+        {
+          "claim": "falsifier clauses of 54623b072004 hold (cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py)",
+          "instrument": "bin/cairn test cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py",
+          "timeout_s": 900,
+          "covers": [
+            "D1: the proof's _indexes reads pg_indexes through store.connect(); PROVES names 54623b072004 clause 1"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "hypothesize_ref": "floor",
+        "criteria": "claude",
+        "unknowns": "claude"
+      }
+    }
+  }
 }
