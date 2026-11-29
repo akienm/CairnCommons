@@ -1,0 +1,89 @@
+{
+  "id": "781a1a3b80ce",
+  "title": "the verdict gate never repoints a ticket that has come to rest",
+  "owning_intention": "cairn/devices/codemother/machines/chart_gate/intention+why.json",
+  "intention": "CodeMother's verdict gate takes no verdict for a ticket at rest: one already at a terminal is refused before any instrument runs, and one that comes to rest during the run keeps the verdict it rests on.",
+  "why": "Measured 2026-11-29 on akiendelllinux: 3f544e08a783 crossed PROVED at 04:02:53 resting on verdict 98becbc9a7f6; at 04:38:29 the verdict gate (cairn-bus.service) berthed 18d3b73ab670 for it and chart_gate/gate.py:287 _run's ticket.berthed repointed state.chart_claim.verdict_berth to it. The stray verdict's two instruments ran 04:07:31-04:38:29, starting after the PROVED crossing, and both are disposed killed 'exited None (timed out)'. Its request was CC's third verdict call (03:47:26), which timed out at sail.py's 890 s and was settled by the berth an earlier request left; the gate's one FIFO worker ran it 20 minutes later on a ticket already at rest.",
+  "traces_to": "Law 7 (a record of truth is permanent: the verdict a PROVED crossing rests on may not be swapped under it) and Law 8 (proven-space is entered on a proof; a later verdict with killed instruments may not become what PROVED reads).",
+  "how": "Two reads of the ticket's cursor in chart_gate/gate.py _run for the verdict stage, one before the packet and one after the door; red-first proof over a scratch gate world.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a verdict queueme for a ticket whose cursor stands at a terminal state (PROVED, DROPPED, any of workflow_grammar.TERMINAL_STATES) runs no instrument, writes no berth, leaves the ticket's state byte-identical, and replies accepted with passed False and a reason naming the terminal"
+      },
+      {
+        "n": 2,
+        "claim": "a ticket that reaches a terminal while its verdict runs keeps its verdict_berth: the packet the door wrote stays on disk, nothing is deposited, ticket.failed is not called, and the reply carries stale True, the berth and the terminal"
+      },
+      {
+        "n": 3,
+        "claim": "a verdict for a ticket not at rest berths and repoints verdict_berth as before"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: _run, when self.stage is the verdict stage, reads parse_workflow(ticket.workflow()).here before packet_of; at a terminal (workflow_grammar.is_terminal) it returns self._answer(True, ..., passed=False, reason='<tid> stands at <state>: a ticket at rest takes no verdict (ticket 781a1a3b80ce)') and writes nothing.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/chart_gate/gate.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/chart_gate/gate.py",
+        "cairn/tools/base/workflow_grammar.py",
+        "cairn/machines/ticket/ticket.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: after the door returns, the verdict stage reads the cursor again; at a terminal it neither calls ticket.berthed nor ticket.failed nor posts the deposit, and returns self._answer(True, ..., passed=False, stale=True, berth=<path or None>, reason=<the terminal named>).",
+      "writes_to": [
+        "cairn/devices/codemother/machines/chart_gate/gate.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/chart_gate/gate.py"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: the red-first proof builds its gate world the way cairn/devices/codemother/machines/chart_gate/proofs/test_the_stage_gates_chart_a_ticket.py does (a scratch commons, a fake runner), one tooth per clause; clause 2's tooth moves the cursor to PROVED from inside the fake runner.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/chart_gate/proofs/test_a_verdict_never_repoints_a_ticket_at_rest.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/chart_gate/proofs/test_the_stage_gates_chart_a_ticket.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/chart_gate/gate.py",
+      "cairn/devices/codemother/machines/chart_gate/proofs/test_a_verdict_never_repoints_a_ticket_at_rest.py"
+    ],
+    "out": [
+      "cairn/machines/ticket/ticket.py (_settled accepting a berth an earlier request wrote is a separate bug)",
+      "cairn/devices/cc/scripts/sail.py",
+      "repointing 3f544e08a783 back to 98becbc9a7f6 (a record act, not this build)",
+      "the chart stages other than verdict",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "verdict 18d3b73ab670's runs started 04:07:31, after 3f544e08a783 crossed PROVED at 04:02:53, and it repointed verdict_berth at 04:38:29",
+      "how": "observed_runs started/ended in /home/akien/.cairn/devices/chart/0/packets/verdict-20261129T043829-18d3b73ab670.json and the PROVED crossing in CairnCommons d0e3a29a8"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "3f544e08a783's PROVED rests on /home/akien/.cairn/devices/chart/0/packets/verdict-20261129T035707-98becbc9a7f6.json",
+      "how": "the 04:02:25 gate_dialog in its log.jsonl, settled_by berth"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "the gate berths and repoints with no read of the ticket's cursor",
+      "how": "read cairn/devices/codemother/machines/chart_gate/gate.py _run, line 287"
+    }
+  ]
+}
