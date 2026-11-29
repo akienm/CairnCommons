@@ -1,0 +1,75 @@
+{
+  "id": "c3a97b5e1f08",
+  "title": "a ticket whose ask timed out settles only on the berth its own envelope asked for",
+  "owning_intention": "cairn/machines/ticket/intention+why.json",
+  "intention": "Ticket.berthed records the asking envelope id beside the berth, and a ticket whose ask timed out settles only on a berth whose recorded id equals the id its timeout named, never on whatever berth differs from the one before.",
+  "why": "Measured 2026-11-29 on akiendelllinux (parent 210aaaff9723): 3f544e08a783's verdict ask at 03:47:26 timed out at 890 s and Ticket._settled settled at 04:02:25 on berth 98becbc9a7f6, which an EARLIER ask (02:52:52) wrote; its own request 18d3b73ab670 berthed 04:38:29, after PROVED (04:02:53). A timed-out ask cannot name its own request today, so it cannot tell its berth from another's. _settled settles on any berth != the one noted before the ask (cairn/machines/ticket/ticket.py).",
+  "traces_to": "Law 3 (a berth answers the request that asked for it) and Law 8 (PROVED rests on the verdict its own crossing asked for); RULE 1 (one component per child of 210aaaff9723).",
+  "how": "berthed gains request=; queueme reads the timeout's envelope_id and _settled matches it; the queueme body stays the fileref alone (outline 3.3.4.3). Red-first proof modelled on cairn/machines/ticket/proofs/test_a_ticket_waits_on_its_berth_past_the_reply_timeout.py.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a timed-out ask does not settle on a berth recorded with a different envelope id: it keeps waiting and returns unqueued when the budget ends with only that berth standing"
+      },
+      {
+        "n": 2,
+        "claim": "a timed-out ask settles passed on a berth recorded with the envelope id its timeout named"
+      },
+      {
+        "n": 3,
+        "claim": "a berth recorded with no id, or a timeout naming none, never settles passed"
+      },
+      {
+        "n": 4,
+        "claim": "the queueme body is still the fileref alone"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: Ticket.berthed(stage, berth, *, why, request=None) writes chart_claim['<stage>_request'] = request beside '<stage>_berth' (None clears it). queueme keeps sent = {'fileref': ...}; on TimeoutError it passes getattr(exc, 'envelope_id', None) to _settled, which passes only when that id is non-empty, equals chart_claim['<gate>_request'], and the berth differs from the one noted before; the refusal path is unchanged.",
+      "writes_to": [
+        "cairn/machines/ticket/ticket.py"
+      ],
+      "reads": [
+        "cairn/machines/ticket/ticket.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the red-first proof builds its world as cairn/machines/ticket/proofs/test_a_ticket_waits_on_its_berth_past_the_reply_timeout.py does, one tooth per clause.",
+      "writes_to": [
+        "cairn/machines/ticket/proofs/test_a_timed_out_ask_settles_only_on_its_own_requests_berth.py"
+      ],
+      "reads": [
+        "cairn/machines/ticket/proofs/test_a_ticket_waits_on_its_berth_past_the_reply_timeout.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/machines/ticket/ticket.py",
+      "cairn/machines/ticket/proofs/test_a_timed_out_ask_settles_only_on_its_own_requests_berth.py"
+    ],
+    "out": [
+      "cairn/devices/cairn/machines/bus/bus.py",
+      "cairn/tools/bus_client/remote.py",
+      "cairn/devices/codemother/machines/chart_gate/gate.py (its own child, which passes the id)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "3f544e08a783's timed-out verdict ask settled on 98becbc9a7f6, an earlier ask's berth",
+      "how": "its log.jsonl gate_dialog and /home/akien/.cairn/devices/chart/0/packets/verdict-20261129T035707-98becbc9a7f6.json"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "read cairn/machines/ticket/ticket.py at the site D1 names",
+      "how": "read cairn/machines/ticket/ticket.py"
+    }
+  ]
+}

@@ -5,7 +5,7 @@
   "intention": "A ticket whose ask at a deferred gate timed out settles only on the berth its own request wrote, matched by the id of the envelope it asked in, never on whatever berth differs from the one before.",
   "why": "Measured 2026-11-29 on akiendelllinux, 3f544e08a783: CC's verdict asks at 02:52:52 (B) and 03:47:26 (C) each timed out at sail.py's 890 s. The gate's one FIFO worker ran their requests serially: f8e8519fa34a berthed 03:16:39, 98becbc9a7f6 03:57:07 (runs 03:27:07-03:57:07), 18d3b73ab670 04:38:29. Ticket._settled settles on ANY verdict berth different from the one noted before the ask, so C settled at 04:02:25 on 98becbc9a7f6, which B's request wrote and whose runs began before the 03:46 FIXME re-cross; 3f544e08a783 crossed PROVED at 04:02:53 on it. C's own request, 18d3b73ab670, ran after PROVED and repointed the claim (781a1a3b80ce). Footing measured the same day: 3f544e08a783's one bounds.in path is byte-identical between efa262fb7 (main at 98be's run start) and 835370b42 (its PROVED crossing); only its validation, state and history moved, so its PROVED stands on 98becbc9a7f6.",
   "traces_to": "Law 3 (nothing is known until measured: a berth answers the request that asked for it, not a later one) and Law 8 (PROVED must rest on the verdict its own crossing asked for).",
-  "how": "The body stays the fileref alone (outline 3.3.4.3). The bus's request timeout names the asking envelope's full id (and carries it as envelope_id); the chart gate records the asking envelope's id beside the berth; _settled matches the two. Red-first proof over the scratch world of cairn/machines/ticket/proofs/test_a_ticket_waits_on_its_berth_past_the_reply_timeout.py.",
+  "how": "Split by component (RULE 1, orchestrator 2026-11-29): four child code-seams, 5b1d0e7c2a94 and 8e3f61a0d25b first, then c3a97b5e1f08, then e60b4d9c7a13 (it calls the berthed request= the ticket child adds). Children prove before the parent; the parent builds nothing itself.",
   "falsifier": {
     "clauses": [
       {
@@ -29,47 +29,27 @@
   "decisions": [
     {
       "n": 1,
-      "text": "D1: bus.request's TimeoutError names the full envelope id ('no reply to envelope <32hex> from ...') and carries it as the attribute envelope_id; remote.py's re-raise parses the same id from the message onto envelope_id, so a remote asker sees it too.",
-      "writes_to": [
-        "cairn/devices/cairn/machines/bus/bus.py",
-        "cairn/tools/bus_client/remote.py"
-      ],
-      "reads": [
-        "cairn/devices/cairn/machines/bus/bus.py",
-        "cairn/tools/bus_client/remote.py"
-      ]
+      "text": "D1: child 5b1d0e7c2a94 (bus: a request timeout names its whole envelope id) carries this, inside its one component (RULE 1); its state names parent 210aaaff9723.",
+      "writes_to": [],
+      "reads": []
     },
     {
       "n": 2,
-      "text": "D2: queueme keeps sent = {'fileref': ...}; on TimeoutError it reads getattr(exc, 'envelope_id', None) and passes it to _settled; _settled passes only when chart_claim['<gate>_request'] equals that id (both non-empty) and the berth differs from the one noted before; the refusal path is unchanged.",
-      "writes_to": [
-        "cairn/machines/ticket/ticket.py"
-      ],
-      "reads": [
-        "cairn/machines/ticket/ticket.py"
-      ]
+      "text": "D2: child 8e3f61a0d25b (bus_client: the remote re-raise carries envelope_id) carries this, inside its one component (RULE 1); its state names parent 210aaaff9723.",
+      "writes_to": [],
+      "reads": []
     },
     {
       "n": 3,
-      "text": "D3: Ticket.berthed takes request= (default None) and writes chart_claim['<stage>_request'] beside '<stage>_berth' (None clears it, so a stale id cannot outlive its berth); chart_gate's _run passes envelope['id'] to it.",
-      "writes_to": [
-        "cairn/machines/ticket/ticket.py",
-        "cairn/devices/codemother/machines/chart_gate/gate.py"
-      ],
-      "reads": [
-        "cairn/machines/ticket/ticket.py",
-        "cairn/devices/codemother/machines/chart_gate/gate.py"
-      ]
+      "text": "D3: child c3a97b5e1f08 (ticket: berthed records the id; _settled matches it) carries this, inside its one component (RULE 1); its state names parent 210aaaff9723.",
+      "writes_to": [],
+      "reads": []
     },
     {
       "n": 4,
-      "text": "D4: the red-first proof builds its world as cairn/machines/ticket/proofs/test_a_ticket_waits_on_its_berth_past_the_reply_timeout.py does, one tooth per clause; its participant raises a TimeoutError carrying envelope_id, and tooth 1's gate thread berths with a different id after the timeout.",
-      "writes_to": [
-        "cairn/machines/ticket/proofs/test_a_timed_out_ask_settles_only_on_its_own_requests_berth.py"
-      ],
-      "reads": [
-        "cairn/machines/ticket/proofs/test_a_ticket_waits_on_its_berth_past_the_reply_timeout.py"
-      ]
+      "text": "D4: child e60b4d9c7a13 (chart_gate: _run passes the asking envelope id to berthed) carries this, inside its one component (RULE 1); its state names parent 210aaaff9723.",
+      "writes_to": [],
+      "reads": []
     }
   ],
   "bounds": {

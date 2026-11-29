@@ -1,0 +1,23 @@
+{
+  "id": "open-272eb9dd8962",
+  "date": "2026-11-29",
+  "ticket": "5b1d0e7c2a94",
+  "question": "Ticket 5b1d0e7c2a94 says 'bus.request raises TimeoutError after some timeout value (measured as 890s in the incident), naming the envelope_id', but outline 5.5.3.9 reads \"A shim waking its device never takes more than 60 s. A sync caller waits at most 60 s for the wake, then gets \"not now\" back; a wake that misses 60 s is a trouble. 600 s is the limit for an inference call to come back, not for a wake.\" (5.5.3.9 states: 'A sync caller waits at most 60 s for the wake, then gets \"not now\" back; a wake that misses 60 s is a trouble.' The ticket's measured incident shows a 890-second timeout before the error was raised—far exceeding the 60s limit and the 600s inference call limit. If the ticket's implementation runs with its current timeout behavior, this clause (1) cannot hold. The ticket does not change the timeout limit itself, but it documents and builds around a timeout that violates the outlined requirement. This is not the ticket changing the code to violate it—it's exposing that the system already does, and the ticket proceeds without addressing it.). Which stands, the ticket or the outline?",
+  "why_it_blocks": "the ticket and the component outline disagree; building it would build one of them wrong",
+  "raised_by": "cc (superclaude-469751.scope)",
+  "born_of": null,
+  "source": "outline_check",
+  "resolved": true,
+  "answer": "Both stand; it is a distinction, not a conflict. 5.5.3.9 bounds a shim's WAKE of its device (60 s, then 'not now'). The 890 s in 5b1d0e7c2a94's measurement is the asker's REPLY wait (sail.py's request timeout on a deferred gate), not a wake: the chart gate's queueme queues the ticket and returns None at once (chart_gate/gate.py queueme, ticket e4714e460e32), so the wake ends inside the bound and the stage answers later by reply_to. The ticket changes neither bound; it only makes the reply timeout name its whole envelope id.",
+  "answered_by": "measurement: cairncommons:///outline_checks/5b1d0e7c2a94-20261129T152839.json, recorded by caller class cc",
+  "answered_at": "2026-11-29T08:33:31-07:00",
+  "spawned": [],
+  "notes": [
+    {
+      "text": "outline: Q#160 (minted at open; no marker placed, outline 0.6)",
+      "by": "outline_check",
+      "at": "2026-11-29T08:28:39-07:00"
+    }
+  ],
+  "measured": "cairncommons:///outline_checks/5b1d0e7c2a94-20261129T152839.json"
+}

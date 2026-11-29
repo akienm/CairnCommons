@@ -1,0 +1,67 @@
+{
+  "id": "5b1d0e7c2a94",
+  "title": "a bus request that times out names its whole envelope id",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "bus.request's TimeoutError names the asking envelope's full id in its message and carries it as the attribute envelope_id, so a timed-out asker can name its own request.",
+  "why": "Measured 2026-11-29 on akiendelllinux (parent 210aaaff9723): 3f544e08a783's verdict ask at 03:47:26 timed out at 890 s and Ticket._settled settled at 04:02:25 on berth 98becbc9a7f6, which an EARLIER ask (02:52:52) wrote; its own request 18d3b73ab670 berthed 04:38:29, after PROVED (04:02:53). A timed-out ask cannot name its own request today, so it cannot tell its berth from another's. bus.request mints eid inside itself and its TimeoutError names only eid[:8] (cairn/devices/cairn/machines/bus/bus.py).",
+  "traces_to": "Law 3 (a berth answers the request that asked for it) and Law 8 (PROVED rests on the verdict its own crossing asked for); RULE 1 (one component per child of 210aaaff9723).",
+  "how": "Change the one raise in bus.request; red-first proof modelled on cairn/devices/cairn/machines/bus/proofs/test_a_request_timeout_bounds_a_synchronous_handler.py.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a request to a target that never replies raises TimeoutError whose envelope_id is the 32-hex id of the envelope it posted (the one the target received)"
+      },
+      {
+        "n": 2,
+        "claim": "the TimeoutError's message carries that same full id after 'no reply to envelope ', so a re-raise from the message alone recovers it"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: bus.request's final raise builds TimeoutError(f'no reply to envelope {eid} from {to} within {timeout}s — ...') and sets exc.envelope_id = eid before raising; nothing else in request changes.",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the red-first proof builds its world as cairn/devices/cairn/machines/bus/proofs/test_a_request_timeout_bounds_a_synchronous_handler.py does, one tooth per clause.",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_request_timeout_names_its_whole_envelope_id.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_request_timeout_bounds_a_synchronous_handler.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/bus.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_request_timeout_names_its_whole_envelope_id.py"
+    ],
+    "out": [
+      "cairn/tools/bus_client/remote.py (its own child)",
+      "cairn/devices/codemother/machines/chart_gate/gate.py",
+      "cairn/machines/ticket/ticket.py",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "3f544e08a783's timed-out verdict ask settled on 98becbc9a7f6, an earlier ask's berth",
+      "how": "its log.jsonl gate_dialog and /home/akien/.cairn/devices/chart/0/packets/verdict-20261129T035707-98becbc9a7f6.json"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "read cairn/devices/cairn/machines/bus/bus.py at the site D1 names",
+      "how": "read cairn/devices/cairn/machines/bus/bus.py"
+    }
+  ]
+}
