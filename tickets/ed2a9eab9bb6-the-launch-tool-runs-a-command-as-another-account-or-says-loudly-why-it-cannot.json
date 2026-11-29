@@ -1,0 +1,82 @@
+{
+  "measured": [
+    {
+      "when": "2026-11-27",
+      "saw": "fleet sessions run as root with IS_SANDBOX=1 (set 2026-11-22), so every file CC writes is root's and the uid cannot say who wrote what",
+      "how": "superclaude.py sets IS_SANDBOX=1 at lines 291, 373 and 529; ps on akiendelllinux showed the session uid"
+    }
+  ],
+  "id": "ed2a9eab9bb6",
+  "title": "the launch tool runs a command as another account, or says loudly why it cannot",
+  "owning_intention": "cairn/devices/system_rackmount/tools/launch/intention+why.json",
+  "intention": "launch.as_account(argv, account, keep_env) returns the argv that runs as that account (sudo -n -u on Linux, the installer's scheduled task on Windows), or the argv unchanged with how 'fallback' and a detail naming the check that failed; it never prompts.",
+  "why": "Q#127, answered by Akien 2026-11-27 and folded into outline 17.2.2.2.1, 17.2.2.2.2, 5.4.3.8.6 and 6.3.7.5 (commit 5a3119616): CC runs as claude_code, never as root, an admin on every box; getting a box started asks the human for two things only, consent to the account and one elevation. Every OS difference lives in the system device, so the run-as primitive berths in its launch tool and superclaude only asks for it (parent f393e0e22606).",
+  "traces_to": "Law 6 via the uid (17.2.2.1); RULE 1: the OS difference stays in the system device's launch tool.",
+  "how": "One function in launch.py composing _windows(), pwd and subprocess with windowless_kwargs(); the charter's public_interface names it; a red-first proof injects the platform, pwd and subprocess.run.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "with the account present and `sudo -n -u <account> true` exiting 0, as_account returns ok True, how 'as-account', and argv sudo -n -u <account> -H --preserve-env=<keep_env names> followed by the given argv"
+      },
+      {
+        "n": 2,
+        "claim": "with the account absent or sudo -n refusing, it returns ok False, how 'fallback', the argv unchanged and a detail naming the failed check"
+      },
+      {
+        "n": 3,
+        "claim": "on Windows with task cairn-cc-<account> registered it returns how 'scheduled-task' and argv schtasks /Run /TN cairn-cc-<account>; with no task it falls back as in clause 2"
+      },
+      {
+        "n": 4,
+        "claim": "no path runs sudo without -n or reads a password"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: launch.py gains as_account(argv, account, keep_env=()) -> _result(ok, how, detail, argv=...). Linux: pwd.getpwnam(account), then subprocess.run(['sudo','-n','-u',account,'true'], capture_output=True, timeout=30, **windowless_kwargs()); --preserve-env=<comma list> only when keep_env is non-empty. Windows: subprocess.run(['schtasks','/Query','/TN',f'cairn-cc-{account}']) exit 0 -> how 'scheduled-task'.",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/launch/launch.py"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/tools/launch/launch.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the launch charter's public_interface names as_account, its three hows and that it never prompts, citing this ticket.",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/launch/intention+why.json"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/tools/launch/intention+why.json"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: the red-first proof cairn/devices/system_rackmount/tools/launch/proofs/test_as_account_runs_as_another_account_or_says_why.py, PROVES ed2a9eab9bb6 keys 1-4, injects _windows, pwd.getpwnam and subprocess.run so no tooth runs sudo or schtasks; its seal is written beside it.",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/launch/proofs/test_as_account_runs_as_another_account_or_says_why.py",
+        "cairn/devices/system_rackmount/tools/launch/validations/test_as_account_runs_as_another_account_or_says_why.json"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/tools/launch/launch.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/system_rackmount/tools/launch/launch.py",
+      "cairn/devices/system_rackmount/tools/launch/intention+why.json",
+      "cairn/devices/system_rackmount/tools/launch/proofs/test_as_account_runs_as_another_account_or_says_why.py",
+      "cairn/devices/system_rackmount/tools/launch/validations/test_as_account_runs_as_another_account_or_says_why.json"
+    ],
+    "out": [
+      "cairn/devices/cc (sibling 6c102de9e2a6)",
+      "the account itself (parent f393e0e22606)",
+      "every other component"
+    ]
+  }
+}

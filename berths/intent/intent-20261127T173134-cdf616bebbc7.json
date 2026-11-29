@@ -1,0 +1,40 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Looked at two alternatives. (a) Run as root with IS_SANDBOX=1, which is the current state: rejected because every write becomes root's and the uid stops saying who wrote what. (b) Run as akien and sudo on request: rejected because the uid then cannot tell CC from Akien, which is the whole point of 17.2.2.1. A separate admin account is the smallest change that satisfies both 17.2.2.1 and 17.2.2.2.1.",
+      "hidden_assumption": "Unmeasured hypotheses: (1) Claude Code login and Remote Control work under a second OS account on the same box with no conflict with akien's sessions; (2) a Windows scheduled task can launch an interactive claude session with a usable console under another account; (3) setgid plus umask 002 is honoured by every writer, including git, which may write 644 objects; (4) the rescue launch path still reaches Claude Code if the claude_code account or its sudo rule is broken, so a fallback to the launch user is needed.",
+      "prior_art": "Consulted the congruency lab (recompiled now) and the tickets. The cc device charter covers the launcher and the rescue ethos (a launch always reaches Claude Code); this ticket must not break that. Ticket 8c899e9ea338 (PROVED) sets CAIRN_USER to the launched session, the asserted-variable classing that a uid would supersede. Ticket 62e7bff757c0 (TICKETME, waiting) classes an ssh session CC started as cc by its key; 17.2.2.1 says that over ssh CC logs in as claude_code where it can, so the two share one account. No existing ticket creates the account.",
+      "real_collision": "None exclusive. The 5.4.3.8.6 IS_SANDBOX clause is replaced by this answer (already folded into the outline). The cc charter's prime directive (a launch always reaches Claude Code) is a distinction to record: the launcher must fall over to the launch user if claude_code fails, loudly."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, on akiendelllinux and then each fleet box, a launched session's process uid is claude_code (ps), a file CC creates in cairn, CairnCommons and ~/.cairn is owned by claude_code with group cairn and is writable by akien, `sudo -n true` succeeds inside the session (Linux) or the session token is elevated (Windows), a git commit from the session succeeds without a dubious-ownership refusal, and no session runs with uid 0. Wrong intent if the shared-group write breaks akien's own work in the trees, or if Remote Control or the Claude login cannot live under a second account.",
+    "from_idea": "none, because it was born of Q#127, answered by Akien 2026-11-27 and folded into outline 17.2.2.2.1 and 5.4.3.8.6 at commit 5a3119616 (cairn/devices/cairn/requirements/17-tools.md)",
+    "how": "Pilot on akiendelllinux, then roll out to the fleet. The ticket is a host-seam plus a launcher change: a replayable apply recipe and a re-runnable verify. Linux: create claude_code with unrestricted passwordless sudo; superclaude's Linux shell launches with sudo -u claude_code -H; IS_SANDBOX is no longer needed because the session is not root. Windows: create claude_code as a local Administrators member; the launcher triggers a scheduled task that runs as claude_code with highest privileges, so no password is stored. Shared write: a cairn group with setgid directories and umask 002 over ~/dev/src/cairn, ~/dev/src/CairnCommons and ~/.cairn (which stays in akien's home), plus git safe.directory for claude_code. claude_code logs in to Claude once per box.",
+    "shape": "new track",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 6 (one owner gates writes): authorship becomes the kernel's uid, not an asserted variable (outline 17.2.2.1). Law 4 (physics, not policy): who wrote what is enforced by the OS. CP1 and CP6 via honest provenance. Outline 17.2.2.1, 17.2.2.2.1, 5.4.3.8.5-6.",
+    "what": "On every box, Windows and Linux, the launcher starts the claude session as a separate claude_code account, an admin that can elevate without asking, so every file CC writes is owned by claude_code and never by the launch user or root."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "Q#127 answered by Akien 2026-11-27 and folded into outline 17.2.2.2.1 and 5.4.3.8.6 (commit 5a3119616): CC runs as claude_code, an admin on every box; on Linux unrestricted passwordless sudo, on Windows Administrators with highest privileges. IS_SANDBOX drops out of 5.4.3.8.6."
+    },
+    {
+      "stratum": "code",
+      "text": "Measured 2026-11-27 on akiendelllinux: no claude_code user exists; cairn, CairnCommons and ~/.cairn are akien:akien 775. Shared-group write is a prerequisite."
+    },
+    {
+      "stratum": "code",
+      "text": "The rescue launch must fall back to the launch user, loudly, if claude_code is broken; otherwise a broken account means no Claude Code on the box."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "87dee63f6c4c",
+  "skill": "intent",
+  "title": "On every box, Windows and Linux, the launcher starts the claude session as a separate claude_code account, an admin that",
+  "trace_id": "9bdaacfd4183",
+  "when": "2026-11-27T17:31:34.477731"
+}

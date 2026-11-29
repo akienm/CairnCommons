@@ -1,0 +1,124 @@
+{
+  "measured": [
+    {
+      "when": "2026-11-27",
+      "saw": "fleet sessions run as root with IS_SANDBOX=1 (set 2026-11-22), so every file CC writes is root's and the uid cannot say who wrote what",
+      "how": "superclaude.py sets IS_SANDBOX=1 at lines 291, 373 and 529; ps on akiendelllinux showed the session uid"
+    }
+  ],
+  "id": "f393e0e22606",
+  "title": "every box runs CC as the claude_code admin account, set up with two human asks",
+  "owning_intention": "intentions-not-beside-code/host-cc-runs-as-claude-code.json",
+  "intention": "On every box, Windows and Linux, CC runs as a claude_code account that is an admin and elevates without asking (passwordless sudo on Linux; Administrators and a highest-privileges scheduled task on Windows); its files land group-writable for akien; its permission mode, ssh trust and Claude login are laid by the installer; and setting a box up asks the human for exactly two things, consent to the account and one elevation.",
+  "why": "Q#127, answered by Akien 2026-11-27 and folded into outline 17.2.2.2.1, 17.2.2.2.2, 5.4.3.8.6 and 6.3.7.5 (commit 5a3119616): CC runs as claude_code, never as root, an admin on every box; getting a box started asks the human for two things only, consent to the account and one elevation. Measured: the fleet runs as root with IS_SANDBOX=1, so the uid says root for every write.",
+  "traces_to": "Law 6 (one owner gates writes): authorship becomes the kernel's uid (17.2.2.1). Law 4: who wrote what is enforced by the OS. CP1 and CP6 via honest provenance and a setup that never waits on a prompt nobody can read.",
+  "how": "A host-seam intention at CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json carries the apply and the verify, walked by the installer (cairn/devices/recovery/machines/installer). RESEARCHME on akiendelllinux measures the four hypotheses (a second account's Claude login and Remote Control; a copied credential; the Windows task's console; setgid+umask under git) before POCME applies it there. Children ed2a9eab9bb6 (launch.as_account) and 6c102de9e2a6 (superclaude uses it) prove first. Dependent: 62e7bff757c0 takes its fingerprint list from the account this node lays. Pilot box: akiendelllinux.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "on akiendelllinux claude_code exists, is in group cairn, and `sudo -n -u claude_code sudo -n true` exits 0"
+      },
+      {
+        "n": 2,
+        "claim": "a file claude_code creates under ~/dev/src/cairn, ~/dev/src/CairnCommons and ~/.cairn is owned by claude_code, group cairn, writable by akien, and a git commit as claude_code in each repo succeeds with no dubious-ownership refusal"
+      },
+      {
+        "n": 3,
+        "claim": "claude_code's ~/.claude/settings.json reads permissions.defaultMode bypassPermissions, and its ~/.ssh/config sets StrictHostKeyChecking accept-new and BatchMode yes for the fleet LAN hosts"
+      },
+      {
+        "n": 4,
+        "claim": "claude_code holds a working Claude login laid by the apply, and a session launched by superclaude runs with uid claude_code, never 0"
+      },
+      {
+        "n": 5,
+        "claim": "a fresh apply asks the human exactly two things, consent to the account and one elevation, and the verify re-runs green with no prompt"
+      },
+      {
+        "n": 6,
+        "claim": "on a Windows box a scheduled task runs as claude_code with highest privileges, no password stored, and the session's token is elevated"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1 account (Linux): useradd -m -s /bin/bash claude_code; groupadd cairn; usermod -aG cairn akien claude_code; /etc/sudoers.d/claude_code holds `claude_code ALL=(ALL) NOPASSWD: ALL`, mode 0440, checked with visudo -cf before it lands.",
+      "writes_to": [
+        "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/requirements/17-tools.md"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2 shared write: chgrp -R cairn and chmod -R g+rwX plus g+s on directories over ~/dev/src/cairn, ~/dev/src/CairnCommons and ~/.cairn (which stays in akien's home, with akien's home traversable by group cairn); umask 002 in claude_code's ~/.profile and in the launcher's env; git config --system safe.directory for each tree and core.sharedRepository=group in each repo.",
+      "writes_to": [
+        "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+      ],
+      "reads": []
+    },
+    {
+      "n": 3,
+      "text": "D3 permission mode: claude_code's ~/.claude/settings.json sets permissions.defaultMode = bypassPermissions, laid by the apply, never asked.",
+      "writes_to": [
+        "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+      ],
+      "reads": []
+    },
+    {
+      "n": 4,
+      "text": "D4 ssh trust: claude_code's ~/.ssh/config has a block for the fleet LAN (Host 10.0.0.* and the fleet hostnames) with StrictHostKeyChecking accept-new and BatchMode yes: a new host key is learned, a changed one still refuses, nothing waits on a prompt.",
+      "writes_to": [
+        "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+      ],
+      "reads": []
+    },
+    {
+      "n": 5,
+      "text": "D5 login: the apply copies the launch user's ~/.claude/.credentials.json to claude_code's home, owner claude_code, mode 0600, once per box (a RESEARCHME hypothesis; if Anthropic refuses a copied credential, the login becomes a third ask and this node goes back to Akien as a question).",
+      "writes_to": [
+        "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+      ],
+      "reads": []
+    },
+    {
+      "n": 6,
+      "text": "D6 Windows: New-LocalUser claude_code (random password, never stored), Add-LocalGroupMember Administrators; Register-ScheduledTask cairn-cc-claude_code with principal claude_code, LogonType S4U or Interactive, RunLevel Highest, action superclaude; the launch tool starts it by name.",
+      "writes_to": [
+        "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+      ],
+      "reads": []
+    },
+    {
+      "n": 7,
+      "text": "D7 asks: the apply's only human-facing asks are consent at the 6.3.7.3 statement panel and one elevation (one sudo or one UAC); every other step is verify-first and silent, and a failure is reported loudly, never waited on (17.2.2.2.2, 6.3.7.5).",
+      "writes_to": [
+        "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/requirements/17-tools.md"
+      ]
+    },
+    {
+      "n": 8,
+      "text": "D8 verify: one command per OS that checks clauses 1-4 (Linux) or 6 (Windows) and exits 0, so the installer's verify-first walk skips a box already set up.",
+      "writes_to": [
+        "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+      ],
+      "reads": []
+    }
+  ],
+  "bounds": {
+    "in": [
+      "CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json"
+    ],
+    "out": [
+      "cairn/devices/cc and cairn/devices/system_rackmount (children ed2a9eab9bb6 and 6c102de9e2a6)",
+      "62e7bff757c0's ssh classing (a dependent)",
+      "every other component"
+    ]
+  }
+}

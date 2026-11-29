@@ -1,0 +1,33 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: on Linux, `sudo -n -u <account> -H` runs as the account when the launch user holds passwordless sudo (akien does on akiendelllinux, measured by launch.elevation() reading passwordless); the environment the session needs (CAIRN_USER, SUPERCLAUDE_INNER, SUPERCLAUDE_INNER_HOME, CLAUDE_BIN and the disable key) passes with --preserve-env=<names>, never the whole environment. On Windows the tool does not invent a runas: it starts a scheduled task the installer registered (parent f393e0e22606), by name, and reads it absent as a fallback. Whether that task gives an interactive console is the parent's RESEARCHME hypothesis (3); this tool's contract holds either way, because it only reports what it did.",
+    "builder_check": "A Haiku builder needs: the signature `as_account(argv, account, keep_env=()) -> dict` returning _result(ok, how, detail, argv=...); the three hows ('as-account', 'scheduled-task', 'fallback'); the Linux probe order (pwd.getpwnam(account), then `sudo -n -u account true` with timeout 30 and windowless_kwargs()); the Windows probe (`schtasks /Query /TN cairn-cc-<account>` exit 0); that --preserve-env takes a comma list of names, omitted when keep_env is empty; that the proof injects the platform, pwd and subprocess.run so no tooth runs sudo; that the charter's public_interface gains as_account. All are in the decisions.",
+    "children": "none, because the change is one function in cairn/devices/system_rackmount/tools/launch/launch.py and its charter",
+    "collision_check": "launch.elevation() and password_elevates() already ask how this session elevates; as_account asks a different question (can THIS command run as ANOTHER account) and composes elevation's sudo -n probe rather than duplicating it. Memory hostname-comes-from-the-system-device: every OS difference lives in the system device, which is why this primitive berths here and not in superclaude. No collision.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Clauses: (1) with the account present and sudo -n -u <account> true exiting 0, as_account returns ok True, how 'as-account', argv beginning sudo -n -u <account> -H --preserve-env=<the named keys> and ending in the given argv; (2) with the account absent, or sudo -n refusing, it returns ok False, how 'fallback', the argv unchanged, and a detail naming the failed check; (3) on Windows with the task registered it returns how 'scheduled-task' and argv schtasks /Run /TN cairn-cc-<account>, and with no task it falls back as in (2); (4) no path calls sudo without -n or reads a password. Horizon: the red-first proof cairn/devices/system_rackmount/tools/launch/proofs/test_as_account_runs_as_another_account_or_says_why.py, with pwd, subprocess and the platform injected.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "Covered: the Linux argv (sudo -n -u account -H --preserve-env), the Windows path (schtasks /Run /TN cairn-cc-<account> when the task exists), the fallback (the argv unchanged, ok False, how 'fallback', detail naming which check failed: no such account, sudo -n refused, no task), and that the tool never prompts (sudo -n, never -S). Not covered and out of bounds: creating the account or the task (the parent host-seam), and superclaude's use of the result (sibling 6c102de9e2a6).",
+    "node_class": "code-seam",
+    "questions": "none, because 17.2.2.2.1 (cairn/devices/cairn/requirements/17-tools.md) settles that CC runs as claude_code with highest privileges, and the shape of the call is CC's",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "the launch tool runs a command as another account, or says loudly why it cannot",
+    "watchme": "none, because the change is one call in cairn/devices/system_rackmount/tools/launch/launch.py, read by the installer's verify walk at cairn/devices/recovery/machines/installer/installer.py; its proof cairn/devices/system_rackmount/tools/launch/proofs/test_as_account_runs_as_another_account_or_says_why.py is the whole of its correctness, and the live effect is read through the parent host-seam f393e0e22606's verify (a launched session's uid is claude_code)",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "run-as-another-account is an OS difference, so it lands in the launch tool and superclaude only asks for it; two children, not one, to keep RULE 1"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "1333f4bbd7c8",
+  "skill": "sorted",
+  "title": "the launch tool runs a command as another account, or says loudly why it cannot",
+  "trace_id": "1eb21387a2c2",
+  "when": "2026-11-29T01:48:06.098834"
+}
