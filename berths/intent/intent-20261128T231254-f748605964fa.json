@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Unregistering the hook from .claude/settings.json for every session but the orchestrator's would need a per-session settings file, and settings.json is shared by every session in the repo on every box; gating inside the tool on CAIRN_USER keeps one registration and puts the rule where it is testable. A bigger cache layer or a daemon is drift (memory reaching-for-daemons-is-drift).",
+      "hidden_assumption": "That superclaude --name orchestrator sets CAIRN_USER=ccorchestrator in the orchestrator's session and in no other; if a second session took that name it would also fetch, still bounded by the 15-minute attempt rule on its own store.",
+      "prior_art": "Consulted intentions-congruency-lab: cairn-tools-usage--intention+why.json is this tool's own charter (the change updates it), and usage-widget-hook.json is the older host-seam hook that fetched after every response for a desktop widget; the tool's own why records that widget no longer exists. No existing intention throttles the fetch.",
+      "real_collision": "usage-widget-hook.json says the hook fetches after each response; that is a distinction, not a collision: its why was a widget reading a cache, the widget is gone, and the orchestrator is now the only reader. No Law or decision is contradicted."
+    },
+    "exit": "routed_forward",
+    "falsifier": "A hook in any session but the orchestrator's calls fetch or writes the store; an orchestrator hook within 15 minutes of an attempt (a failed one included) fetches again; one past 15 minutes, or with no store, does not fetch; --fresh refetches a fresh reading or skips a stale one; --fetch fails to force.",
+    "from_idea": "none, because the ask came from Akien to akiendelllinux_cc_orchestrator on 2026-11-28 after the rate-limit, and its source is the hook registration in .claude/settings.json (line 87) and cairn/tools/usage/usage.py, which fetched on every --hook",
+    "how": "In cairn/tools/usage/usage.py: the record carries attempted_at; fresh() fetches only when the last attempt (good or failed) is older than STALE_S = 900; hook() calls fresh() only when CAIRN_USER is 'ccorchestrator' and is a no-op otherwise; a new --fresh flag is the same rule for a hand; --fetch stays forced. The charter (intention+why.json) says so, and a red-first proof drives main() with an injected fetch and urlopen patched to raise.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "CP6 and Law 1: the endpoint rate-limited the account because every session on every box re-derived the same reading on every turn end; one reading, refreshed at most every 15 minutes by one session, is the settled answer made structure. Law 4: the limit is code, not a habit of who runs the hook.",
+    "what": "The usage tool's hook fetches only in the orchestrator's session, and only when the last fetch attempt is older than 15 minutes, so the account's usage endpoint is asked at most once per 15 minutes from the whole fleet."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "intentions-congruency-lab/usage-widget-hook.json still describes a fetch-after-every-response hook for a widget the usage tool's charter says no longer exists; it may want retiring"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "b756fa02e887",
+  "skill": "intent",
+  "title": "The usage tool's hook fetches only in the orchestrator's session, and only when the last fetch attempt is older than 15",
+  "trace_id": "66fc8e9197f8",
+  "when": "2026-11-28T23:12:54.869704"
+}
