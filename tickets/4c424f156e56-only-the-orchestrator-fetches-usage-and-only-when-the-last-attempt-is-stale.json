@@ -1,0 +1,94 @@
+{
+  "id": "4c424f156e56",
+  "title": "only the orchestrator fetches usage, and only when the last attempt is stale",
+  "owning_intention": "cairn/tools/usage/intention+why.json",
+  "intention": "The usage tool's --hook fetches only in the orchestrator's session (CAIRN_USER == 'ccorchestrator') and only when the last fetch attempt, good or failed, is older than 15 minutes; --fresh is the same 15-minute rule for any hand; --fetch stays forced.",
+  "why": "Measured 2026-11-28 by akiendelllinux_cc_orchestrator: the usage endpoint rate-limited the account, because .claude/settings.json registers 'python3 -m cairn.tools.usage --hook' for every session on every box and --hook fetched on every turn end. Akien: \"a new fetch if the data is > 15 mins old, but not on every single call ... That we can do in deterministic code\" and \"nobody else but you [the orchestrator] should be running that hook!\"",
+  "traces_to": "CP6 and Law 1: one reading, refreshed at most every 15 minutes by one session, instead of every session re-deriving it each turn; Law 4: the limit is code, not a habit of who runs the hook.",
+  "how": "usage.py gains STALE_S = 900 and ORCHESTRATOR = 'ccorchestrator'; read_and_write stamps attempted_at; fresh() fetches only when the last attempt is stale; hook() is a no-op unless CAIRN_USER is the orchestrator, then calls fresh(); main maps --hook to hook(), --fresh to fresh(), --fetch stays forced. The charter says so, and a red-first proof drives main() with an injected fetch and urlopen patched to raise.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a --hook in a session whose CAIRN_USER is not ccorchestrator never calls the fetch and leaves the store untouched, and exits 0"
+      },
+      {
+        "n": 2,
+        "claim": "an orchestrator --hook within 15 minutes of the last attempt, a failed attempt included, does not call the fetch"
+      },
+      {
+        "n": 3,
+        "claim": "an orchestrator --hook past 15 minutes from the last attempt, or with no store, calls the fetch once and the store carries attempted_at"
+      },
+      {
+        "n": 4,
+        "claim": "--fresh fetches only when the last attempt is stale, for any CAIRN_USER, and --fetch always fetches"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: usage.py: STALE_S = 15*60, ORCHESTRATOR = 'ccorchestrator'; read_and_write writes attempted_at (ISO UTC) on every attempt; _attempted_at(rec) is the max of attempted_at, fetched_at and error.at, so an old record without attempted_at still reads; fresh(environ, now, fetch) calls read_and_write only when no store or the last attempt is >= STALE_S old; hook() returns 0 doing nothing unless environ CAIRN_USER == ORCHESTRATOR, else calls fresh(), and always exits 0; main: --hook -> hook(), --fresh -> fresh(), --fetch -> forced read_and_write.",
+      "writes_to": [
+        "cairn/tools/usage/usage.py"
+      ],
+      "reads": [
+        "cairn/tools/usage/usage.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the charter's public_interface and why name --fresh, the orchestrator-only hook and the 15-minute attempt rule, citing this ticket.",
+      "writes_to": [
+        "cairn/tools/usage/intention+why.json"
+      ],
+      "reads": [
+        "cairn/tools/usage/intention+why.json"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: the existing proof's world drives --hook, so its environment gains CAIRN_USER=ccorchestrator; its seal is resealed.",
+      "writes_to": [
+        "cairn/tools/usage/proofs/test_usage_reads_and_keeps_one_file.py",
+        "cairn/tools/usage/validations/test_usage_reads_and_keeps_one_file.json"
+      ],
+      "reads": [
+        "cairn/tools/usage/proofs/test_usage_reads_and_keeps_one_file.py"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "D4: the red-first proof cairn/tools/usage/proofs/test_only_the_orchestrator_fetches_and_only_when_stale.py, PROVES 4c424f156e56 keys 1-4 one tooth per clause, drives main() over a scratch store with an injected fetch that counts calls and urlopen patched to raise, so no tooth touches the network; its seal is written beside it.",
+      "writes_to": [
+        "cairn/tools/usage/proofs/test_only_the_orchestrator_fetches_and_only_when_stale.py",
+        "cairn/tools/usage/validations/test_only_the_orchestrator_fetches_and_only_when_stale.json"
+      ],
+      "reads": [
+        "cairn/tools/usage/proofs/test_usage_reads_and_keeps_one_file.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/usage/usage.py",
+      "cairn/tools/usage/intention+why.json",
+      "cairn/tools/usage/proofs/test_usage_reads_and_keeps_one_file.py",
+      "cairn/tools/usage/validations/test_usage_reads_and_keeps_one_file.json",
+      "cairn/tools/usage/proofs/test_only_the_orchestrator_fetches_and_only_when_stale.py",
+      "cairn/tools/usage/validations/test_only_the_orchestrator_fetches_and_only_when_stale.json"
+    ],
+    "out": [
+      ".claude/settings.json (the one registration stays)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-28",
+      "saw": "the account's usage endpoint answered rate-limited; every session's Stop hook ran --hook, which fetched unconditionally",
+      "how": "akiendelllinux_cc_orchestrator read the usage store's error and .claude/settings.json line 87; usage.py main() fetched on --hook with no age check"
+    }
+  ]
+}
