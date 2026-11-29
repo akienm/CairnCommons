@@ -1,87 +1,92 @@
 {
   "id": "7ba0135fc1ac",
-  "title": "a crossing's records commit on main, or the crossing refuses before it is journaled",
-  "owning_intention": "cairn/machines/ticket/intention+why.json",
-  "intention": "commit_crossing_records commits a crossed component's history.json and state.json only when the work tree's HEAD is main; off main (another branch or detached) it raises CrossingCommitError naming the branch, and Ticket.passed and Ticket.failed ask the same question before they emit, so a refused crossing is never journaled.",
+  "title": "a crossing off main refuses before it is journaled",
+  "owning_intention": "cairn/tools/base/intention+why.json",
+  "intention": "Every journaled crossing asks CodeMother's build_inspector whether the repo holding the crossed component stands on main; off main (another branch or a detached HEAD, in a repo with an origin) emit refuses with OffMainRed naming the branch and main before anything is written, so a crossing's records can only ever land on main.",
   "why": "Measured 2026-11-29 by the orchestrator over akiendell's clone: 50 local branches carry crossing-records commits (BUILDME, PROVEME and FIXME entries) that never reached main, 8c829d9b38b8's BUILDME entries among them. commit_crossing_records (ticket.py:76) commits onto whatever branch is checked out while the land goes from another. Measured the same day on akiendelllinux: 3f544e08a783's FIXME crossing sat only in akiendell's unpushed 9c0c14b7d (branch w3f54b), so the fixme gate refused its re-cross here until the entry was restored by hand (15099f5a5). 696eac5779a5 names this as its sibling child.",
-  "traces_to": "Law 7 (a record of truth is permanent: a crossing that only one branch holds is lost to every other reader) and Law 4 (the rule that crossings land on main becomes a refusal, not a habit).",
-  "how": "One published function on_main(path) in ticket.py; commit_crossing_records refuses off main; Ticket.passed and Ticket.failed call it before emit. Red-first proof over scratch git repos (main, a side branch, a detached HEAD, no git).",
+  "traces_to": "Law 7 (a record of truth is permanent: a crossing only one branch holds is lost to every other reader), Law 4 (the rule becomes a refusal, not a habit), and outline 3.3.4.1 / 9.4.10 (the gate refuses on the ticket's behalf; the gates are CodeMother's).",
+  "how": "One sieve crossing_lands_on_main in build_inspector, named in codemother's INSPECT_JUDGES; one seat at the top of emit's journaled branch in transitions.py, before the disposition return and every other gate, the same shape as the clean-tree seat. Red-first proof over a scratch clone of a bare origin.",
   "falsifier": {
     "clauses": [
       {
         "n": 1,
-        "claim": "in a git work tree whose HEAD is main, commit_crossing_records commits the two records and returns the new sha"
+        "claim": "in a scratch clone of a bare origin with HEAD on a side branch, a journaled crossing raises OffMainRed naming the branch and main, and history.json and state.json are byte-identical after"
       },
       {
         "n": 2,
-        "claim": "with HEAD on another branch or detached, commit_crossing_records raises CrossingCommitError naming the branch and main, and no commit lands on that branch"
+        "claim": "with HEAD detached, the same crossing raises OffMainRed naming 'detached HEAD', and nothing is written"
       },
       {
         "n": 3,
-        "claim": "Ticket.passed and Ticket.failed in a tree off main raise before the crossing is journaled: history.json and the ticket's cursor are byte-identical after the refusal"
+        "claim": "a disposition (TICKETME->DROPPED) off main is refused the same way before anything is written"
       },
       {
         "n": 4,
-        "claim": "a scratch path in no git work tree returns None as before"
+        "claim": "with HEAD on main the crossing journals and its record carries a crossing_lands_on_main lane"
+      },
+      {
+        "n": 5,
+        "claim": "a repo with no origin remote, and a dir in no repo, journal with no crossing_lands_on_main lane"
       }
     ]
   },
   "decisions": [
     {
       "n": 1,
-      "text": "D1: on_main(path) -> (ok, name): main is the short name of refs/remotes/origin/HEAD with 'origin/' stripped, else 'main'; HEAD's branch is git symbolic-ref --short HEAD, and a failure there is 'detached HEAD'. A path in no git work tree answers (True, 'no git') so scratch worlds are untouched. Published in the charter's public_interface.",
+      "text": "D1: crossing_lands_on_main(row, comp_dir) -> list[dict] in build_inspector, beside working_tree_clean. It finds the repo holding comp_dir (a .git file or dir up the parents); none, or `git remote get-url origin` failing, returns [] (a scratch world has nothing to strand against). main is `git symbolic-ref --short refs/remotes/origin/HEAD` minus 'origin/', else 'main'; the branch is `git symbolic-ref --short HEAD`, and a failure there is 'detached HEAD'. branch == main returns []; otherwise one _finding('crossing_lands_on_main', row['component'], ..., expected=main, actual=branch, repo=..., branch=..., main=...). Not in the sweep table: it is a seat judge, like the crossing_* judges.",
       "writes_to": [
-        "cairn/machines/ticket/ticket.py",
-        "cairn/machines/ticket/intention+why.json"
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
       ],
       "reads": [
-        "cairn/machines/ticket/ticket.py",
-        "cairn/machines/ticket/intention+why.json"
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
       ]
     },
     {
       "n": 2,
-      "text": "D2: commit_crossing_records calls on_main(history_path) after its no-git return and before git add; off main it raises CrossingCommitError('crossing records refused: HEAD stands on <name>, not <main>; <paths> stay uncommitted — check out <main> in this tree and re-commit').",
+      "text": "D2: 'crossing_lands_on_main' joins INSPECT_JUDGES in codemother's shim, so transitions may ask it through _judge.",
       "writes_to": [
-        "cairn/machines/ticket/ticket.py"
+        "cairn/devices/codemother/shim.py"
       ],
       "reads": [
-        "cairn/machines/ticket/ticket.py"
+        "cairn/devices/codemother/shim.py"
       ]
     },
     {
       "n": 3,
-      "text": "D3: Ticket.passed calls on_main(history_path) before cross(...), and Ticket.failed before its emit branch; off main each raises CrossingCommitError with the same text before anything is journaled or written.",
+      "text": "D3: OffMainRed(IllegalTransition) in transitions.py carrying findings, and _on_main_gate(comp_dir) returning (note, lanes): [] findings and no repo-with-origin gives ('not_checked: ...', []); a pass gives one crossing_lands_on_main lane; a finding raises OffMainRed('crossing refused for <comp>: <repo> stands on <branch>, not <main>; check out <main> in that tree and cross again — a crossing journaled off main strands its records on a branch (ticket 7ba0135fc1ac)'). It is the FIRST act inside emit's `if history_path and state_path:` block, before the disposition return, so dispositions and back-edges are judged too, and its lanes join `proved`.",
       "writes_to": [
-        "cairn/machines/ticket/ticket.py"
+        "cairn/tools/base/transitions.py"
       ],
       "reads": [
-        "cairn/machines/ticket/ticket.py"
+        "cairn/tools/base/transitions.py",
+        "cairn/tools/base/proofs/test_proveme_entry_needs_a_clean_tree.py"
       ]
     },
     {
       "n": 4,
-      "text": "D4: the red-first proof builds scratch repos with git init -b main and a bare origin (so origin/HEAD resolves), one tooth per clause; it runs cairn/machines/ticket/proofs/test_a_crossing_through_the_ticket_leaves_its_records_committed.py unchanged as a regression check by reading its fixture's branch is main.",
+      "text": "D4: the red-first proof builds <scratch>/origin.git (git init --bare), clones it to <scratch>/cairn, commits comp/ (charter, history.json [], state.json {}) on main and pushes so origin/HEAD resolves; copies the node class from the live commons as the clean-tree proof does; one tooth per clause, a no-origin repo and a no-repo dir for clause 5.",
       "writes_to": [
-        "cairn/machines/ticket/proofs/test_crossing_records_commit_only_on_main.py",
-        "cairn/machines/ticket/validations/test_crossing_records_commit_only_on_main.json"
+        "cairn/tools/base/proofs/test_a_crossing_off_main_refuses_before_it_is_journaled.py",
+        "cairn/tools/base/validations/test_a_crossing_off_main_refuses_before_it_is_journaled.json"
       ],
       "reads": [
-        "cairn/machines/ticket/proofs/test_a_crossing_through_the_ticket_leaves_its_records_committed.py"
+        "cairn/tools/base/proofs/test_proveme_entry_needs_a_clean_tree.py"
       ]
     }
   ],
   "bounds": {
     "in": [
-      "cairn/machines/ticket/ticket.py",
-      "cairn/machines/ticket/intention+why.json",
-      "cairn/machines/ticket/proofs/test_crossing_records_commit_only_on_main.py",
-      "cairn/machines/ticket/validations/test_crossing_records_commit_only_on_main.json"
+      "cairn/tools/base/transitions.py",
+      "cairn/devices/codemother/machines/build_inspector/inspector.py",
+      "cairn/devices/codemother/shim.py",
+      "cairn/tools/base/proofs/test_a_crossing_off_main_refuses_before_it_is_journaled.py",
+      "cairn/tools/base/validations/test_a_crossing_off_main_refuses_before_it_is_journaled.json"
     ],
     "out": [
-      "cairn/devices/cc/scripts/sail.py (sail.cross reaches the refusal through commit_crossing_records and already says it)",
-      "the commons-side state commit (_commit_commons_state, 696eac5779a5's machine)",
-      "restoring already stranded entries (a separate act)",
+      "cairn/machines/ticket/ticket.py (commit_crossing_records runs only after a crossing the seat let through)",
+      "cairn/devices/cc/scripts/sail.py",
+      "the commons-side state commit (696eac5779a5's machine)",
+      "the stranded entries (restored in cairn 66ec88166; the rest measured at tickets/7ba0135fc1ac-stranded-crossings.measured.jsonl)",
       "every other component"
     ]
   },
@@ -101,5 +106,12 @@
       "saw": "33 crossing-records history entries stood on akiendell side branches and not on main; 8 were tail-safe and were restored verbatim (cairn 66ec88166); 25 are held, older than their history's last entry on main or re-crossed there since (5a37dd56fa45, b3f999c452a1 among them), so the component histories stay untouched",
       "how": "the orchestrator's census of akiendell's branches read against cairn main per entry (fingerprint, the history's tail at, later crossings of the same ticket); rows verbatim with branch, commit, fingerprint and why-not-restored at tickets/7ba0135fc1ac-stranded-crossings.measured.jsonl"
     }
+  ],
+  "writes_to": [
+    "cairn/tools/base/transitions.py",
+    "cairn/devices/codemother/machines/build_inspector/inspector.py",
+    "cairn/devices/codemother/shim.py",
+    "cairn/tools/base/proofs/test_a_crossing_off_main_refuses_before_it_is_journaled.py",
+    "cairn/tools/base/validations/test_a_crossing_off_main_refuses_before_it_is_journaled.json"
   ]
 }
