@@ -1,0 +1,98 @@
+{
+  "id": "f4d289446dba",
+  "title": "prove.sh and close.sh refuse an unready hollow before any crossing",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "The builder's prove and close scripts refuse, before any crossing, the two hollow shapes clearance would otherwise find at the PROVED ask: a proofs-only build whose plan's top-level writes_to does not name its proofs (before the seal), and a proof that carries no non-empty hollow reading for the ticket (before the PROVED cross).",
+  "why": "Measured 2026-11-29: four tickets (3f544e08a783, 39f238fe4767, 8c829d9b38b8, c64c5b034099) were sent back to FIXME at the PROVED ask for hollow_nothing_measured or hollow_evidence_absent. About 2-3 hours went on answering FIXME, re-crossing and re-verdicting work that was right. Both lacks can be read off the records before anything crosses.",
+  "traces_to": "Law 1: re-deriving a settled answer is a defect, and a FIXME round re-derives a build that was right. Law 7: the refusal is loud on the builder's own surface.",
+  "how": "A new helper cairn/devices/cc/scripts/hollow_ready.py <id> <commons> seal|proved, run from the house tree, that reads only records. prove.sh runs its seal check before the reflection step (exit 7). close.sh runs its proved check just before the cross (exit 6). Red-first proof over scratch records.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "prove.sh's seal check exits 7 for a proofs-only build (every decompose writes_to under proofs/ or validations/) whose plan's top-level writes_to does not name every one. The line names the unnamed proof and bf1cd5d79805, and the check stands before the reflection step."
+      },
+      {
+        "n": 2,
+        "claim": "the same build whose top-level writes_to names every proof passes the seal check, and so does a build with a source file in its decompose writes_to"
+      },
+      {
+        "n": 3,
+        "claim": "close.sh's proved check exits 6 when a plan-named proof whose PROVES declares the ticket has a latest seal carrying no evidence.hollow[<id>] or an empty one. The line names the proof and the lack, and the check stands before the cross."
+      },
+      {
+        "n": 4,
+        "claim": "when every such proof's latest seal carries a non-empty hollow reading for the ticket, the proved check passes"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: hollow_ready.py, stdlib plus cairn.tools.base.validation.latest_seal (a tool). seal: reads the plan and the state's chart_claim.decompose_berth; every sub_problem writes_to under a proofs/ or validations/ directory = proofs-only; refuse (exit 1) naming each one the plan's top-level writes_to lacks. proved: the plan's named paths (top-level writes_to, decisions' writes_to, bounds.in) that are proofs/*.py whose top-level PROVES dict has the ticket id as a key; for each, latest_seal(proof) evidence.hollow[id] must be a non-empty dict; refuse (exit 1) naming each lack ('no hollow reading' | 'an empty hollow reading'). Paths resolve against the cwd (the house).",
+      "writes_to": [
+        "cairn/devices/cc/scripts/hollow_ready.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/clearance.py",
+        "cairn/devices/cc/scripts/house_paths.py",
+        "cairn/tools/base/validation.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: prove.sh, right after `cd $C` and before the reflection step: `python3 $C/cairn/devices/cc/scripts/hollow_ready.py $ID $CC seal || exit 7`; the header names exit 7.",
+      "writes_to": [
+        "cairn/devices/cc/scripts/prove.sh"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/prove.sh"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: close.sh, just before the cross line (`cd $C && OUT=$(python3 $X cross ...`): `cd $C && python3 $C/cairn/devices/cc/scripts/hollow_ready.py $ID $CC proved || exit 6`; the header names exit 6 = the hollow is not ready, nothing crossed.",
+      "writes_to": [
+        "cairn/devices/cc/scripts/close.sh"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/close.sh"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "D4: the proof runs the helper over a scratch house and commons, one tooth per clause, and runs each script's own check line (found by its 'hollow_ready.py' text) in bash with C/CC/ID set, asserting its exit and that it stands before the step it guards.",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_the_prove_and_close_refuse_an_unready_hollow_before_crossing.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/proofs/test_a_hollow_that_does_not_finish_stops_the_prove.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/scripts/hollow_ready.py",
+      "cairn/devices/cc/scripts/prove.sh",
+      "cairn/devices/cc/scripts/close.sh",
+      "cairn/devices/cc/proofs/test_the_prove_and_close_refuse_an_unready_hollow_before_crossing.py"
+    ],
+    "out": [
+      "cairn/devices/tester (it already honours PROOF_TIMEOUT_S)",
+      "cairn/devices/codemother/machines/clearance/clearance.py (clearance stays the gate)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "3f544e08a783 refused at PROVED for hollow_nothing_measured; 39f238fe4767 and 8c829d9b38b8 for hollow_evidence_absent; each sent to FIXME",
+      "how": "the 'reason' lines in each ticket's log.jsonl under CairnCommons/tickets/"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "a proof declaring PROOF_TIMEOUT_S runs at that budget at seal and hollow whatever --timeout says",
+      "how": "cairn/devices/tester/cli.py:312 and device.py:434"
+    }
+  ]
+}
