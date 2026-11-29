@@ -1,0 +1,97 @@
+{
+  "id": "host-cc-runs-as-claude-code",
+  "date": "2026-11-29",
+  "owner": "CC — CC gates writes to this intention; the account, its sudo rule and the shared-write settings are the box's, laid by one elevation the human gives.",
+  "intention": "Every box runs Claude Code as the claude_code admin account (17.2.2.2.1): on Linux an account in group cairn with passwordless sudo, group write over the three trees, the bypassPermissions mode, fleet ssh trust and a Claude login, all laid by one sudo; on Windows a local Administrators member started by the scheduled task cairn-cc-claude_code at RunLevel Highest, laid by one UAC. The human is asked two things only: consent to the account and that one elevation (17.2.2.2.2, 6.3.7.5).",
+  "why": "Measured 2026-11-28 by the orchestrator and Q#127: on Linux CC ran as root under IS_SANDBOX=1 or as akien, so a session's uid said nothing about who wrote, and every box set up by hand differed. Akien's 17.2.2.2.1 settles that CC runs as claude_code and never as root; 17.2.2.2.2 settles that setup asks only consent and one elevation, and that host keys, ssh trust, the permission mode and the login are the installer's work. Nothing in either repo lays the account, so the knowledge lived nowhere.",
+  "traces_to": "Law 6 (one owner gates writes: the uid becomes the writer's name) and 17.2.2.2.1-17.2.2.2.2; the host-seam class's reason to exist: the intentions folder is the seed a bare box regrows from.",
+  "node_class": "host-seam",
+  "ticket": "f393e0e22606",
+  "cost": "claude_code holds passwordless sudo, so anything running as claude_code can act as root; that is the admin 17.2.2.2 asks for. Group write over the three trees lets akien and claude_code edit each other's files, which is the point. The Claude credential is copied, so one login is used from two accounts on the same box (hypothesis D5).",
+  "apply": {
+    "note": "Complete recipe: a mind on a fresh box needs nothing but this file. Every step is verify-first, so a re-run changes nothing on a box already set up. The only human asks are consent (the 6.3.7.3 statement panel) and the one elevation in step 2.",
+    "1_consent": "The human consents to the claude_code admin account at the 6.3.7.3 statement panel: 'the following necessary things will be installed: the claude_code admin account, because CC runs as its own account and never as root (17.2.2.2.1)'.",
+    "2_elevate_linux": "The one elevation, from the launch user's shell (SUDO_USER names who the trees belong to): s=\"$(python3 -c \"import json,os;print(chr(10).join(json.load(open(os.path.expanduser('~/dev/src/CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json')))['scripts']['linux_apply']))\")\" && [ -n \"$s\" ] && sudo bash -c \"$s\"",
+    "2_elevate_windows": "The one elevation, from an elevated PowerShell (one UAC) standing in the cairn repo root: the PowerShell lines in scripts.windows_apply, run as one script.",
+    "3_verify": "Re-run verify.command; it must exit 0 with no prompt."
+  },
+  "scripts": {
+    "linux_apply": [
+      "set -euo pipefail",
+      "LU=\"${SUDO_USER:?run this with sudo from the launch user shell}\"",
+      "LH=\"$(getent passwd \"$LU\" | cut -d: -f6)\"",
+      "# D1: the account, the group, the sudo rule (checked before it lands)",
+      "getent group cairn >/dev/null || groupadd cairn",
+      "id claude_code >/dev/null 2>&1 || useradd -m -s /bin/bash claude_code",
+      "usermod -aG cairn \"$LU\"; usermod -aG cairn claude_code",
+      "CH=\"$(getent passwd claude_code | cut -d: -f6)\"",
+      "T=\"$(mktemp)\"; printf 'claude_code ALL=(ALL) NOPASSWD: ALL\\n' > \"$T\"",
+      "visudo -cf \"$T\"",
+      "install -m 0440 -o root -g root \"$T\" /etc/sudoers.d/claude_code; rm -f \"$T\"",
+      "# D2: shared write over the three trees; the path down to them is traversable by group cairn",
+      "if command -v setfacl >/dev/null; then for d in \"$LH\" \"$LH/dev\" \"$LH/dev/src\"; do setfacl -m g:cairn:x \"$d\"; done; fi",
+      "for t in \"$LH/dev/src/cairn\" \"$LH/dev/src/CairnCommons\" \"$LH/.cairn\"; do chgrp -R cairn \"$t\"; chmod -R g+rwX \"$t\"; find \"$t\" -type d -exec chmod g+s {} +; done",
+      "for r in \"$LH/dev/src/cairn\" \"$LH/dev/src/CairnCommons\"; do git config --system --get-all safe.directory | grep -qx \"$r\" || git config --system --add safe.directory \"$r\"; sudo -u \"$LU\" git -C \"$r\" config core.sharedRepository group; done",
+      "grep -qx 'umask 002' \"$CH/.profile\" 2>/dev/null || echo 'umask 002' >> \"$CH/.profile\"",
+      "chown claude_code:claude_code \"$CH/.profile\"",
+      "# D3: the permission mode, merged into any settings already there",
+      "install -d -m 0700 -o claude_code -g claude_code \"$CH/.claude\"",
+      "python3 -c 'import json,os,sys;p=sys.argv[1];d=json.load(open(p)) if os.path.exists(p) else {};d.setdefault(\"permissions\",{})[\"defaultMode\"]=\"bypassPermissions\";json.dump(d,open(p,\"w\"),indent=2)' \"$CH/.claude/settings.json\"",
+      "chown claude_code:claude_code \"$CH/.claude/settings.json\"",
+      "# D4: fleet ssh trust; a new host key is learned, a changed one still refuses, nothing waits on a prompt",
+      "install -d -m 0700 -o claude_code -g claude_code \"$CH/.ssh\"",
+      "grep -q '^# cairn fleet' \"$CH/.ssh/config\" 2>/dev/null || printf '# cairn fleet (host-cc-runs-as-claude-code)\\nHost 10.0.0.* *.local akiendell akiendelllinux akienasus akienyoga9i akienyogai7 akienlivingroom akientiny akienpi hex\\n    StrictHostKeyChecking accept-new\\n    BatchMode yes\\n' >> \"$CH/.ssh/config\"",
+      "chown claude_code:claude_code \"$CH/.ssh/config\"; chmod 0600 \"$CH/.ssh/config\"",
+      "# D5: the login, copied once (a RESEARCHME hypothesis)",
+      "[ -f \"$CH/.claude/.credentials.json\" ] || install -m 0600 -o claude_code -g claude_code \"$LH/.claude/.credentials.json\" \"$CH/.claude/.credentials.json\"",
+      "echo 'applied: claude_code, group cairn, sudo rule, shared write, permission mode, ssh trust, login'"
+    ],
+    "linux_verify": [
+      "set -u",
+      "fail(){ echo \"RED: $*\"; exit 1; }",
+      "ME=\"$(id -un)\"",
+      "# clause 1",
+      "id claude_code >/dev/null 2>&1 || fail 'no claude_code account (clause 1)'",
+      "id -nG claude_code | tr ' ' '\\n' | grep -qx cairn || fail 'claude_code is not in group cairn (clause 1)'",
+      "id -nG \"$ME\" | tr ' ' '\\n' | grep -qx cairn || fail \"$ME is not in group cairn (clause 1)\"",
+      "sudo -n -u claude_code sudo -n true 2>/dev/null || fail 'sudo -n -u claude_code sudo -n true refused (clause 1)'",
+      "CH=\"$(getent passwd claude_code | cut -d: -f6)\"",
+      "# clause 2: a file claude_code creates under its login umask is claude_code:cairn and writable here",
+      "for t in \"$HOME/dev/src/cairn\" \"$HOME/dev/src/CairnCommons\" \"$HOME/.cairn\"; do f=\"$t/.claude_code-verify-$$\"; sudo -n -i -u claude_code sh -c \": > '$f'\" 2>/dev/null || fail \"claude_code cannot create a file under $t (clause 2)\"; o=\"$(stat -c %U:%G \"$f\")\"; w=no; [ -w \"$f\" ] && w=yes; rm -f \"$f\"; [ \"$o\" = claude_code:cairn ] || fail \"a file claude_code made under $t is $o, not claude_code:cairn (clause 2)\"; [ $w = yes ] || fail \"a file claude_code made under $t is not writable by $ME (clause 2)\"; done",
+      "for r in \"$HOME/dev/src/cairn\" \"$HOME/dev/src/CairnCommons\"; do [ \"$(git -C \"$r\" config core.sharedRepository)\" = group ] || fail \"core.sharedRepository is not group in $r (clause 2)\"; sudo -n -i -u claude_code git -C \"$r\" rev-parse HEAD >/dev/null 2>&1 || fail \"git as claude_code refuses $r (clause 2)\"; done",
+      "# clause 3",
+      "sudo -n -u claude_code cat \"$CH/.claude/settings.json\" 2>/dev/null | python3 -c 'import json,sys;sys.exit(0 if json.load(sys.stdin).get(\"permissions\",{}).get(\"defaultMode\")==\"bypassPermissions\" else 1)' || fail 'claude_code settings.json does not set defaultMode bypassPermissions (clause 3)'",
+      "sudo -n -u claude_code grep -q 'StrictHostKeyChecking accept-new' \"$CH/.ssh/config\" 2>/dev/null && sudo -n -u claude_code grep -q 'BatchMode yes' \"$CH/.ssh/config\" || fail 'claude_code ssh config lacks accept-new and BatchMode yes (clause 3)'",
+      "# clause 4, the part a verify can read without a session: the login is laid and claude runs as claude_code",
+      "[ \"$(sudo -n stat -c %U:%a \"$CH/.claude/.credentials.json\" 2>/dev/null)\" = claude_code:600 ] || fail 'no claude_code-owned 0600 credentials (clause 4)'",
+      "CB=\"$(readlink -f \"$(command -v claude)\")\"; sudo -n -i -u claude_code \"$CB\" --version >/dev/null 2>&1 || fail \"claude ($CB) does not run as claude_code (clause 4)\"",
+      "echo 'green: claude_code in cairn with sudo, shared write, bypassPermissions, fleet ssh trust, login laid'"
+    ],
+    "windows_apply": [
+      "$ErrorActionPreference = 'Stop'",
+      "$repo = (Get-Location).Path",
+      "if (-not (Get-LocalUser -Name claude_code -ErrorAction SilentlyContinue)) { $pw = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ }); New-LocalUser -Name claude_code -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires -Description 'cairn: CC runs as this account (host-cc-runs-as-claude-code)' | Out-Null; Remove-Variable pw }",
+      "if (-not (Get-LocalGroupMember -Group Administrators | Where-Object Name -like '*\\claude_code')) { Add-LocalGroupMember -Group Administrators -Member claude_code }",
+      "$action = New-ScheduledTaskAction -Execute (Get-Command python).Source -Argument (Join-Path $repo 'cairn\\devices\\cc\\superclaude.py') -WorkingDirectory $repo",
+      "$principal = New-ScheduledTaskPrincipal -UserId claude_code -LogonType S4U -RunLevel Highest",
+      "Register-ScheduledTask -TaskName cairn-cc-claude_code -Action $action -Principal $principal -Force | Out-Null",
+      "'applied: claude_code, Administrators, task cairn-cc-claude_code at Highest (S4U; whether S4U gives a usable console is hypothesis 3)'"
+    ]
+  },
+  "verify": {
+    "command": "case \"$(uname -s)\" in Linux) s=\"$(python3 -c \"import json,os;print(chr(10).join(json.load(open(os.path.expanduser('~/dev/src/CairnCommons/intentions-not-beside-code/host-cc-runs-as-claude-code.json')))['scripts']['linux_verify']))\")\" && [ -n \"$s\" ] && bash -c \"$s\" ;; MINGW*|MSYS*|CYGWIN*) powershell -NoProfile -Command '$u = Get-LocalUser claude_code -ErrorAction SilentlyContinue; if (-not $u) { \"RED: no claude_code account (clause 6)\"; exit 1 }; if (-not (Get-LocalGroupMember Administrators | Where-Object Name -like \"*\\claude_code\")) { \"RED: claude_code is not in Administrators (clause 6)\"; exit 1 }; $t = Get-ScheduledTask -TaskName cairn-cc-claude_code -ErrorAction SilentlyContinue; if (-not $t) { \"RED: no task cairn-cc-claude_code (clause 6)\"; exit 1 }; if ($t.Principal.RunLevel -ne \"Highest\" -or $t.Principal.UserId -notlike \"*claude_code\") { \"RED: cairn-cc-claude_code does not run as claude_code at Highest (clause 6)\"; exit 1 }; \"green: claude_code, Administrators, task at Highest\"' ;; *) echo \"RED: no verify for $(uname -s)\"; exit 1 ;; esac",
+    "green": "exit 0 with a line starting 'green:'. Linux: falsifier clauses 1-3 and the readable part of 4 (credentials laid, claude runs as claude_code). Windows: clause 6's account, membership and task. The session-uid half of clause 4 is read once 6c102de9e2a6 launches through as_account; clause 5 (exactly two asks) is read by watching one fresh apply.",
+    "horizon": "after every OS reinstall, a new box, or a change to the account, its sudo rule or the trees' group; the installer re-runs it on each box"
+  },
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "akiendelllinux, red-first: verify exits 1 with 'RED: no claude_code account (clause 1)'; home is 755, akien's umask is 0002, claude is /home/akien/.local/share/claude/versions/2.1.332, setfacl and visudo are present, no system safe.directory is set",
+      "how": "the verify command above run as akien on akiendelllinux; stat -c '%A %U:%G' over ~, ~/dev, ~/dev/src and the three trees; umask; readlink -f $(which claude); git config --system --get-all safe.directory"
+    }
+  ],
+  "gated_by": [
+    "Akien",
+    "CC"
+  ]
+}
