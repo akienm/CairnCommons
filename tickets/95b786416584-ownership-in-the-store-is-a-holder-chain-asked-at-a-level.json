@@ -1,0 +1,290 @@
+{
+  "id": "95b786416584",
+  "title": "ownership in the store is a holder chain, asked at a level",
+  "owning_intention": "cairn/devices/db_domain/tools/client/intention+why.json",
+  "intention": "db_domain's store records ownership as a single-inheritance chain: each name records only its immediate holder, a principal tops a chain, owner_of answers at any level of it, and every owner-gated door admits the recorded owner or any holder ABOVE it (never one below). A level overrides what it inherits by re-recording its own holder, and that override passes through the gate of a holder above it (set_holder, D3; clause 4), as 4.3.1.4.1 requires.",
+  "why": "Outline 19.4.2 at ea759d750 (Akien): 'Ownership is a chain, like classes and subclasses: each record names only its immediate holder, a principal (Akien, Igor, ...) is the top of a chain... Ownership is asked at a level... WHY: designed in now, it costs a column; retrofitted, it costs a migration.' Measured 2026-11-29: cairn_owned holds one owner string per table (9 distinct owners) and no holder of any owner, every gate in store.py compares `recorded != owner`, and the ticket meant to build ownership, aa4463bbd067, is SUPERSEDED (CairnCommons 7c4cd7a15) with no replacement cast.",
+  "traces_to": "Law 6: everything has exactly one owner, the owner alone gates writes, delegated access only through the owner's gate. Outline 19.4.2 (the chain) and 4.3.1.4.1 (each delegate stays co-owned by the one above, by inheritance; an override passes through the holder's gate).",
+  "how": "store.py grows the registry cairn_holders (name PK, holder NULL only for a principal), created lazily by the holder functions, plus register_principal, set_holder(name, holder, by=...), holder_chain, owner_of(table, level=...) and one helper _may_write that every owner-gated door calls in place of `recorded != owner`. No chain is seeded. A red-first proof runs against the testing database.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "with a stored chain P <- L <- C and C's holder over X, where X owns table t: holder_chain(X) is [X, C, L, P]; owner_of(t) is X, owner_of(t, level=1) is C, level=2 is L, level=3 is P, level='principal' is P, and level=4 is None"
+      },
+      {
+        "n": 2,
+        "claim": "C and P each pass write, update, delete, add_owned_index and add_owned_constraint on t; an outsider (a registered principal not in the chain, and an unregistered name) is refused with OwnershipError naming X, and nothing the outsider sent lands"
+      },
+      {
+        "n": 3,
+        "claim": "set_holder raises OwnershipError and leaves every chain unchanged for: a cycle (L under X); an outsider re-parenting a held name; a name attached by anyone but itself; a principal given a holder; a holder that is not registered"
+      },
+      {
+        "n": 4,
+        "claim": "P re-parents C from L to P (by=P) and it passes; holder_chain(X) is then [X, C, P], and L is refused a write to t"
+      },
+      {
+        "n": 5,
+        "claim": "for an owner with no chain stored, the gates read as before: owner_of(t2) is that owner, owner_of(t2, level=1) and level='principal' are None, the owner writes, and anyone else is refused"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: store.py gains _HOLDERS = 'cairn_holders' (added to _OWN_REGISTRIES) and _ensure_holders(conn): CREATE TABLE IF NOT EXISTS cairn_holders (name text PRIMARY KEY CHECK (name <> ''), holder text, principal boolean NOT NULL DEFAULT false, created timestamptz NOT NULL DEFAULT now(), CHECK (holder IS NULL OR holder <> name), CHECK (principal = (holder IS NULL))). It is called only by register_principal and set_holder, never by connect().",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: holder_chain(name, *, conn=None) -> list[str] returns [name, holder, holder's holder, ...] to the top, reading the table only if to_regclass('cairn_holders') is not null (absent table = [name]), and raises OwnershipError if the walk revisits a name. is_principal(name) reads the flag. owner_of(table, *, conn=None, level=0): level 0 is the recorded owner, an int k is chain[k] or None, 'principal' is chain[-1] if it is a principal, else None; a table with no recorded owner is None at every level.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: register_principal(name, *, conn=None) inserts (name, NULL, true), idempotent for an existing principal, and refuses (OwnershipError) a name already held. set_holder(name, holder, *, by, conn=None) runs on its own connection in one transaction under pg_advisory_xact_lock(hashtext('cairn_holders')) and refuses with OwnershipError naming why: holder not registered; name is a principal; name already held and `by` is not in holder_chain(name)[1:]; name not held and by != name; holder_chain(holder) contains name (a cycle). Otherwise it upserts (name, holder, false).",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "D4: _may_write(recorded, actor, conn) is True when actor == recorded (no query) or actor is in holder_chain(recorded)[1:]. add_owned_constraint, add_owned_index, write, update, delete and drop_table replace `recorded != owner` with `not _may_write(recorded, owner, conn)`, and their refusal messages still name the recorded owner. create_owned_table's re-create refusal stays exact. The module docstring's OPEN EDGE on delegated access names this ticket, and ownership TRANSFER stays open. Transfer means changing a table's recorded owner in cairn_owned, which is a different act from a level's override of its holder, and the override is built here (D3).",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ]
+    },
+    {
+      "n": 5,
+      "text": "D5: the client charter's `what` names holder_chain, set_holder, register_principal and owner_of at a level.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/intention+why.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/intention+why.json"
+      ]
+    },
+    {
+      "n": 6,
+      "text": "D6: the proof is modelled on cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py, with one tooth per clause. Chain names carry a uuid suffix, tables come from store.scratch, and in a finally it deletes its own cairn_holders rows on store.connect() (the testing database under a test run). Store names are bound at call time.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/db_domain/tools/client/store.py",
+      "cairn/devices/db_domain/tools/client/intention+why.json",
+      "cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py"
+    ],
+    "out": [
+      "seeding any holder on this installation",
+      "every caller of the store",
+      "a read gate (19.4.4)",
+      "vault-bound principal identity (19.4.3)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "cairn_owned carries one owner per table (9 distinct owners: bus, codemother, librarian, chart, db_domain, orient, cairn, inferenceproxy, build_inspector) and no holder of any owner. All six owner gates in store.py compare `recorded != owner`. Ticket aa4463bbd067 is SUPERSEDED by 7c4cd7a15, and no ticket replaces it.",
+      "how": "SELECT DISTINCT owner FROM cairn_owned; grep -n 'recorded != owner' cairn/devices/db_domain/tools/client/store.py; git -C CairnCommons log --grep aa4463bbd067"
+    }
+  ],
+  "chart": {
+    "orient": {
+      "request": "95b786416584: ownership in the store is a holder chain, asked at a level (in: cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py)",
+      "intent": "db_domain's store records ownership as a single-inheritance chain: each name records only its immediate holder, a principal tops a chain, owner_of answers at any level of it, and every owner-gated door admits the recorded owner or any holder ABOVE it (never one below). A level overrides what it inherits by re-recording its own holder, and that override passes through the gate of a holder above it (set_holder, D3; clause 4), as 4.3.1.4.1 requires.",
+      "scope": "the files named in bounds.in of ticket 95b786416584",
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent": "claude",
+        "scope": "claude"
+      }
+    },
+    "constrain": {
+      "constraints": [
+        {
+          "text": "out of bounds: seeding any holder on this installation",
+          "source": "CairnCommons/tickets/95b786416584-ownership-in-the-store-is-a-holder-chain-asked-at-a-level.json",
+          "kind": "law"
+        },
+        {
+          "text": "out of bounds: every caller of the store",
+          "source": "CairnCommons/tickets/95b786416584-ownership-in-the-store-is-a-holder-chain-asked-at-a-level.json",
+          "kind": "law"
+        },
+        {
+          "text": "out of bounds: a read gate (19.4.4)",
+          "source": "CairnCommons/tickets/95b786416584-ownership-in-the-store-is-a-holder-chain-asked-at-a-level.json",
+          "kind": "law"
+        },
+        {
+          "text": "out of bounds: vault-bound principal identity (19.4.3)",
+          "source": "CairnCommons/tickets/95b786416584-ownership-in-the-store-is-a-holder-chain-asked-at-a-level.json",
+          "kind": "law"
+        },
+        {
+          "text": "out of bounds: every other component",
+          "source": "CairnCommons/tickets/95b786416584-ownership-in-the-store-is-a-holder-chain-asked-at-a-level.json",
+          "kind": "law"
+        }
+      ],
+      "bounds": {
+        "in": [
+          "cairn/devices/db_domain/tools/client/store.py",
+          "cairn/devices/db_domain/tools/client/intention+why.json",
+          "cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py"
+        ],
+        "out": [
+          "seeding any holder on this installation",
+          "every caller of the store",
+          "a read gate (19.4.4)",
+          "vault-bound principal identity (19.4.3)",
+          "every other component"
+        ]
+      },
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent_ref": "floor",
+        "bounds": "claude"
+      }
+    },
+    "survey": {
+      "sought": [
+        "the owner registry and owner_of",
+        "the six owner-gated doors",
+        "the test-run read routing over db_domain's own registries"
+      ],
+      "holdings": [
+        {
+          "what": "cairn_owned, owner_of, the owner gates, _OWN_REGISTRIES and _read_connection",
+          "address": "cairn/devices/db_domain/tools/client/store.py"
+        },
+        {
+          "what": "store.scratch and the owner-gate proof shape",
+          "address": "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py"
+        },
+        {
+          "what": "the client tool's charter",
+          "address": "cairn/devices/db_domain/tools/client/intention+why.json"
+        }
+      ],
+      "absences": [
+        {
+          "what": "a holder chain over owners: a registry of immediate holders, owner_of at a level, and co-ownership up the chain in the write gates",
+          "measure": "2026-11-29: no holder, holder_chain or set_holder in cairn/devices/db_domain/tools/client/store.py; owner_of takes no level; every gate compares recorded != owner"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "constrain_ref": "floor",
+        "sought": "claude",
+        "holdings": "claude",
+        "absences": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "decompose": {
+      "sub_problems": [
+        {
+          "what": "cairn_holders, register_principal, set_holder, holder_chain, owner_of(level=) and _may_write in every owner gate",
+          "why": "Outline 19.4.2 at ea759d750 (Akien): 'Ownership is a chain, like classes and subclasses: each record names only its immediate holder, a principal (Akien, Igor, ...) is the top of a chain... Ownership is asked at a level... WHY: designed in now, it costs a column; retrofitted, it costs a migration.' Measured 2026-11-29: cairn_owned holds one owner string per table (9 distinct owners) and no holder of any owner, every gate in store.py compares `recorded != owner`, and the ticket meant to build ownership, aa4463bbd067, is SUPERSEDED (CairnCommons 7c4cd7a15) with no replacement cast.",
+          "kind": "build",
+          "fills": "a holder chain over owners: a registry of immediate holders, owner_of at a level, and co-ownership up the chain in the write gates",
+          "uses": [
+            "cairn/devices/db_domain/tools/client/store.py",
+            "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py"
+          ],
+          "writes_to": [
+            "cairn/devices/db_domain/tools/client/store.py",
+            "cairn/devices/db_domain/tools/client/intention+why.json"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "survey_ref": "floor",
+        "sub_problems": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "triage": {
+      "order": [
+        {
+          "what": "cairn_holders, register_principal, set_holder, holder_chain, owner_of(level=) and _may_write in every owner gate",
+          "why_now": "the orchestrator ordered aa44's replacement from outline 19.4.2"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "decompose_ref": "floor",
+        "order": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "hypothesize": {
+      "hypotheses": [
+        {
+          "piece": "cairn_holders, register_principal, set_holder, holder_chain, owner_of(level=) and _may_write in every owner gate",
+          "expect": "cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py green, five teeth",
+          "falsifier": "cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py red on any tooth",
+          "instrument": "bin/cairn test cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "triage_ref": "floor",
+        "hypotheses": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "validate": {
+      "criteria": [
+        {
+          "claim": "falsifier clauses of 95b786416584 hold (cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py)",
+          "instrument": "bin/cairn test cairn/devices/db_domain/tools/client/proofs/test_ownership_is_a_holder_chain.py",
+          "timeout_s": 900,
+          "covers": [
+            "cairn_holders, register_principal, set_holder, holder_chain, owner_of(level=) and _may_write in every owner gate"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "hypothesize_ref": "floor",
+        "criteria": "claude",
+        "unknowns": "claude"
+      }
+    }
+  }
+}
