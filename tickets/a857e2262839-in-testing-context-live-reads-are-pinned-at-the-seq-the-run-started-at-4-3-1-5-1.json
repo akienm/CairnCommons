@@ -1,0 +1,87 @@
+{
+  "id": "a857e2262839",
+  "title": "in testing context, live reads are pinned at the seq the run started at (4.3.1.5.1.5.2(4))",
+  "owning_intention": "cairn/devices/db_domain/tools/client/intention+why.json",
+  "intention": "Under a test run, every live read sees live as it stood at one snapshot pinned for that run, so the run repeats within itself (outline 4.3.1.5.1.5.2 (4)).",
+  "why": "Outline 4.3.1.5.1.5.2 (4) pins live at the seq the run started at, and no ticket carries it: 706b08812d31 (the overlay, its nearest neighbour) and e4fd7f28faaf both bound it out. Measured 2026-11-29: _read_connection opens live read-only with autocommit on every read, so each live read sees live as it is at that moment, and a run that reads live twice can answer two ways.",
+  "traces_to": "outline 4.3.1.5.1.5.2 (4); Law 3; RULE 1",
+  "how": "Hypothesis, measured at the build: live has no seq (no seq or snapshot anywhere in cairn/devices/db_domain), so 'the seq the run started at' reads as a Postgres snapshot of live taken once per run: a REPEATABLE READ transaction on live that exports its snapshot (pg_export_snapshot), held open by a holder for the run, its id recorded in instance-space keyed by the run's test id; every live read under that test id opens REPEATABLE READ and SET TRANSACTION SNAPSHOT to it. The pin is taken by store.pin_live(), a new public function of the client tool. Calling it at the run's start is the tester's act (bin/cairn test, another device), so that call is a follow-up ticket, not this one; until it lands the store takes the pin at the run's first live read, which is later than the run's start by whatever ran first.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "under a test run, two live-path reads separated by another connection's commit answer the same: the commit after the pin is not seen"
+      },
+      {
+        "n": 2,
+        "claim": "two processes of one run (two proof subprocesses with the same test id) read through the same pin"
+      },
+      {
+        "n": 3,
+        "claim": "outside a test run a read sees the commit; and a run whose recorded pin's holder is gone raises naming the test id instead of reading unpinned"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: store.pin_live() takes the run's pin: a holder process opens REPEATABLE READ on live, exports its snapshot, records {test_id, snapshot, holder pid} under ~/.cairn/devices/db_domain/0/tools/client/0/pins/<test id>.json, and holds the transaction open until pin_release() or its idle bound; idempotent per test id.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: under a test run, _read_connection's live branch opens REPEATABLE READ read-only and SET TRANSACTION SNAPSHOT to the run's pin, calling pin_live() first if no pin is recorded; a recorded pin whose holder is gone raises, naming the test id, never reads unpinned (Law 7). Outside a test run nothing changes.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: a red-first proof beside the client tool, one tooth per clause, on the pattern of cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py. It proves the pin against a scratch database the proof creates (never live, Law 4): a second connection commits a row after the pin, and the pinned read does not see it.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/proofs/test_live_reads_in_a_test_run_are_pinned_at_its_start.py",
+        "cairn/devices/db_domain/tools/client/validations/test_live_reads_in_a_test_run_are_pinned_at_its_start.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/db_domain/tools/client/store.py",
+      "cairn/devices/db_domain/tools/client/proofs/test_live_reads_in_a_test_run_are_pinned_at_its_start.py",
+      "cairn/devices/db_domain/tools/client/validations/test_live_reads_in_a_test_run_are_pinned_at_its_start.json"
+    ],
+    "out": [
+      "the tester (bin/cairn test) and its call to pin_live at the run's start: a follow-up ticket",
+      "706b08812d31's overlay order",
+      "every other component"
+    ]
+  },
+  "writes_to": [
+    "cairn/devices/db_domain/tools/client/store.py",
+    "cairn/devices/db_domain/tools/client/proofs/test_live_reads_in_a_test_run_are_pinned_at_its_start.py",
+    "cairn/devices/db_domain/tools/client/validations/test_live_reads_in_a_test_run_are_pinned_at_its_start.json"
+  ],
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "_read_connection's live branch dials live, sets autocommit and default_transaction_read_only, and takes no snapshot; no seq, snapshot or pin exists in cairn/devices/db_domain",
+      "how": "read cairn/devices/db_domain/tools/client/store.py:226-262; grep of cairn/devices/db_domain for seq and snapshot"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "no ticket carries the pin: hits for 'start seq' / 'pinned at the seq' / 'seq pin' are outline quotations in questions, 706b08812d31 and e4fd7f28faaf (both bound it out), and word hits in 143e3974647b and e56a68e651c2",
+      "how": "python grep of CairnCommons tickets, questions and ideas"
+    }
+  ]
+}

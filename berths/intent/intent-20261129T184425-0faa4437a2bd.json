@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "one long REPEATABLE READ connection per process instead of an exported snapshot; rejected: a run spans many processes (each proof is its own), and per-process pins drift between proofs of one run",
+      "hidden_assumption": "that 'seq' means a point in live's history and not a sequence column the outline expects live rows to carry; that holding one transaction open on live for a run's length is acceptable (it holds back vacuum for that time)",
+      "prior_art": "grep 2026-11-29 of CairnCommons tickets, questions and ideas for 'start seq', 'pinned at the seq', 'seq pin': only outline quotations and 706b08812d31 / e4fd7f28faaf, which bound the pin out; 143e3974647b and e56a68e651c2 are word hits about other things. Postgres snapshot export is the field's prior art",
+      "real_collision": "706b08812d31 builds the overlay's live half on autocommit read-only connections; this turns them into pinned REPEATABLE READ. A distinction, recorded: 706b's clauses still hold, and 706b lands first"
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, in one test run, a live read before and after another hand's commit answers the same, outside a run it sees the commit, and a pin that is gone refuses loudly instead of reading unpinned. Wrong intent if Akien's 'seq' names something other than a snapshot of live.",
+    "from_idea": "2026-11-29-outline-4-3-1-5-1-5-345b",
+    "how": "Hypothesis, measured at the build: live has no seq (no seq or snapshot anywhere in cairn/devices/db_domain), so 'the seq the run started at' reads as a Postgres snapshot of live taken once per run: a REPEATABLE READ transaction on live that exports its snapshot (pg_export_snapshot), held open by a holder for the run, its id recorded in instance-space keyed by the run's test id; every live read under that test id opens REPEATABLE READ and SET TRANSACTION SNAPSHOT to it. The pin is taken by store.pin_live(), a new public function of the client tool. Calling it at the run's start is the tester's act (bin/cairn test, another device), so that call is a follow-up ticket, not this one; until it lands the store takes the pin at the run's first live read, which is later than the run's start by whatever ran first.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "outline 4.3.1.5.1.5.2 (4) (live pinned at the seq the run started at); Law 3 (a proof's measurement repeats); RULE 1 (the tester will ask the store's public interface)",
+    "what": "Under a test run, every live read sees live as it stood at one snapshot pinned for that run, so the run repeats within itself (outline 4.3.1.5.1.5.2 (4))."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "the pin's true moment is the run's start, which the tester owns; this ticket gives the store the pin and leaves the tester's call to a follow-up"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "b0da986b6d28",
+  "skill": "intent",
+  "title": "Under a test run, every live read sees live as it stood at one snapshot pinned for that run, so the run repeats within i",
+  "trace_id": "443e910c5eb8",
+  "when": "2026-11-29T18:44:25.641335"
+}

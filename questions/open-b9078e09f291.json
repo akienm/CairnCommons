@@ -1,0 +1,23 @@
+{
+  "id": "open-b9078e09f291",
+  "date": "2026-11-29",
+  "ticket": "a857e2262839",
+  "question": "Ticket a857e2262839 says \"Until the follow-up ticket lands calling pin_live at run start, the store takes the pin at the run's first live read\", but outline 4.3.1.5.1.5.2 reads \"How the TESTING database works. (1) The db proxy is the seam (4.3.1.5.1.4.1.1, 11.3.7): proofs, devices and tools never choose a database; the proxy chooses by session context. (2) The test runner sets the context, never the proof: bin/cairn test and the hollow run open every db session with context=testing, so a proof can neither forget it nor pick live (Law 4). (3) In testing context, writes go only to the TESTING database: same schema, rows from a reserved address range, so a testing address never collides with a live one. (4) In testing context, reads are an overlay: testing rows first, live underneath, live pinned at the seq the run started at. A proof reads live with no fixtures, what it wrote shadows live for that run only, and the run repeats within itself. (5) In live context the proxy never consults the TESTING database, so testing artifacts are invisible to all but the run that made them, by construction rather than by filtering. (6) Each run's testing rows carry its run id and are dropped at run end; the sleep cycle sweeps orphans. (7) A proof over live data asserts invariants, never snapshots; a tooth that needs an exact value writes its fixture into the overlay first. Until the per-box proxy exists, the same routing sits in the store door (db_domain) and moves into the proxy when it is built. WHY: a context the proof sets is a context a proof can forget; the runner is the one place every proof passes through. - akiendelllinux_orchestrator -amm\" (Clause (4) requires 'live pinned at the seq the run started at.' The ticket's fallback pins live at the seq of the first live read instead—a later snapshot than run start. These are different snapshots and cannot both hold: pinning at run start means seeing live as it stood before any test code runs; pinning at first live read means seeing live after prior test code has executed. The ticket acknowledges this deferral but it means the clause does not hold when the ticket is built as written.). Which stands, the ticket or the outline?",
+  "why_it_blocks": "the ticket and the component outline disagree; building it would build one of them wrong",
+  "raised_by": "cc (superclaude-469751.scope)",
+  "born_of": null,
+  "source": "outline_check",
+  "resolved": true,
+  "answer": "Real, and partial. Under (3) the run's own code never writes live, so the first-read pin differs from the start pin only by other hands' commits between the run's start and its first live read; after that pin every live read in the run is the same, which is what (4) is for ('the run repeats within itself'). The clause holds in full only when the tester calls pin_live at the run's start. That call is in the tester, another device, so it is a follow-up ticket and this one bounds it out. Both stand as a staged build: this ticket first, then the tester's call, which the orchestrator is asked to cast.",
+  "answered_by": "measurement: cairncommons:///tickets/a857e2262839-in-testing-context-live-reads-are-pinned-at-the-seq-the-run-started-at-4-3-1-5-1.json, recorded by caller class cc",
+  "answered_at": "2026-11-29T18:49:55-07:00",
+  "spawned": [],
+  "notes": [
+    {
+      "text": "outline: Q#175 (minted at open; no marker placed, outline 0.6)",
+      "by": "outline_check",
+      "at": "2026-11-29T18:49:33-07:00"
+    }
+  ],
+  "measured": "cairncommons:///tickets/a857e2262839-in-testing-context-live-reads-are-pinned-at-the-seq-the-run-started-at-4-3-1-5-1.json"
+}

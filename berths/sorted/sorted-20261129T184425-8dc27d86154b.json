@@ -1,0 +1,33 @@
+{
+  "answers": {
+    "assumption_check": "Hypothesis, measured at the build: live has no seq (no seq or snapshot anywhere in cairn/devices/db_domain), so 'the seq the run started at' reads as a Postgres snapshot of live taken once per run: a REPEATABLE READ transaction on live that exports its snapshot (pg_export_snapshot), held open by a holder for the run, its id recorded in instance-space keyed by the run's test id; every live read under that test id opens REPEATABLE READ and SET TRANSACTION SNAPSHOT to it. The pin is taken by store.pin_live(), a new public function of the client tool. Calling it at the run's start is the tester's act (bin/cairn test, another device), so that call is a follow-up ticket, not this one; until it lands the store takes the pin at the run's first live read, which is later than the run's start by whatever ran first.",
+    "builder_check": "A Haiku builder would ask: what 'seq' is (a snapshot of live, hypothesis above); who holds the exporting transaction (a holder process pin_live spawns, since the run's proofs are separate processes); where the pin is recorded (~/.cairn/devices/db_domain/0/tools/client/0/pins/<test id>.json, instance-space); when the holder ends (pin_release(), or its idle bound, measured at the build); what a gone holder does (raise, naming the test id); how the proof avoids writing live (it pins a scratch database it creates); what not to touch (the tester, 706b08812d31's overlay order). The decisions carry each.",
+    "children": "none, because the store's half is one file, cairn/devices/db_domain/tools/client/store.py; the tester's call at the run's start is a follow-up ticket the orchestrator casts after this one",
+    "collision_check": "706b08812d31 stands: its overlay order and clauses are unchanged, and it lands first. e4fd7f28faaf deferred the pin (\"measured in the build's census, not built here\"); this is that deferral picked up. b7b90c36cb37's named-table routing is unchanged.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Clauses: (1) under a test run, two live-path reads separated by another connection's commit answer the same: the commit after the pin is not seen; (2) two processes of one run (two proof subprocesses with the same test id) read through the same pin; (3) outside a test run a read sees the commit; and a run whose recorded pin's holder is gone raises naming the test id instead of reading unpinned; Horizon: the build commit, red first because clause 1 reds on today's autocommit live reads.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "Covered: the pin, its record, live reads through it, the gone-holder refusal, the proof on a scratch database. Not covered and not owed here: the tester taking the pin at the true start of the run (follow-up), and how long a held snapshot may hold back vacuum on live.",
+    "node_class": "code-seam",
+    "questions": "none, because the aim is outline 4.3.1.5.1.5.2 (4) (cairn/devices/cairn/requirements/04-graph-trees-memory-service.md), raised as open-ddde1103c51d on 706b08812d31, and the reading of 'seq' is carried as a hypothesis the build measures",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "in testing context, live reads are pinned at the seq the run started at (4.3.1.5.1.5.2(4))",
+    "watchme": "none, because its red-first proof cairn/devices/db_domain/tools/client/proofs/test_live_reads_in_a_test_run_are_pinned_at_its_start.py is the whole of its correctness, as cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py is for its neighbour b7b90c36cb37",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "live reads under a test run pin to one exported snapshot per run (4.3.1.5.1.5.2 (4)); neighbours 706b08812d31, e4fd7f28faaf"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "63d867d379b5",
+  "skill": "sorted",
+  "title": "in testing context, live reads are pinned at the seq the run started at (4.3.1.5.1.5.2(4))",
+  "trace_id": "4611042ea7af",
+  "when": "2026-11-29T18:44:25.830138"
+}
