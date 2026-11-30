@@ -5,7 +5,7 @@
   "intention": "cairn cast lands a new ticket in the house commons by asking codemother's commons machine, so the cast is a commit on main the moment it is accepted and leaves no dirt.",
   "why": "Outline 9.4.15 (Akien 2026-11-28): 'we just give codemother a handler path to a machine that takes care of cairn commons. all this who's got the card goes away'. One owner gates writes (Law 6).",
   "traces_to": "Law 6: everything has exactly one owner, and the owner alone gates writes. Outline 9.4.15 names codemother's commons machine the one writer of the house commons.",
-  "how": "cast_ticket (cairn/tools/base/transitions.py:2488) keeps every judgement it makes today and replaces its artifact.write(verb='cast') of the ticket file with commons_client.write(path, 'cast', text, why). Its scratch tickets_dir path is unchanged: the client writes those locally.",
+  "how": "cast_ticket (cairn/tools/base/transitions.py:2488) keeps every judgement it makes today, computes every file the cast writes (the carried berths, the plan, the state file, the log) and lands them with one commons_client.write_all(writes, why) (9e3cdcd69897): under the house commons one ask and one commit or none of it (outline 9.4.15.1); its scratch tickets_dir path is unchanged: the client writes those locally.",
   "falsifier": {
     "clauses": [
       {
@@ -25,14 +25,19 @@
   "decisions": [
     {
       "n": 1,
-      "text": "D1: cast_ticket (cairn/tools/base/transitions.py:2488) keeps every judgement it makes today and replaces its artifact.write(verb='cast') of the ticket file with commons_client.write(path, 'cast', text, why). Its scratch tickets_dir path is unchanged: the client writes those locally.",
+      "text": "D1: cast_ticket (cairn/tools/base/transitions.py:2488) keeps every judgement it makes today, then computes every file the cast writes, in today's order, and lands them with ONE commons_client.write_all(writes, why) (9e3cdcd69897): each carried berth (the sorted_berth and intent_berth file's bytes decoded as UTF-8, at <commons>/berths/<skill>/<name>, verb cast), the plan (json indent=2, not ASCII-escaped, trailing newline, verb cast), the state file (the standing state, if any, with the cast's state fields laid over it, the shape write_state writes, verb cast), and the log (the standing log plus one kind 'field' line per trail field, the lines append_log writes, verb append). Under the house commons that is one ask and one commit or none of it; under a scratch tickets_dir the client writes them locally through the artifact door and asks nothing. The cast no longer calls _carry_berths, write_state or append_log.",
       "writes_to": [
         "cairn/tools/base/transitions.py"
       ],
       "reads": [
         "cairn/tools/base/transitions.py",
-        "cairn/devices/codemother/machines/commons/gate.py"
-      ]
+        "cairn/devices/codemother/tools/commons_client/client.py",
+        "cairn/tools/base/ticket_log.py",
+        "cairn/tools/base/ticket_file.py"
+      ],
+      "source": "rehearsal",
+      "at": "2026-11-30T10:22:01+00:00",
+      "by": "cc"
     },
     {
       "n": 2,
