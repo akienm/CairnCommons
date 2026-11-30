@@ -1,0 +1,64 @@
+{
+  "id": "6fafdbe6045d",
+  "title": "question migrate moves inline questions to the log and the state in one commons write",
+  "owning_intention": "cairn/tools/question/intention+why.json",
+  "intention": "cairn/tools/question/migrate.py's _move_inline lands the questions field line on the ticket's log and the state carrying open-* ids only in one commons_client.write_all, so under the house commons it is one ask of codemother's commons machine and one commit on main.",
+  "why": "Measured 2026-11-30: cairn/tools/question/migrate.py:213 appends a questions field line to a ticket's log, then write_state rewrites its state at :216: one act, two local door writes in the house commons. Outline 9.4.15.1 makes one act one request. inline_entries over the live commons finds 0 plans today, so the act is idle, but migrate stays the door for answers given before the question door and the act still runs on any plan that holds an inline entry.",
+  "traces_to": "Law 6 and outline 9.4.15 and 9.4.15.1 (the house commons has one writer; one act is one request)",
+  "how": "_move_inline builds its line with ticket_log.log_write and its state with ticket_file.state_write and lands them with one commons_client.write_all. A red-first proof over a scratch commons with the machine behind a stub bus.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "moving a house-commons ticket's inline questions sends one ask carrying the log (the questions field line appended) and the state holding open-* ids only, landed in one commit on main"
+      },
+      {
+        "n": 2,
+        "claim": "moving a scratch-commons ticket's inline questions writes locally and sends no ask"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: cairn/tools/question/migrate.py's _move_inline builds the questions field line with ticket_log.log_write(plan, [('field', {'field': 'questions', 'value': qs})], actor='CC') and the state with ticket_file.state_write(plan, {'questions': <the open-* ids>}, verb='cast') (both 73b68bf50b28 D3), and lands [log, state] with one commons_client.write_all(writes, why), the why unchanged; log before state, as now. Lands after 73b68bf50b28.",
+      "writes_to": [
+        "cairn/tools/question/migrate.py"
+      ],
+      "reads": [
+        "cairn/tools/question/migrate.py",
+        "cairn/tools/base/ticket_log.py",
+        "cairn/tools/base/ticket_file.py",
+        "cairn/devices/codemother/tools/commons_client/client.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the red-first proof builds 53bc5a4f001b's world (cairn/tools/base/proofs/test_a_cast_is_a_commit_by_the_commons_machine.py: a scratch git commons with a bare origin and the live ticket charter, the artifact door, client.HOUSE and bus_client.reach pointed at it, the real CommonsGate behind a stub bus, restored in finally); one tooth per clause.",
+      "writes_to": [
+        "cairn/tools/question/proofs/test_an_inline_question_move_is_one_ask_of_the_commons_machine.py"
+      ],
+      "reads": [
+        "cairn/tools/base/proofs/test_a_cast_is_a_commit_by_the_commons_machine.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/question/migrate.py",
+      "cairn/tools/question/proofs/test_an_inline_question_move_is_one_ask_of_the_commons_machine.py"
+    ],
+    "out": [
+      "cairn/tools/base (73b68bf50b28 builds the builders)",
+      "the commons machine and client",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-30",
+      "saw": "cairn/tools/question/migrate.py:213 appends a questions field line to a ticket's log, then write_state rewrites its state at :216: one act, two local door writes in the house commons.",
+      "how": "grep -n append_log over cairn/tools/question/migrate.py"
+    }
+  ]
+}
