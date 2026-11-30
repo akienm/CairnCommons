@@ -1,0 +1,98 @@
+{
+  "id": "a76fac6b650a",
+  "title": "a commit's reseal seals a newly staged proof, and reseals the proofs a standing reader reads before it",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A commit's reseal seals a proof staged without a seal, and runs a standing reader after the proofs whose seals it reads.",
+  "why": "n=4, idea 92ad13edfb86 (2026-11-28-the-pre-commit-tester-reseal-runs-100): 21f9628872da and f0c42d0a713b today, e82df9037b9d this afternoon. (a) The commit hook wrote no seal for a newly staged proof: 21f9's new test_the_tester_answers_an_exec_ask.py was sealed by hand at 26e42bb0e. (b) A tester suite reseal sealed standing readers red, each on its one standing-reader tooth, because it ran them before the proofs whose seals they read: anchor_ignores_instrument_commits read hollow_measures_the_repaired_build, skips_only_the_instrument read anchor_ignores; resealed by hand in dependency order at 0ee139af3 (f0c4) and 26e42bb0e (21f9), and at 4c77da96b (e82d).",
+  "traces_to": "Law 9; Law 8",
+  "how": "(a) proofs_touching (reseal.py:340) draws only from census(), which reads validations/*.json, so a proof with no seal yet is in no row: add every staged proofs/*.py of an owning component that has no validations file. (b) reseal_all (reseal.py:1009) runs proofs in the census's sorted path order: order them so a proof that reads another proof's seal runs after it. Hypothesis, measured at the build: a standing reader names the proof whose seal it reads in its own source (its file name or validations path), so a topological order over those names, ties kept in today's sorted order, is the dependency order; a cycle is refused loudly, naming both proofs.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a commit that stages a new proof with no validations file seals it in the same reseal"
+      },
+      {
+        "n": 2,
+        "claim": "in one reseal, a proof that reads another proof's seal runs after that proof, so it seals green where the sorted order sealed it red"
+      },
+      {
+        "n": 3,
+        "claim": "a reseal whose readers form a cycle is refused, naming both proofs; proofs with no reader edge keep today's order"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: proofs_touching adds each staged proofs/*.py under an owning component that has no validations file.",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/cli.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: reseal_all orders its proofs so a reader runs after what it reads (hypothesis above); a cycle raises ResealRefused naming both.",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "D3: a red-first proof, one tooth per clause, over a scratch component with a reader proof and the proof it reads, on the pattern of cairn/devices/tester/proofs/test_a_change_reseals_only_its_own_components_proofs.py.",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py",
+        "cairn/devices/tester/validations/test_a_commit_reseal_seals_new_proofs_and_readers_last.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_a_change_reseals_only_its_own_components_proofs.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py",
+      "cairn/devices/tester/validations/test_a_commit_reseal_seals_new_proofs_and_readers_last.json"
+    ],
+    "out": [
+      "cairn/devices/tester/cli.py",
+      "the 120 s default timeout and load (idea 92ad13edfb86's first fault)",
+      "every other component"
+    ]
+  },
+  "writes_to": [
+    "cairn/devices/tester/reseal.py",
+    "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py",
+    "cairn/devices/tester/validations/test_a_commit_reseal_seals_new_proofs_and_readers_last.json"
+  ],
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "21f9628872da's build commit hook wrote no seal for its new test_the_tester_answers_an_exec_ask.py; sealed by hand at 26e42bb0e with the timed-out and standing-reader proofs",
+      "how": "git show --stat 26e42bb0e (akienasus_cc_0)"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "f0c42d0a713b's suite reseal at 4256b8a20 sealed anchor_ignores_instrument_commits and skips_only_the_instrument red, each reading a seal not yet resealed; resealed in dependency order at 0ee139af3",
+      "how": "git show 0ee139af3 (akiendelllinux_cc_0)"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "e82df9037b9d's reseal after 0ee9a2be4 sealed the same two red on their one standing-reader tooth; resealed in order at 4c77da96b",
+      "how": "idea 92ad13edfb86's measured row"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "proofs_touching (reseal.py:340) returns only census rows, census (reseal.py:300) walks validations/*.json, and reseal_all (reseal.py:1009) runs proofs in the order given",
+      "how": "read cairn/devices/tester/reseal.py and cli.py:257-267"
+    }
+  ]
+}
