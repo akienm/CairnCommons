@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: have each session end itself via `cairn cc restart standdown` + a kill from its own turn. Rejected: a session cannot kill itself and report, and the command must work from Akien's shell where no session is the caller. One verb that asks, waits, then ends is the smallest shape that holds the order.",
+      "hidden_assumption": "That a session asked by SendMessage will run /saveslate within the bound; a busy session only reads mail at its turn's end. And that a slate's `author` is the session name (skills/saveslate/door.py ENVELOPE, ticket b2e4dafc5813).",
+      "prior_art": "cycle.py (3264ef726e35) is the stop half, composed whole. cairn/devices/cc/0/bin/restart's standdown arms the same COMMAND_DO_NOT_RESTART.flag superclaude's inner() reads (cairn/devices/cc/superclaude.py:inner). The cc shim's poke_if_idle is the headless-SendMessage shape. ~/.claude/skills/restart/SKILL.md's 'slate first, any refusal aborts' is the order. Nothing existing ends CC sessions: cycle.py's docstring says it deliberately does not, per open-b5cabfa28fb6.",
+      "real_collision": "open-b5cabfa28fb6 ('cairn restart does not restart the running cc instance(s)') is about restart, not shutdown; Akien's chosen answer 'Stop Cairn + CC sessions' is the later, specific spec. A distinction to record in cycle.py's docstring, not a collision. RULE 1: cairn device may not import cc device code, so the flag file is written by path and the poke is a subprocess, never an import of the shim."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, over a scratch HOME with fake sessions under fake loops: no session is ended before its slate lands; a missing slate ends nothing and exits 1; ended sessions are not relaunched (the flag is armed); cycle.stop runs after the other sessions end; the caller's own session is ended last, after stop; `cairn shutdown` and `cairn cairn shutdown` reach the same verb. Wrong intent if Akien meant the box powered off or the sessions left running.",
+    "from_idea": "2026-11-30-we-need-a-new-command-cairn-cairn",
+    "how": "A `shutdown` verb in cairn/devices/cairn/cycle.py beside start/stop/restart, reached by a cairn/devices/cairn/bin/shutdown wrapper. Order: (1) list this box's live interactive Claude Code sessions from ~/.claude/sessions/<pid>.json; (2) ask every session but the caller's to /saveslate (a headless `claude -p` SendMessage, the cc shim's poke shape) and wait, bounded, until CairnCommons/slates holds a slate authored by that session name written after the ask; the caller's own session must already have a fresh slate; any slate missing ends nothing and exits 1 naming it; (3) arm COMMAND_DO_NOT_RESTART.flag in each held session's superclaude flags home and SIGTERM its claude, so the inner loop does not relaunch it; (4) cycle.stop(); (5) the caller's own session last, after the summary prints, because ending it first would end the command.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "CP4 (the system serves Akien: one word for 'put it all down' instead of a hand walking sessions); Law 7 (every refusal is loud and names the session); Law 1 (composes cycle.stop and the superclaude flag rather than a second stop path)",
+    "what": "`cairn cairn shutdown` (shortcut `cairn shutdown`) takes this box's Cairn down the way `cairn stop` does and ends its Claude Code sessions cleanly, each after its slate lands, without powering the box off."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "the caller's own session cannot answer a slate request while its turn is blocked inside the command, so its slate is checked for freshness up front instead of asked for"
+    },
+    {
+      "stratum": "tree",
+      "text": "an unnamed interactive session cannot be messaged; the plan treats it as reported and left running, which is a spec edge worth his eye"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "af8c87e572b1",
+  "skill": "intent",
+  "title": "`cairn cairn shutdown` (shortcut `cairn shutdown`) takes this box's Cairn down the way `cairn stop` does and ends its Cl",
+  "trace_id": "301312eb70b4",
+  "when": "2026-11-30T12:28:00.048822"
+}
