@@ -1,0 +1,69 @@
+{
+  "id": "e1d118bf3aca",
+  "title": "a chart stage's berth mirror lands through codemother's commons machine",
+  "owning_intention": "cairn/tools/chain/intention+why.json",
+  "intention": "carry_berth copies a chart stage's berth into the house commons' berths/chart by asking codemother's commons machine, so the chart gate leaves no dirt there.",
+  "why": "Outline 9.4.15 (Akien 2026-11-28): 'we just give codemother a handler path to a machine that takes care of cairn commons. all this who's got the card goes away'. One owner gates writes (Law 6).",
+  "traces_to": "Law 6: everything has exactly one owner, and the owner alone gates writes. Outline 9.4.15 names codemother's commons machine the one writer of the house commons.",
+  "how": "carry_berth (cairn/tools/chain/chain.py:152) replaces its artifact.write(dest, blob, verb='chart') with commons_client.write. It runs inside codemother's process (her chart stages call it) and still asks over the bus: chain is a tool and may not import her machine (RULE 1). Her commons worker is a different FIFO from the chart stage's, so the ask does not deadlock.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a berth carried into the house commons' berths/chart sends one ask, and the mirrored berth is in the reply's commit"
+      },
+      {
+        "n": 2,
+        "claim": "an explicit berths_root (a scratch store) carries no mirror and sends no ask, as today"
+      },
+      {
+        "n": 3,
+        "claim": "a refused ask raises from carry_berth, and the stage's own berth under the instance root still stands"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: carry_berth (cairn/tools/chain/chain.py:152) replaces its artifact.write(dest, blob, verb='chart') with commons_client.write. It runs inside codemother's process (her chart stages call it) and still asks over the bus: chain is a tool and may not import her machine (RULE 1). Her commons worker is a different FIFO from the chart stage's, so the ask does not deadlock.",
+      "writes_to": [
+        "cairn/tools/chain/chain.py"
+      ],
+      "reads": [
+        "cairn/tools/chain/chain.py",
+        "cairn/devices/codemother/machines/commons/gate.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the proof builds a scratch commons with a bare origin and codemother's commons machine over it; one tooth per clause.",
+      "writes_to": [
+        "cairn/tools/chain/proofs/test_a_berth_mirror_is_a_commit_by_the_commons_machine.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/commons/proofs/test_two_asks_land_as_two_commits_in_arrival_order.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/chain/chain.py",
+      "cairn/tools/chain/proofs/test_a_berth_mirror_is_a_commit_by_the_commons_machine.py"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-28",
+      "saw": "akienasus_cc_0 and akiendelllinux_cc_0 idled on each other's dirt in the one shared house commons, and the shared-index guard refused the orchestrator's commit",
+      "how": "outline 9.4.15's WHY line, Akien and the sessions' own records"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "the write this child moves sits at cairn/tools/chain/chain.py and writes or commits the commons tree itself",
+      "how": "grep -n for git commit and artifact.write over cairn/, skills/ and bin/ on akiendelllinux main"
+    }
+  ]
+}
