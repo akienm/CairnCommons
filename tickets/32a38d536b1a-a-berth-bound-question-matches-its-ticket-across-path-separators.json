@@ -1,0 +1,66 @@
+{
+  "id": "32a38d536b1a",
+  "title": "a berth-bound question matches its ticket across path separators",
+  "owning_intention": "cairn/tools/question/intention+why.json",
+  "intention": "A question bound to a ticket's intent berth is that ticket's question, and rebind moves it onto the id, whichever path separator the ticket or the question spelled the berth with.",
+  "why": "Measured 2026-11-30: ticket 46b04f7a0563, cast on Windows, stores intent_berth with backslashes; question open-56e08f4ba5cb is bound to the same path with forward slashes. `cairn question rebind 46b04f7a0563` printed 'nothing bound to the intent berth' (question.py:438 returns early on a berth with no '/', and :442 compares exactly), so build_inspector's question_links_agree reds component 'question' and refused 6fafdbe6045d's PROVED crossing.",
+  "traces_to": "Law 4: the question link is physics and must hold on every box. Law 1: the separator fold is settled (cross.posix_proofs, ticket 703d3ec3619c) and is reused.",
+  "how": "question.py gains _fold(p), which returns cross.posix_proofs([p])[0] for a string and the value unchanged otherwise, importing cross at call time. rebind and _berth_of fold the ticket's berth before the '/' check; rebind, open_for and for_ticket compare each question's folded ticket field.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "open_for and for_ticket count a question bound to the ticket's intent berth spelled with the other path separator, in both directions"
+      },
+      {
+        "n": 2,
+        "claim": "rebind moves such a question onto the ticket id, the ticket lists it back, and a second rebind moves nothing"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: question.py: _fold(p) -> cross.posix_proofs([p])[0] if p is a str else p (cross imported inside _fold); rebind: berth = _fold(doc.get('intent_berth')) before the '/' check, match _fold(q.get('ticket')) == berth; _berth_of returns the folded berth; open_for and for_ticket test _fold(q.get('ticket')) in names.",
+      "writes_to": [
+        "cairn/tools/question/question.py"
+      ],
+      "reads": [
+        "cairn/tools/question/question.py",
+        "cairn/tools/base/cross.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the red-first proof cairn/tools/question/proofs/test_a_berth_matches_across_path_separators.py (committed at 839117dfe), PROVES 32a38d536b1a keys 1-2, builds a scratch commons under the door's diagnostic roots and runs both separator directions; its seal is written beside it, and bc7b64626405's links proof stays green.",
+      "writes_to": [
+        "cairn/tools/question/proofs/test_a_berth_matches_across_path_separators.py",
+        "cairn/tools/question/validations/test_a_berth_matches_across_path_separators.json",
+        "cairn/tools/question/validations/test_question_links.json"
+      ],
+      "reads": [
+        "cairn/tools/question/proofs/test_question_links.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/question/question.py",
+      "cairn/tools/question/proofs/test_a_berth_matches_across_path_separators.py",
+      "cairn/tools/question/validations/test_a_berth_matches_across_path_separators.json",
+      "cairn/tools/question/validations/test_question_links.json"
+    ],
+    "out": [
+      "cairn/tools/base/cross.py",
+      "cairn/devices/codemother/machines/build_inspector/inspector.py",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-30",
+      "saw": "rebind 46b04f7a0563 moved nothing; open-56e08f4ba5cb names C:/Users/... while the ticket state holds C:\\Users\\...",
+      "how": "bin/cairn question rebind 46b04f7a0563, then read questions/open-56e08f4ba5cb.json and the ticket's state.json"
+    }
+  ]
+}
