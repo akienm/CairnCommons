@@ -5,7 +5,7 @@
   "intention": "Every commons file a ticket crossing writes lands in one ask of codemother's commons machine (outline 9.4.15.1, one act is one request), so the ticket machine and the phase door no longer write the house commons and commit it themselves.",
   "why": "Outline 9.4.15 (Akien 2026-11-28): 'we just give codemother a handler path to a machine that takes care of cairn commons. all this who's got the card goes away'. One owner gates writes (Law 6).",
   "traces_to": "Law 6: everything has exactly one owner, and the owner alone gates writes. Outline 9.4.15 names codemother's commons machine the one writer of the house commons.",
-  "how": "Every commons file a ticket crossing writes lands in one commons_client.write_all: Ticket.passed and Ticket.failed land the ticket's .state.json (failed's fixme in the same file) and _commit_commons_state is deleted; set_phase lands its phase_write log line and its state together. A scratch ticket writes locally and asks nothing. The crossing's certificate, the asker's gate_dialog line and the cairn-side records are out (D1).",
+  "how": "Every commons file a ticket crossing writes lands in one commons_client.write_all: Ticket.passed and Ticket.failed land the ticket's .state.json (failed's fixme in the same file) and _commit_commons_state is deleted; set_phase lands its phase_write log line and its state together. A scratch ticket writes locally and asks nothing. The crossing's certificate, the asker's gate_dialog line and the cairn-side records are out (D1). ticket_log gains log_write and ticket_file gains state_write and rewrite_writes, the builders every act's write_all composes from (D3).",
   "falsifier": {
     "clauses": [
       {
@@ -23,6 +23,10 @@
       {
         "n": 4,
         "claim": "the cairn-side history and state still commit through commit_crossing_records, unchanged"
+      },
+      {
+        "n": 5,
+        "claim": "log_write, state_write and rewrite_writes write nothing, and the tuples they return carry exactly the bytes append_log, write_state and rewrite_ticket land for the same input"
       }
     ]
   },
@@ -54,13 +58,31 @@
       "reads": [
         "cairn/devices/codemother/machines/commons/proofs/test_two_asks_land_as_two_commits_in_arrival_order.py"
       ]
+    },
+    {
+      "n": 3,
+      "text": "D3: three write builders that write nothing and return write tuples (path, verb, text) for a write_all, so every act that writes a ticket's files composes one write_all from them. cairn/tools/base/ticket_log.py gains log_write(ticket, entries, *, actor) -> one (log path, 'append', text), entries a list of (kind, body): the log's current text plus one line per entry in order, each built by _line under one _now() stamp, json.dumps sort_keys, not ASCII-escaped, newline; it refuses, as _line does, an undeclared kind or a reserved body key. cairn/tools/base/ticket_file.py gains state_write(plan, state, *, verb='phase', drop=()) -> one tuple carrying the text write_state writes today (the standing state with state laid over it, drop removed, indent=2, not ASCII-escaped, newline), and rewrite_writes(plan, doc, *, verb='phase', drop=()) -> the list of tuples rewrite_ticket writes today: the state tuple when the doc carries a state key or drop is set, then the plan in its measured ticket_shape (CRLF normalised as now). write_state, write_ticket and rewrite_ticket become artifact writes of those tuples, their bytes and order unchanged. D1's crossings use state_write and log_write. They land here because 73b6 builds first of every act that needs them (the rehearsal, judge_plan and question migrate siblings, and f023e1cfead6).",
+      "by": "akiendelllinux_cc_0",
+      "step": "unlisted: one log-line builder for every paired act",
+      "source": "rehearsal",
+      "at": "2026-11-30T11:24:13+00:00",
+      "writes_to": [
+        "cairn/tools/base/ticket_log.py",
+        "cairn/tools/base/ticket_file.py"
+      ],
+      "reads": [
+        "cairn/tools/base/ticket_log.py",
+        "cairn/tools/base/ticket_file.py"
+      ]
     }
   ],
   "bounds": {
     "in": [
       "cairn/machines/ticket/ticket.py",
       "cairn/machines/ticket/proofs/test_a_crossing_state_is_a_commit_by_the_commons_machine.py",
-      "cairn/tools/base/transitions.py"
+      "cairn/tools/base/transitions.py",
+      "cairn/tools/base/ticket_log.py",
+      "cairn/tools/base/ticket_file.py"
     ],
     "out": [
       "every other component"
