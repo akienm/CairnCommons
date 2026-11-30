@@ -1,0 +1,69 @@
+{
+  "id": "b0969b2315bb",
+  "title": "the outline check reads and hashes the outline as LF text on every box",
+  "owning_intention": "cairn/devices/codemother/machines/outline_check/intention+why.json",
+  "intention": "outline_check's outline_bytes normalises each piece's CRLF to LF before joining, so outline_sha256 and the text the reader is handed are the same on Windows as on Linux.",
+  "why": "Measured 2026-11-29 on akiendell: the outline check's record of a CRLF requirements folder carries a different outline_sha256 from the same text on Linux, so its proof reds on Windows. Akien 2026-11-28: fix the door, not every fixture.",
+  "traces_to": "Law 3, nothing is known until measured: a check whose record differs by box measures the box, not the outline. Ruled 2026-11-28 (Akien, via ff0959ce2955): fix the door, not every fixture.",
+  "how": "outline_bytes (cairn/devices/codemother/machines/outline_check/outline_check.py:199) joins p.read_bytes() for each piece; it joins p.read_bytes().replace(b'\\r\\n', b'\\n') instead. joined.py reads through outline_bytes, so the joined outline follows. The proof cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_reads_the_requirements_folder.py is unchanged apart from a PROVES key for this ticket: its tooth test_parse_reads_markdown_and_check_renders_every_piece_and_records_the_folder writes the pieces with write_text (CRLF on Windows) and expects the LF hash.",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a requirements folder whose pieces stand CRLF on disk (the proof's write_text on Windows) gives a record whose outline_sha256 is the hash of the pieces joined as LF text, so test_parse_reads_markdown_and_check_renders_every_piece_and_records_the_folder reads green on Windows as it does on Linux"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: outline_bytes replaces CRLF with LF in each piece before joining.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/devices/codemother/machines/outline_check/joined.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: the proof gains a PROVES key for this ticket, clause 1 -> test_parse_reads_markdown_and_check_renders_every_piece_and_records_the_folder; its seal is taken on Windows.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_reads_the_requirements_folder.py",
+        "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_reads_the_requirements_folder.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_reads_the_requirements_folder.py"
+      ]
+    }
+  ],
+  "writes_to": [
+    "cairn/devices/codemother/machines/outline_check/outline_check.py",
+    "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_reads_the_requirements_folder.py",
+    "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_reads_the_requirements_folder.json"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/outline_check/outline_check.py",
+      "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_reads_the_requirements_folder.py",
+      "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_reads_the_requirements_folder.json"
+    ],
+    "out": [
+      "the proof's fixture",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "on akiendell (Windows, origin/main, clean tree) cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_reads_the_requirements_folder.py ran 4 of 5 green; test_parse_reads_markdown_and_check_renders_every_piece_and_records_the_folder red, the record's outline_sha256 differing from the proof's LF hash; switching the fixture's two write_text to write_bytes turned it green (scratch edit, reverted)",
+      "how": "akiendell_cc_0's diagnostic run, relayed 2026-11-29"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "outline_bytes at cairn/devices/codemother/machines/outline_check/outline_check.py:204 returns b'\\n'.join(p.read_bytes() for p in pieces) and check() hashes it raw at :241; joined.py:81 decodes the same bytes",
+      "how": "sed -n 190,245p and grep -n outline_bytes on akiendelllinux main"
+    }
+  ]
+}
