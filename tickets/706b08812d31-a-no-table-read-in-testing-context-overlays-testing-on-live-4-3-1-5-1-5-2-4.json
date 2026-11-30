@@ -1,0 +1,78 @@
+{
+  "id": "706b08812d31",
+  "title": "a no-table read in testing context overlays testing on live (4.3.1.5.1.5.2(4))",
+  "owning_intention": "cairn/devices/db_domain/tools/client/intention+why.json",
+  "intention": "Under a test run, a store read that names no tables answers as an overlay, cairn_testing's rows first and live's underneath (outline 4.3.1.5.1.5.2 (4)), instead of reading live alone.",
+  "why": "Measured 2026-11-29 on 54623b072004: under a test run, store.query over pg_indexes with tables={} answered {'db': 'cairn', 'n': 0} for a scratch table just indexed, while store.connect() answered ('cairn_testing', 1). _read_connection sends a read naming no tables to live read-only, so a proof cannot see what its own run wrote through the door, and 54623b072004's tooth works around the gap with store.connect(). The outline check raised it as open-aee8276f2677.",
+  "traces_to": "outline 4.3.1.5.1.5.2 (4) (in testing context reads are an overlay) and (1)-(2) (the proxy chooses, never the proof); Law 4",
+  "how": "In store.query, under a test run with no named tables and no caller conn, run the statement on cairn_testing and then on live read-only, and return the testing rows followed by the live rows. read(), named-table query, a caller's conn= and every read outside a test run are unchanged. A red-first proof under a test run indexes a scratch table and reads pg_indexes through store.query(tables={}).",
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "under a test run, store.query naming no tables returns a row that exists only in cairn_testing: a just-indexed scratch table's pg_indexes row"
+      },
+      {
+        "n": 2,
+        "claim": "the same read also returns a row that exists only in live, after the testing rows"
+      },
+      {
+        "n": 3,
+        "claim": "a named-table read under a test run, and any read outside one, answers as before"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "n": 1,
+      "text": "D1: store.query's no-table branch under a test run reads cairn_testing then live read-only and concatenates, testing first; every other path is unchanged.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "D2: a red-first proof beside the client tool, one tooth per clause, on the pattern of test_a_test_run_reads_only_the_testing_tables_it_created.py.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/proofs/test_a_no_table_read_in_testing_overlays_testing_on_live.py",
+        "cairn/devices/db_domain/tools/client/validations/test_a_no_table_read_in_testing_overlays_testing_on_live.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py",
+        "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py"
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/db_domain/tools/client/store.py",
+      "cairn/devices/db_domain/tools/client/proofs/test_a_no_table_read_in_testing_overlays_testing_on_live.py",
+      "cairn/devices/db_domain/tools/client/validations/test_a_no_table_read_in_testing_overlays_testing_on_live.json"
+    ],
+    "out": [
+      "cairn/devices/db_domain/proofs/test_an_owned_index_is_owner_gated.py",
+      "live's seq pin under 4.3.1.5.1.5.2 (4)",
+      "every other component"
+    ]
+  },
+  "writes_to": [
+    "cairn/devices/db_domain/tools/client/store.py",
+    "cairn/devices/db_domain/tools/client/proofs/test_a_no_table_read_in_testing_overlays_testing_on_live.py",
+    "cairn/devices/db_domain/tools/client/validations/test_a_no_table_read_in_testing_overlays_testing_on_live.json"
+  ],
+  "measured": [
+    {
+      "when": "2026-11-29",
+      "saw": "under a test run (database_name() cairn_testing), store.query(pg_indexes ..., tables={}) answered {'db': 'cairn', 'n': 0} for a scratch table just indexed, while store.connect() answered ('cairn_testing', 1)",
+      "how": "a probe under bin/cairn test during the 54623b072004 build, recorded on that ticket's measured"
+    },
+    {
+      "when": "2026-11-29",
+      "saw": "_read_connection returns live read-only when the named-table list is empty under a test run; no ticket or question but open-aee8276f2677 covers a read naming no tables",
+      "how": "read cairn/devices/db_domain/tools/client/store.py:226; grep of CairnCommons tickets and questions for overlay and no-table reads"
+    }
+  ]
+}
