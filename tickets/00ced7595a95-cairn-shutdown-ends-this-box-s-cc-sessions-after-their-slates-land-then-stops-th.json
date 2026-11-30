@@ -104,5 +104,322 @@
       "saw": "cycle.py's stop leaves the three CC sessions on akiendelllinux running (weather 211898, orchestrator 467301, cc_0 469764), each under a superclaude loop with a loop.pid",
       "how": "cairn cc restart status; ~/.claude/sessions/*.json; ~/.cairn/launchers/superclaude/*/loop.pid; cycle.py docstring citing open-b5cabfa28fb6"
     }
-  ]
+  ],
+  "chart": {
+    "orient": {
+      "request": "00ced7595a95: cairn shutdown ends this box's CC sessions after their slates land, then stops the system (in: cycle.py, bin/shutdown, the proof)",
+      "intent": "`cairn shutdown` (= cairn cairn shutdown) asks every Claude Code session on this box but the caller's to save its slate, ends each one after its slate lands so its loop does not relaunch it, stops the system as `cairn stop` does, and ends the caller's own session last.",
+      "scope": "the files named in bounds.in of CairnCommons/tickets/00ced7595a95-cairn-shutdown-ends-this-box-s-cc-sessions-after-their-slates-land-then-stops-th.json",
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent": "claude",
+        "scope": "claude"
+      }
+    },
+    "constrain": {
+      "constraints": [
+        {
+          "text": "Stop Cairn + CC sessions (Akien, 2026-11-30). The box stays on.",
+          "source": "CairnCommons/tickets/00ced7595a95-cairn-shutdown-ends-this-box-s-cc-sessions-after-their-slates-land-then-stops-th.json",
+          "kind": "law"
+        },
+        {
+          "text": "The order: slates, then sessions, then stop; run from inside a session, that session ends last.",
+          "source": "CairnCommons/tickets/00ced7595a95-cairn-shutdown-ends-this-box-s-cc-sessions-after-their-slates-land-then-stops-th.json",
+          "kind": "law"
+        },
+        {
+          "text": "RULE 1: nothing in cairn/devices/cairn imports cairn.devices.cc; the flag is written by path and the ask is a subprocess.",
+          "source": "CairnCommons/tickets/00ced7595a95-cairn-shutdown-ends-this-box-s-cc-sessions-after-their-slates-land-then-stops-th.json",
+          "kind": "law"
+        },
+        {
+          "text": "A session is a ~/.claude/sessions/<pid>.json record with kind interactive, a name and a live pid; an unnamed one cannot be asked, so it is reported and left running.",
+          "source": "CairnCommons/tickets/00ced7595a95-cairn-shutdown-ends-this-box-s-cc-sessions-after-their-slates-land-then-stops-th.json",
+          "kind": "law"
+        },
+        {
+          "text": "A slate matches a session when its author equals the session name; written_at is compared in the slate's own timestamp format.",
+          "source": "CairnCommons/tickets/00ced7595a95-cairn-shutdown-ends-this-box-s-cc-sessions-after-their-slates-land-then-stops-th.json",
+          "kind": "law"
+        },
+        {
+          "text": "Constants: SLATE_WAIT_S = 900, SLATE_FRESH_S = 1800, SESSION_DOWN_WAIT_S = 30; shutdown(seams) takes a dict replacing ask, kill, pid_alive, stop, sleep, now, home and the caller's pid chain, empty in use.",
+          "source": "CairnCommons/tickets/00ced7595a95-cairn-shutdown-ends-this-box-s-cc-sessions-after-their-slates-land-then-stops-th.json",
+          "kind": "law"
+        },
+        {
+          "text": "The ask is a detached `claude -p --model haiku --permission-mode bypassPermissions` whose prompt tells it to SendMessage the session asking it to run /saveslate because cairn shutdown is ending it (the cc shim's poke shape).",
+          "source": "CairnCommons/tickets/00ced7595a95-cairn-shutdown-ends-this-box-s-cc-sessions-after-their-slates-land-then-stops-th.json",
+          "kind": "law"
+        }
+      ],
+      "bounds": {
+        "in": [
+          "cairn/devices/cairn/cycle.py",
+          "cairn/devices/cairn/bin/shutdown",
+          "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py"
+        ],
+        "out": [
+          "every other component",
+          "cairn/devices/cc (RULE 1)"
+        ]
+      },
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent_ref": "floor",
+        "bounds": "claude"
+      }
+    },
+    "survey": {
+      "sought": [
+        "cycle.stop",
+        "cycle.main",
+        "superclaude.inner",
+        "saveslate ENVELOPE author"
+      ],
+      "holdings": [
+        {
+          "what": "cycle.stop/main/USAGE/VERBS: the stop half and the argument check, composed whole",
+          "address": "cairn/devices/cairn/cycle.py"
+        },
+        {
+          "what": "the bin/stop wrapper shape",
+          "address": "cairn/devices/cairn/bin/stop"
+        },
+        {
+          "what": "superclaude inner(): the loop breaks when COMMAND_DO_NOT_RESTART.flag stands",
+          "address": "cairn/devices/cc/superclaude.py"
+        },
+        {
+          "what": "the slate door mints author and written_at",
+          "address": "skills/saveslate/door.py"
+        },
+        {
+          "what": "the cycle refusal proof: bin/cairn under a scratch HOME",
+          "address": "cairn/devices/cairn/proofs/test_the_cycle_verbs_refuse_what_they_do_not_know.py"
+        }
+      ],
+      "absences": [
+        {
+          "what": "a session other than the caller's is ended only after a slate it authored, written at or after the ask, lands in the slates dir; when any asked session's slate is missing at the bound, shutdown ends no session, does not stop the system, and exits 1 naming each missing one",
+          "measure": "Measured 2026-11-30: the red-first proof reds all five teeth on main (no cycle.shutdown, no bin/shutdown)"
+        },
+        {
+          "what": "run inside a session, shutdown does not ask the caller's own session; when that session has no slate it authored within SLATE_FRESH_S, shutdown refuses before asking or ending anything, exits 1, and names it",
+          "measure": "Measured 2026-11-30: the red-first proof reds all five teeth on main (no cycle.shutdown, no bin/shutdown)"
+        },
+        {
+          "what": "each ended session held by a superclaude loop gets COMMAND_DO_NOT_RESTART.flag in that loop's flags home before its claude receives SIGTERM",
+          "measure": "Measured 2026-11-30: the red-first proof reds all five teeth on main (no cycle.shutdown, no bin/shutdown)"
+        },
+        {
+          "what": "the order is: every other session ended, then the system stopped through cycle.stop, then the caller's own session ended last, after the summary is printed",
+          "measure": "Measured 2026-11-30: the red-first proof reds all five teeth on main (no cycle.shutdown, no bin/shutdown)"
+        },
+        {
+          "what": "cairn shutdown and cairn cairn shutdown reach the verb; -h prints its usage; any other argument exits 2 and touches nothing",
+          "measure": "Measured 2026-11-30: the red-first proof reds all five teeth on main (no cycle.shutdown, no bin/shutdown)"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "constrain_ref": "floor",
+        "sought": "claude",
+        "holdings": "claude",
+        "absences": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "decompose": {
+      "sub_problems": [
+        {
+          "what": "a session other than the caller's is ended only after a slate it authored, written at or after the ask, lands in the slates dir; when any asked session's slate is missing at the bound, shutdown ends no session, does not stop the system, and exits 1 naming each missing one",
+          "why": "Akien, 2026-11-30, relayed by akiendelllinux_cc_orchestrator: \"we need a new command: cairn cairn shutdown (which gets a shortcut of 'cairn shutdown\"; asked how it differs from cairn stop, he chose \"Stop Cairn + CC sessions\". cairn stop (cycle.py, 3264ef726e35) leaves the sessions running by design ",
+          "kind": "build",
+          "fills": "a session other than the caller's is ended only after a slate it authored, written at or after the ask, lands in the slates dir; when any asked session's slate is missing at the bound, shutdown ends no session, does not stop the system, and exits 1 naming each missing one",
+          "uses": [
+            "cairn/devices/cairn/cycle.py",
+            "skills/saveslate/door.py"
+          ],
+          "writes_to": [
+            "cairn/devices/cairn/cycle.py",
+            "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py"
+          ]
+        },
+        {
+          "what": "run inside a session, shutdown does not ask the caller's own session; when that session has no slate it authored within SLATE_FRESH_S, shutdown refuses before asking or ending anything, exits 1, and names it",
+          "why": "Akien, 2026-11-30, relayed by akiendelllinux_cc_orchestrator: \"we need a new command: cairn cairn shutdown (which gets a shortcut of 'cairn shutdown\"; asked how it differs from cairn stop, he chose \"Stop Cairn + CC sessions\". cairn stop (cycle.py, 3264ef726e35) leaves the sessions running by design ",
+          "kind": "build",
+          "fills": "run inside a session, shutdown does not ask the caller's own session; when that session has no slate it authored within SLATE_FRESH_S, shutdown refuses before asking or ending anything, exits 1, and names it",
+          "uses": [
+            "cairn/devices/cairn/cycle.py"
+          ],
+          "writes_to": [
+            "cairn/devices/cairn/cycle.py",
+            "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py"
+          ]
+        },
+        {
+          "what": "each ended session held by a superclaude loop gets COMMAND_DO_NOT_RESTART.flag in that loop's flags home before its claude receives SIGTERM",
+          "why": "Akien, 2026-11-30, relayed by akiendelllinux_cc_orchestrator: \"we need a new command: cairn cairn shutdown (which gets a shortcut of 'cairn shutdown\"; asked how it differs from cairn stop, he chose \"Stop Cairn + CC sessions\". cairn stop (cycle.py, 3264ef726e35) leaves the sessions running by design ",
+          "kind": "build",
+          "fills": "each ended session held by a superclaude loop gets COMMAND_DO_NOT_RESTART.flag in that loop's flags home before its claude receives SIGTERM",
+          "uses": [
+            "cairn/devices/cairn/cycle.py",
+            "cairn/devices/cc/superclaude.py"
+          ],
+          "writes_to": [
+            "cairn/devices/cairn/cycle.py",
+            "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py"
+          ]
+        },
+        {
+          "what": "the order is: every other session ended, then the system stopped through cycle.stop, then the caller's own session ended last, after the summary is printed",
+          "why": "Akien, 2026-11-30, relayed by akiendelllinux_cc_orchestrator: \"we need a new command: cairn cairn shutdown (which gets a shortcut of 'cairn shutdown\"; asked how it differs from cairn stop, he chose \"Stop Cairn + CC sessions\". cairn stop (cycle.py, 3264ef726e35) leaves the sessions running by design ",
+          "kind": "build",
+          "fills": "the order is: every other session ended, then the system stopped through cycle.stop, then the caller's own session ended last, after the summary is printed",
+          "uses": [
+            "cairn/devices/cairn/cycle.py"
+          ],
+          "writes_to": [
+            "cairn/devices/cairn/cycle.py",
+            "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py"
+          ]
+        },
+        {
+          "what": "cairn shutdown and cairn cairn shutdown reach the verb; -h prints its usage; any other argument exits 2 and touches nothing",
+          "why": "Akien, 2026-11-30, relayed by akiendelllinux_cc_orchestrator: \"we need a new command: cairn cairn shutdown (which gets a shortcut of 'cairn shutdown\"; asked how it differs from cairn stop, he chose \"Stop Cairn + CC sessions\". cairn stop (cycle.py, 3264ef726e35) leaves the sessions running by design ",
+          "kind": "build",
+          "fills": "cairn shutdown and cairn cairn shutdown reach the verb; -h prints its usage; any other argument exits 2 and touches nothing",
+          "uses": [
+            "cairn/devices/cairn/cycle.py",
+            "cairn/devices/cairn/bin/stop"
+          ],
+          "writes_to": [
+            "cairn/devices/cairn/cycle.py",
+            "cairn/devices/cairn/bin/shutdown",
+            "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "survey_ref": "floor",
+        "sub_problems": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "triage": {
+      "order": [
+        {
+          "what": "a session other than the caller's is ended only after a slate it authored, written at or after the ask, lands in the slates dir; when any asked session's slate is missing at the bound, shutdown ends no session, does not stop the system, and exits 1 naming each missing one",
+          "why_now": "Akien asked for it today; it goes ahead of the queue"
+        },
+        {
+          "what": "run inside a session, shutdown does not ask the caller's own session; when that session has no slate it authored within SLATE_FRESH_S, shutdown refuses before asking or ending anything, exits 1, and names it",
+          "why_now": "Akien asked for it today; it goes ahead of the queue"
+        },
+        {
+          "what": "each ended session held by a superclaude loop gets COMMAND_DO_NOT_RESTART.flag in that loop's flags home before its claude receives SIGTERM",
+          "why_now": "Akien asked for it today; it goes ahead of the queue"
+        },
+        {
+          "what": "the order is: every other session ended, then the system stopped through cycle.stop, then the caller's own session ended last, after the summary is printed",
+          "why_now": "Akien asked for it today; it goes ahead of the queue"
+        },
+        {
+          "what": "cairn shutdown and cairn cairn shutdown reach the verb; -h prints its usage; any other argument exits 2 and touches nothing",
+          "why_now": "Akien asked for it today; it goes ahead of the queue"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "decompose_ref": "floor",
+        "order": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "hypothesize": {
+      "hypotheses": [
+        {
+          "piece": "a session other than the caller's is ended only after a slate it authored, written at or after the ask, lands in the slates dir; when any asked session's slate is missing at the bound, shutdown ends no session, does not stop the system, and exits 1 naming each missing one",
+          "expect": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py green",
+          "falsifier": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py reds after the change",
+          "instrument": "bin/cairn test --exec 'python3 cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py'"
+        },
+        {
+          "piece": "run inside a session, shutdown does not ask the caller's own session; when that session has no slate it authored within SLATE_FRESH_S, shutdown refuses before asking or ending anything, exits 1, and names it",
+          "expect": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py green",
+          "falsifier": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py reds after the change",
+          "instrument": "bin/cairn test --exec 'python3 cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py'"
+        },
+        {
+          "piece": "each ended session held by a superclaude loop gets COMMAND_DO_NOT_RESTART.flag in that loop's flags home before its claude receives SIGTERM",
+          "expect": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py green",
+          "falsifier": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py reds after the change",
+          "instrument": "bin/cairn test --exec 'python3 cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py'"
+        },
+        {
+          "piece": "the order is: every other session ended, then the system stopped through cycle.stop, then the caller's own session ended last, after the summary is printed",
+          "expect": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py green",
+          "falsifier": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py reds after the change",
+          "instrument": "bin/cairn test --exec 'python3 cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py'"
+        },
+        {
+          "piece": "cairn shutdown and cairn cairn shutdown reach the verb; -h prints its usage; any other argument exits 2 and touches nothing",
+          "expect": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py green",
+          "falsifier": "cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py reds after the change",
+          "instrument": "bin/cairn test --exec 'python3 cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py'"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "triage_ref": "floor",
+        "hypotheses": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "validate": {
+      "criteria": [
+        {
+          "claim": "outcomes 1-5 of 00ced7595a95 hold (cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py)",
+          "instrument": "bin/cairn test --exec 'python3 cairn/devices/cairn/proofs/test_shutdown_ends_the_sessions_after_their_slates_then_stops.py'",
+          "timeout_s": 900,
+          "covers": [
+            "a session other than the caller's is ended only after a slate it authored, written at or after the ask, lands in the slates dir; when any asked session's slate is missing at the bound, shutdown ends no session, does not stop the system, and exits 1 naming each missing one",
+            "run inside a session, shutdown does not ask the caller's own session; when that session has no slate it authored within SLATE_FRESH_S, shutdown refuses before asking or ending anything, exits 1, and names it",
+            "each ended session held by a superclaude loop gets COMMAND_DO_NOT_RESTART.flag in that loop's flags home before its claude receives SIGTERM",
+            "the order is: every other session ended, then the system stopped through cycle.stop, then the caller's own session ended last, after the summary is printed",
+            "cairn shutdown and cairn cairn shutdown reach the verb; -h prints its usage; any other argument exits 2 and touches nothing"
+          ]
+        },
+        {
+          "claim": "the cycle verbs' refusal proof stays green",
+          "instrument": "bin/cairn test --exec 'python3 cairn/devices/cairn/proofs/test_the_cycle_verbs_refuse_what_they_do_not_know.py'",
+          "timeout_s": 900,
+          "covers": [
+            "a session other than the caller's is ended only after a slate it authored, written at or after the ask, lands in the slates dir; when any asked session's slate is missing at the bound, shutdown ends no session, does not stop the system, and exits 1 naming each missing one",
+            "run inside a session, shutdown does not ask the caller's own session; when that session has no slate it authored within SLATE_FRESH_S, shutdown refuses before asking or ending anything, exits 1, and names it",
+            "each ended session held by a superclaude loop gets COMMAND_DO_NOT_RESTART.flag in that loop's flags home before its claude receives SIGTERM",
+            "the order is: every other session ended, then the system stopped through cycle.stop, then the caller's own session ended last, after the summary is printed",
+            "cairn shutdown and cairn cairn shutdown reach the verb; -h prints its usage; any other argument exits 2 and touches nothing"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "hypothesize_ref": "floor",
+        "criteria": "claude",
+        "unknowns": "claude"
+      }
+    }
+  }
 }
