@@ -5,16 +5,22 @@
   "intention": "prove.sh and close.sh stop committing the house commons, because every record they used to sweep up now lands through codemother's commons machine.",
   "why": "Outline 9.4.15 (Akien 2026-11-28): 'we just give codemother a handler path to a machine that takes care of cairn commons. all this who's got the card goes away'. One owner gates writes (Law 6).",
   "traces_to": "Law 6: everything has exactly one owner, and the owner alone gates writes. Outline 9.4.15 names codemother's commons machine the one writer of the house commons.",
-  "how": "The commons commits at cairn/devices/cc/scripts/prove.sh:18 and close.sh:48, and commons_paths.py which lists their paths, are removed. close.sh's cairn-side commit (house_paths.py) stays. Each script checks that the commons tree is clean after its doors run and fails loudly naming any dirt, because dirt after the cutover is a writer that bypassed the machine.",
+  "how": "prove.sh and close.sh drop their commons commit and close.sh its commons sync; commons_paths.py is deleted. Each commit_all ends in commons_clean: it reads the house commons' status up to three times, CAIRN_CC_COMMONS_SETTLE_S apart (default 5), and names the paths dirty in every read, because the machine holds no lock between its door write and its commit. The proofs that copied or measured the commons commit follow it to the house, or retire with it.",
   "bounds": {
     "in": [
       "cairn/devices/cc/scripts/prove.sh",
       "cairn/devices/cc/scripts/close.sh",
       "cairn/devices/cc/scripts/commons_paths.py",
-      "cairn/devices/cc/proofs/test_the_voyage_scripts_leave_the_commons_to_its_writer.py"
+      "cairn/devices/cc/proofs/test_the_voyage_scripts_leave_the_commons_to_its_writer.py",
+      "cairn/devices/cc/proofs/test_a_close_over_a_diverged_repo_rebases_or_stops.py",
+      "cairn/devices/cc/proofs/test_a_close_pulls_and_pushes_the_commons_it_names.py",
+      "cairn/devices/cc/proofs/test_cc_takes_its_spawn_flags_from_the_helper.py",
+      "cairn/devices/cc/proofs/test_a_close_commits_only_its_own_tickets_records.py",
+      "cairn/devices/cc/validations/test_a_close_commits_only_its_own_tickets_records.json"
     ],
     "out": [
-      "every other component"
+      "every other component",
+      "codemother's commons machine, whose commit is not this ticket's"
     ]
   },
   "measured": [
@@ -27,55 +33,80 @@
       "when": "2026-11-29",
       "saw": "the write this child moves sits at cairn/devices/cc/scripts/prove.sh and writes or commits the commons tree itself",
       "how": "grep -n for git commit and artifact.write over cairn/, skills/ and bin/ on akiendelllinux main"
+    },
+    {
+      "when": "2026-12-01",
+      "saw": "crossing 0e9e494fbed3, codemother's commons machine made every commons commit (ca89d4d6d, 5a724750f, 59570b3a3) and prove.sh's and close.sh's commons commit found nothing to commit, n=2 runs; on main, test_a_close_over_a_diverged_repo_rebases_or_stops and test_a_close_pulls_and_pushes_the_commons_it_names exit red, close.sh 6 and prove.sh 7, because their fixtures never copied hollow_ready.py",
+      "how": "git log of both house repos after the 0e9e494fbed3 crossings on akiendelllinux; python3 <proof> in a worktree at main"
     }
   ],
   "outcomes": [
     {
       "n": 1,
-      "claim": "prove.sh and close.sh run no git commit in the commons tree",
-      "writes_to": [],
-      "reads": [],
+      "claim": "prove.sh and close.sh run no git commit, add, pull or push in the house commons, whether it is clean or holds the ticket's own record dirty, and leave its HEAD and origin where they were; commons_paths.py, the selector their commons commit used, is deleted",
+      "writes_to": [
+        "cairn/devices/cc/scripts/prove.sh",
+        "cairn/devices/cc/scripts/close.sh",
+        "cairn/devices/cc/scripts/commons_paths.py",
+        "cairn/devices/cc/proofs/test_the_voyage_scripts_leave_the_commons_to_its_writer.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/prove.sh",
+        "cairn/devices/cc/scripts/close.sh",
+        "cairn/devices/cc/scripts/commons_paths.py"
+      ],
       "after": []
     },
     {
       "n": 2,
-      "claim": "after their doors run over a ticket, a dirty file in the house commons fails the script, naming the path",
-      "writes_to": [],
-      "reads": [],
-      "after": []
-    },
-    {
-      "n": 3,
-      "claim": "close.sh's cairn-side commit is unchanged",
-      "writes_to": [],
-      "reads": [],
-      "after": []
-    },
-    {
-      "n": 4,
-      "text": "The commons commits at cairn/devices/cc/scripts/prove.sh:18 and close.sh:48, and commons_paths.py which lists their paths, are removed. close.sh's cairn-side commit (house_paths.py) stays. Each script checks that the commons tree is clean after its doors run and fails loudly naming any dirt, because dirt after the cutover is a writer that bypassed the machine.",
+      "claim": "after their doors run, a path that stays dirty in the house commons across every read (CAIRN_CC_COMMONS_SETTLE_S apart, three reads) fails prove.sh and close.sh with exit 5 and a 'COMMONS DIRTY:' line naming it, before any later crossing; a path the machine commits between two reads is not named",
       "writes_to": [
         "cairn/devices/cc/scripts/prove.sh",
         "cairn/devices/cc/scripts/close.sh",
-        "cairn/devices/cc/scripts/commons_paths.py"
+        "cairn/devices/cc/proofs/test_the_voyage_scripts_leave_the_commons_to_its_writer.py"
       ],
       "reads": [
         "cairn/devices/cc/scripts/prove.sh",
-        "cairn/devices/cc/scripts/close.sh",
-        "cairn/devices/cc/scripts/commons_paths.py"
+        "cairn/devices/cc/scripts/close.sh"
       ],
-      "after": []
+      "after": [
+        1
+      ]
     },
     {
-      "n": 5,
-      "text": "the proof builds a scratch commons with a bare origin and codemother's commons machine over it; one tooth per clause.",
+      "n": 3,
+      "claim": "close.sh's house commit and sync are unchanged: the step's own seal is committed path-limited, rebased over another hand's commit, pushed, and the close crosses",
       "writes_to": [
         "cairn/devices/cc/proofs/test_the_voyage_scripts_leave_the_commons_to_its_writer.py"
       ],
       "reads": [
-        "cairn/devices/codemother/machines/commons/proofs/test_two_asks_land_as_two_commits_in_arrival_order.py"
+        "cairn/devices/cc/scripts/close.sh",
+        "cairn/devices/cc/scripts/house_paths.py"
       ],
-      "after": []
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "no cc script calls, and no cc proof copies, commons_paths.py: the two close-sync proofs (979a63671481, eb583e674939) measure the house, the one repo the scripts still sync, and seed the hollow_ready.py gate their fixtures lacked (both were red on main); the spawn-flags proof (00954ec7e8e5) no longer lists the selector; d3b8cdf81a41's selector proof is deleted with its seal, its subject having moved to codemother's commons machine (9f807bd43818, 0e9e494fbed3)",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_a_close_over_a_diverged_repo_rebases_or_stops.py",
+        "cairn/devices/cc/proofs/test_a_close_pulls_and_pushes_the_commons_it_names.py",
+        "cairn/devices/cc/proofs/test_cc_takes_its_spawn_flags_from_the_helper.py",
+        "cairn/devices/cc/proofs/test_a_close_commits_only_its_own_tickets_records.py",
+        "cairn/devices/cc/validations/test_a_close_commits_only_its_own_tickets_records.json",
+        "cairn/devices/cc/proofs/test_the_voyage_scripts_leave_the_commons_to_its_writer.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/proofs/test_a_close_over_a_diverged_repo_rebases_or_stops.py",
+        "cairn/devices/cc/proofs/test_a_close_pulls_and_pushes_the_commons_it_names.py",
+        "cairn/devices/cc/proofs/test_cc_takes_its_spawn_flags_from_the_helper.py",
+        "cairn/devices/cc/proofs/test_a_close_commits_only_its_own_tickets_records.py"
+      ],
+      "after": [
+        1
+      ]
     }
   ]
 }
