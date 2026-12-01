@@ -11,10 +11,12 @@
       "n": 1,
       "claim": "the proof reseals green",
       "writes_to": [
+        "cairn/devices/tester/device.py",
         "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py",
         "cairn/devices/tester/validations/test_a_windows_run_ends_what_it_started.json"
       ],
       "reads": [
+        "cairn/devices/tester/device.py",
         "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py"
       ],
       "after": []
@@ -22,6 +24,7 @@
   ],
   "bounds": {
     "in": [
+      "cairn/devices/tester/device.py",
       "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py",
       "cairn/devices/tester/validations/test_a_windows_run_ends_what_it_started.json"
     ],
@@ -34,13 +37,176 @@
       "when": "2026-12-01",
       "saw": "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py ran red; teeth red: test_device_has_no_bare_subprocess_run_left, test_a_windows_run_ends_what_it_started",
       "how": "the tester's run, record /home/akien/dev/src/cairn/cairn/devices/tester/validations/test_a_windows_run_ends_what_it_started.json; keys red:cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py::test_device_has_no_bare_subprocess_run_left, red:cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py::test_a_windows_run_ends_what_it_started"
+    },
+    {
+      "when": "2026-12-01",
+      "saw": "the code is wrong, not the tooth: device.py:525 (_exec_record, added by dc0a53882 for ticket 21f9628872da on 2026-11-29) runs `cairn test --exec` through a bare subprocess.run, so on Windows that child and what it starts escape the kill-on-close job run_owned gives every other tester run (ticket 715d2205a2ec, the tooth's why). The tooth stands unchanged; device.py's call moves to run_owned, and bounds.in widens by device.py",
+      "how": "read device.py:505-545 against runs.run_owned (runs.py:56) and the proof's falsifier clause 3; grep 'subprocess.run(' device.py returned the one line"
     }
   ],
   "fixes": [
     "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py"
   ],
   "writes_to": [
+    "cairn/devices/tester/device.py",
     "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py",
     "cairn/devices/tester/validations/test_a_windows_run_ends_what_it_started.json"
-  ]
+  ],
+  "chart": {
+    "orient": {
+      "request": "78bdddf8cafc: the tester's --exec run goes through run_owned, so the red proof cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py reseals green (in: cairn/devices/tester/device.py)",
+      "intent": "device.py's _exec_record runs cairn test --exec through runs.run_owned, so on Windows its child dies with the run and opens no console; no bare subprocess.run is left in device.py.",
+      "scope": "the files named in bounds.in of CairnCommons/tickets/78bdddf8cafc-the-red-proof-cairn-devices-tester-proofs-test-a-windows-run-ends-what-it-starte.json",
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent": "claude",
+        "scope": "claude"
+      }
+    },
+    "constrain": {
+      "constraints": [
+        {
+          "text": "the tooth stands unchanged: the code is wrong (measured row 2026-12-01)",
+          "source": "CairnCommons/tickets/78bdddf8cafc-the-red-proof-cairn-devices-tester-proofs-test-a-windows-run-ends-what-it-starte.json",
+          "kind": "law"
+        },
+        {
+          "text": "the shutdown verb is never fired at live sessions",
+          "source": "CairnCommons/tickets/78bdddf8cafc-the-red-proof-cairn-devices-tester-proofs-test-a-windows-run-ends-what-it-starte.json",
+          "kind": "law"
+        }
+      ],
+      "bounds": {
+        "in": [
+          "cairn/devices/tester/device.py",
+          "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py",
+          "cairn/devices/tester/validations/test_a_windows_run_ends_what_it_started.json"
+        ],
+        "out": [
+          "cairn/devices/tester/runs.py",
+          "every other component"
+        ]
+      },
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent_ref": "floor",
+        "bounds": "claude"
+      }
+    },
+    "survey": {
+      "sought": [
+        "device.py _exec_record",
+        "runs.run_owned"
+      ],
+      "holdings": [
+        {
+          "what": "run_owned: subprocess.run on posix, a kill-on-close windowless job on Windows",
+          "address": "cairn/devices/tester/runs.py"
+        },
+        {
+          "what": "_exec_record: runs cairn test --exec as a child and records the run",
+          "address": "cairn/devices/tester/device.py"
+        }
+      ],
+      "absences": [
+        {
+          "what": "_exec_record's child runs inside the tester's owned run",
+          "measure": "2026-12-01: grep 'subprocess.run(' device.py returns line 525; the proof's tooth test_device_has_no_bare_subprocess_run_left reds on bd6cdd8f5"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "constrain_ref": "floor",
+        "sought": "claude",
+        "holdings": "claude",
+        "absences": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "decompose": {
+      "sub_problems": [
+        {
+          "what": "_exec_record's child runs inside the tester's owned run",
+          "why": "a Windows --exec child outlives the run and opens a console (ticket 715d2205a2ec's measured fault), and bf21d1522d1c's PROVED is refused on this red",
+          "kind": "build",
+          "fills": "_exec_record's child runs inside the tester's owned run",
+          "uses": [
+            "cairn/devices/tester/runs.py"
+          ],
+          "writes_to": [
+            "cairn/devices/tester/device.py"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "survey_ref": "floor",
+        "sub_problems": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "triage": {
+      "order": [
+        {
+          "what": "_exec_record's child runs inside the tester's owned run",
+          "why_now": "orchestrator reorder 2026-12-01: 78bdddf8cafc first"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "decompose_ref": "floor",
+        "order": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "hypothesize": {
+      "hypotheses": [
+        {
+          "piece": "_exec_record's child runs inside the tester's owned run",
+          "expect": "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py green",
+          "falsifier": "cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py reds after the change",
+          "instrument": "bin/cairn test cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py --timeout 600"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "triage_ref": "floor",
+        "hypotheses": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "validate": {
+      "criteria": [
+        {
+          "claim": "outcome 1 of 78bdddf8cafc: the proof reseals green (cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py)",
+          "instrument": "bin/cairn test cairn/devices/tester/proofs/test_a_windows_run_ends_what_it_started.py --timeout 600",
+          "timeout_s": 900,
+          "covers": [
+            "_exec_record's child runs inside the tester's owned run"
+          ]
+        },
+        {
+          "claim": "the exec ask still records a run (cairn/devices/tester/proofs/test_the_tester_answers_an_exec_ask.py stays green)",
+          "instrument": "bin/cairn test cairn/devices/tester/proofs/test_the_tester_answers_an_exec_ask.py --timeout 900",
+          "timeout_s": 1200,
+          "covers": [
+            "_exec_record's child runs inside the tester's owned run"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "hypothesize_ref": "floor",
+        "criteria": "claude",
+        "unknowns": "claude"
+      }
+    }
+  }
 }
