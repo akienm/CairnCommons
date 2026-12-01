@@ -6,73 +6,6 @@
   "why": "Measured 2026-11-23 on akiendell: test_heartbeat.py's tooth 'a changed own file re-execs the loop in place' reads restarted=False, pid=17112 vs 16876 (and pid=24280 vs 1884 with heartbeat.py unedited), a red that stood before ticket 8c829d9b38b8. os.execv on Windows starts a new process and the old one exits, so the pid cannot stay and the successor runs sys.executable, the venv python.exe launcher (a console, per ticket 8c829d9b38b8's measurement); __main__.py:120 is named in that ticket's why. HYPOTHESIS (Law 3): that execv's successor owns a console is read from the launcher measurement, not yet measured on this path.",
   "traces_to": "Law 3 and Law 8 (measured, with a proof a hollow build could not pass); outline 10.3.2.1; Akien 2026-11-23 via the orchestrator: akiendell is still throwing up windows as it goes.",
   "how": "In __main__.py the restart branch calls a restart helper: off nt os.execv as now; on nt it starts [background_pythonw(), *orig_argv[1:]] detached, releases the run lock, and exits 0 so the successor takes the lock. A red-first proof drives a loop over a scratch home, changes its own file, and reads a new 'started' in beat.json from a pythonw tree with no conhost and no visible console, with the old pid gone.",
-  "falsifier": {
-    "clauses": [
-      {
-        "n": 1,
-        "claim": "on Windows a changed own file leaves a successor loop that writes a new started to beat.json, runs from pythonw with no python.exe, conhost.exe or visible console window in its tree, and the old pid is gone"
-      },
-      {
-        "n": 2,
-        "claim": "off Windows the restart is os.execv(sys.executable, orig_argv): the same pid, a new image"
-      },
-      {
-        "n": 3,
-        "claim": "COMMAND_DO_NOT_RESTART still suppresses the restart and COMMAND_EXIT still stops the loop with rc 0, on both"
-      },
-      {
-        "n": 4,
-        "claim": "on Windows the hand-off holds no gap and no overlap: the old loop writes no beat after it releases run.lock, the successor claims it, no instant has two holders, and the measured release-to-claim interval is reported against the beat cadence and stays below it"
-      },
-      {
-        "n": 5,
-        "claim": "a transient refused replace of beat.json (WinError 5) is retried and the beat record lands, so a reader or scanner holding the file for an instant cannot kill the loop"
-      }
-    ]
-  },
-  "decisions": [
-    {
-      "n": 1,
-      "text": "D1: __main__.py gains a restart helper: os.execv off nt, a detached background_pythonw successor plus a clean exit on nt.",
-      "writes_to": [
-        "cairn/devices/cairn/machines/ground_loop/__main__.py"
-      ],
-      "reads": [
-        "cairn/devices/cairn/machines/ground_loop/__main__.py",
-        "cairn/tools/windowless_spawn/windowless_spawn.py"
-      ]
-    },
-    {
-      "n": 2,
-      "text": "D2: the proof drives a loop over a scratch home on the host and reads beat.json and the process tree (CIM plus EnumWindows); one tooth per clause; clause 4 samples the lock holder and beat.json at 10 ms across the restart and reports the release-to-claim interval beside the cadence.",
-      "writes_to": [
-        "cairn/devices/cairn/machines/ground_loop/proofs/test_a_changed_own_file_restarts_the_loop_windowless_on_windows.py"
-      ],
-      "reads": [
-        "cairn/devices/cairn/machines/ground_loop/__main__.py"
-      ]
-    },
-    {
-      "n": 3,
-      "text": "D3: test_heartbeat.py's restart tooth reads 'same pid' only where the OS can keep it; on nt it reads a new started and a new live pid. Settled by answered question open-56e08f4ba5cb (measured against the ground_loop charter): in place means one loop, new code, no gap; same pid is the POSIX reading.",
-      "writes_to": [
-        "cairn/devices/cairn/machines/ground_loop/proofs/test_heartbeat.py"
-      ],
-      "reads": [
-        "cairn/devices/cairn/machines/ground_loop/proofs/test_heartbeat.py"
-      ]
-    },
-    {
-      "n": 4,
-      "text": "D4: heartbeat.write_record retries os.replace on PermissionError (20 tries, 50 ms) before raising. Measured 2026-11-23 on akiendell while building D2: a loop crashed with WinError 5 at os.replace(beat.json) while the proof read it, 3 of 6 runs; a loop that dies there leaves the gap clause 4 forbids.",
-      "writes_to": [
-        "cairn/devices/cairn/machines/ground_loop/heartbeat.py"
-      ],
-      "reads": [
-        "cairn/devices/cairn/machines/ground_loop/heartbeat.py"
-      ]
-    }
-  ],
   "bounds": {
     "in": [
       "cairn/devices/cairn/machines/ground_loop/__main__.py",
@@ -250,5 +183,87 @@
         "unknowns": "claude"
       }
     }
-  }
+  },
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "on Windows a changed own file leaves a successor loop that writes a new started to beat.json, runs from pythonw with no python.exe, conhost.exe or visible console window in its tree, and the old pid is gone",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "off Windows the restart is os.execv(sys.executable, orig_argv): the same pid, a new image",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "COMMAND_DO_NOT_RESTART still suppresses the restart and COMMAND_EXIT still stops the loop with rc 0, on both",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 4,
+      "claim": "on Windows the hand-off holds no gap and no overlap: the old loop writes no beat after it releases run.lock, the successor claims it, no instant has two holders, and the measured release-to-claim interval is reported against the beat cadence and stays below it",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 5,
+      "claim": "a transient refused replace of beat.json (WinError 5) is retried and the beat record lands, so a reader or scanner holding the file for an instant cannot kill the loop",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 6,
+      "text": "__main__.py gains a restart helper: os.execv off nt, a detached background_pythonw successor plus a clean exit on nt.",
+      "writes_to": [
+        "cairn/devices/cairn/machines/ground_loop/__main__.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/ground_loop/__main__.py",
+        "cairn/tools/windowless_spawn/windowless_spawn.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 7,
+      "text": "the proof drives a loop over a scratch home on the host and reads beat.json and the process tree (CIM plus EnumWindows); one tooth per clause; clause 4 samples the lock holder and beat.json at 10 ms across the restart and reports the release-to-claim interval beside the cadence.",
+      "writes_to": [
+        "cairn/devices/cairn/machines/ground_loop/proofs/test_a_changed_own_file_restarts_the_loop_windowless_on_windows.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/ground_loop/__main__.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 8,
+      "text": "test_heartbeat.py's restart tooth reads 'same pid' only where the OS can keep it; on nt it reads a new started and a new live pid. Settled by answered question open-56e08f4ba5cb (measured against the ground_loop charter): in place means one loop, new code, no gap; same pid is the POSIX reading.",
+      "writes_to": [
+        "cairn/devices/cairn/machines/ground_loop/proofs/test_heartbeat.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/ground_loop/proofs/test_heartbeat.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 9,
+      "text": "heartbeat.write_record retries os.replace on PermissionError (20 tries, 50 ms) before raising. Measured 2026-11-23 on akiendell while building D2: a loop crashed with WinError 5 at os.replace(beat.json) while the proof read it, 3 of 6 runs; a loop that dies there leaves the gap clause 4 forbids.",
+      "writes_to": [
+        "cairn/devices/cairn/machines/ground_loop/heartbeat.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/ground_loop/heartbeat.py"
+      ],
+      "after": []
+    }
+  ]
 }

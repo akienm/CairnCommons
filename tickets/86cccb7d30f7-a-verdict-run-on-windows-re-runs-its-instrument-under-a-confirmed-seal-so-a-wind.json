@@ -6,83 +6,6 @@
   "why": "Measured 2026-11-19 on akiendell: `sail.py verdict 35bb99574043` and `sail.py verdict 1eeeab70c59e` were each refused by the gate because its re-run of `bin/cairn test <proof>` exited 2 with: cairn test --exec: refused — the instance seal is not confirmed (indeterminate: cannot build the instance seal: bubblewrap (bwrap) is not installed); the command was not run. Windows has no seal, so the gate can never confirm a green-on-Windows clause itself; it is measured only by the builder's own validate run (Law 3). The earlier instance 3a38e2e1cfe0 got around it by verdicting its Windows clause on Linux (berth verdict-20261113T024209, PROVED 11-13). Outline 9.4.8.1 already settles the design (open-c5b4c7304e85, answered from the outline): the verdict's instrument run is seal-grade and runs where the sealer runs; a box without bubblewrap asks for it and does not run it itself; a bwrap-only tooth reads not-run there, never red. Measured 2026-11-19 on main c18939ee6: verdict.py runs the instrument as a fork through `bin/cairn test --exec` and records a refused seal as seal_refused (verdict.py lines 236-268, header line 147 'A run is a fork. It is never an ask'); no hand-off to the sealer exists in verdict.py or sail.verdict, so the Windows verdict can only refuse. Related: 56b61c10bdbe builds the Windows seal, which is a different route and is not what 9.4.8.1 asks.",
   "traces_to": "Law 3 (nothing is known until measured: a Windows green measured by the builder alone is a claim); Law 8 (prove, then trust: the verdict is the peer's check that the hand did not write); Law 7 (the refusal is loud and stays a refusal).",
   "how": "A hypothesis, measured by clauses 1 and 2: when the instrument's sealed exec comes back seal_refused (no bubblewrap), the gate sends the run to the sealer as a CLIENT DIAL to a configured sealer address: the bus as built (ticket 5183005fa134, cairn/tools/bus_client/remote.py, `host:port` over pinned mutual TLS, the way akienasus already reaches the Dell), asking the tester's `exec` verb (ticket 21f9628872da), and reads the sealer's outcome as the verdict's outcome; the box's own run is never recorded as a pass or a red. The gate takes the sealer through a `sealer` callable seam on observe_instruments so a proof drives it without a network. BUILDME waits on 21f9628872da PROVED (the tester answers an exec ask). BUILDME waits on akiendell pinned to the sealer's bus (the operator's fingerprint check at cairn install). Red-first proof under cairn/devices/codemother/machines/verdict/proofs/, one tooth per clause, PROVES declared. No exemption: with no sealer reachable the gate refuses, loud and recorded.",
-  "falsifier": {
-    "clauses": [
-      {
-        "n": 1,
-        "claim": "on a box without bubblewrap, a verdict whose instrument run is seal_refused sends the run to the sealer and replies naming the ask, where today it is refused with exit 2 and the instance-seal line"
-      },
-      {
-        "n": 2,
-        "claim": "the sealer's outcome (pass or fail, with its evidence) becomes the verdict's outcome for that instrument"
-      },
-      {
-        "n": 3,
-        "claim": "a bwrap-only tooth reads not-run on such a box and never red, and the box's own run is never recorded as a pass"
-      },
-      {
-        "n": 4,
-        "claim": "with no sealer reachable the gate still refuses, loud and recorded, naming the seal line, and writes no pass"
-      },
-      {
-        "n": 5,
-        "claim": "CAIRN_VERDICT_SEALER_HOME, set, is the address a refused run dials with no caller passing one; unset, nothing dials"
-      },
-      {
-        "n": 6,
-        "claim": "the chart gate's verdict stage resolves to the sealer_dial wrapper and, with CAIRN_VERDICT_SEALER_HOME set, hands the gate the dial"
-      },
-      {
-        "n": 7,
-        "claim": "with CAIRN_VERDICT_SEALER_HOME unset the wrapper's call and result are identical to plain write_verdict"
-      }
-    ]
-  },
-  "decisions": [
-    {
-      "n": 1,
-      "text": "D1: when the sealed exec returns seal_refused, the verdict gate dials the configured sealer address and asks the tester's `exec` verb (ticket 21f9628872da), reading its record as the outcome; the verb is named here, not invented in the gate. BUILDME waits on 21f9628872da PROVED and on akiendell pinned to the Dell.",
-      "writes_to": [
-        "cairn/devices/codemother/machines/verdict/verdict.py"
-      ],
-      "reads": [
-        "cairn/devices/codemother/machines/verdict/verdict.py",
-        "cairn/devices/cc/scripts/sail.py",
-        "cairn/tools/bus_client/remote.py"
-      ]
-    },
-    {
-      "n": 2,
-      "text": "D2: the red-first proof drives the gate with a fake seal_refused run and a fake sealer reply, one tooth per clause, PROVES declared.",
-      "writes_to": [
-        "cairn/devices/codemother/machines/verdict/proofs/test_a_verdict_on_a_box_without_bubblewrap_asks_the_sealer.py"
-      ],
-      "reads": [
-        "cairn/devices/codemother/machines/verdict/verdict.py"
-      ]
-    },
-    {
-      "n": 3,
-      "text": "D3: the sealer dial lives on its own face, sealer_dial.py beside verdict.py; verdict.py takes sealer_home and exchange as injected values and stays inside its import allowlist (the CAIRN_VERDICT_SEALER_HOME read and the remote client import are the face's).",
-      "writes_to": [
-        "cairn/devices/codemother/machines/verdict/sealer_dial.py"
-      ],
-      "reads": [
-        "cairn/devices/codemother/machines/verdict/verdict.py"
-      ]
-    },
-    {
-      "n": 4,
-      "text": "D4: the chart gate's verdict stage names the sealer_dial face's write_verdict (STAGES[\"verdict\"] becomes the machine:face spelling verdict:sealer_dial) so gate.py stays ignorant of sealer config; unset, the wrapper is plain write_verdict.",
-      "writes_to": [
-        "cairn/devices/codemother/machines/chart_gate/gate.py"
-      ],
-      "reads": [
-        "cairn/devices/codemother/machines/chart_gate/gate.py",
-        "cairn/devices/codemother/machines/verdict/sealer_dial.py"
-      ]
-    }
-  ],
   "writes_to": [
     "cairn/devices/codemother/machines/verdict/verdict.py",
     "cairn/devices/codemother/machines/verdict/proofs/test_a_verdict_on_a_box_without_bubblewrap_asks_the_sealer.py",
@@ -108,6 +31,104 @@
       "when": "2026-11-19",
       "saw": "sail.py verdict 35bb99574043 and 1eeeab70c59e on akiendell each refused: the re-run of bin/cairn test exited 2 with 'the instance seal is not confirmed (indeterminate: cannot build the instance seal: bubblewrap (bwrap) is not installed); the command was not run'",
       "how": "python cairn/devices/cc/scripts/sail.py verdict <id> --observation ... on akiendell Windows, main c18939ee6"
+    }
+  ],
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "on a box without bubblewrap, a verdict whose instrument run is seal_refused sends the run to the sealer and replies naming the ask, where today it is refused with exit 2 and the instance-seal line",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the sealer's outcome (pass or fail, with its evidence) becomes the verdict's outcome for that instrument",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "a bwrap-only tooth reads not-run on such a box and never red, and the box's own run is never recorded as a pass",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 4,
+      "claim": "with no sealer reachable the gate still refuses, loud and recorded, naming the seal line, and writes no pass",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 5,
+      "claim": "CAIRN_VERDICT_SEALER_HOME, set, is the address a refused run dials with no caller passing one; unset, nothing dials",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 6,
+      "claim": "the chart gate's verdict stage resolves to the sealer_dial wrapper and, with CAIRN_VERDICT_SEALER_HOME set, hands the gate the dial",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 7,
+      "claim": "with CAIRN_VERDICT_SEALER_HOME unset the wrapper's call and result are identical to plain write_verdict",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 8,
+      "text": "when the sealed exec returns seal_refused, the verdict gate dials the configured sealer address and asks the tester's `exec` verb (ticket 21f9628872da), reading its record as the outcome; the verb is named here, not invented in the gate. BUILDME waits on 21f9628872da PROVED and on akiendell pinned to the Dell.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/verdict/verdict.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/verdict/verdict.py",
+        "cairn/devices/cc/scripts/sail.py",
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 9,
+      "text": "the red-first proof drives the gate with a fake seal_refused run and a fake sealer reply, one tooth per clause, PROVES declared.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/verdict/proofs/test_a_verdict_on_a_box_without_bubblewrap_asks_the_sealer.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/verdict/verdict.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 10,
+      "text": "the sealer dial lives on its own face, sealer_dial.py beside verdict.py; verdict.py takes sealer_home and exchange as injected values and stays inside its import allowlist (the CAIRN_VERDICT_SEALER_HOME read and the remote client import are the face's).",
+      "writes_to": [
+        "cairn/devices/codemother/machines/verdict/sealer_dial.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/verdict/verdict.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 11,
+      "text": "the chart gate's verdict stage names the sealer_dial face's write_verdict (STAGES[\"verdict\"] becomes the machine:face spelling verdict:sealer_dial) so gate.py stays ignorant of sealer config; unset, the wrapper is plain write_verdict.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/chart_gate/gate.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/chart_gate/gate.py",
+        "cairn/devices/codemother/machines/verdict/sealer_dial.py"
+      ],
+      "after": []
     }
   ]
 }

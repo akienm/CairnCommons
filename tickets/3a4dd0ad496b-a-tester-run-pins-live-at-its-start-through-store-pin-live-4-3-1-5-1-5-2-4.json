@@ -6,47 +6,6 @@
   "why": "a857e2262839 gives the store a pin of live per run, and until the runner takes it at the start the store pins at the run's first live read (its outline check, open-b9078e09f291). The run's start belongs to the tester (RULE 1), so the call lives here.",
   "traces_to": "outline 4.3.1.5.1.5.2 (2) and (4); RULE 1",
   "how": "At the two places the tester mints a run's test id (device.py, the proof run beside mint_test_id at ~857, and --exec at ~1219), call db_domain's store.pin_live(test) before the subject starts, and store.pin_release(test) beside kill_what_it_started(test) once the subject has exited or timed out, on both the normal and the timeout branch. The tester reaches the store only through the client tool's public interface (RULE 1). Depends on a857e2262839, which adds pin_live and pin_release; this ticket's BUILDME waits for a857 to be PROVED. Hypothesis, measured at the build: the pin's holder and its instance-space record survive the run's isolation (iso.wrap and the instance swap), because pin_live runs in the tester's own process before the wrap, not inside it; and tester importing cairn.devices.db_domain.tools.client.store passes encapsulation_holds as a tool db_domain publishes.",
-  "falsifier": {
-    "clauses": [
-      {
-        "n": 1,
-        "claim": "a proof run under bin/cairn test finds its test id's pin recorded before its first line runs: a live commit by another hand after the run starts is not seen by the proof's live read"
-      },
-      {
-        "n": 2,
-        "claim": "after the run ends, normally or by timeout, its pin is released: the holder is gone and the record removed"
-      },
-      {
-        "n": 3,
-        "claim": "bin/cairn test --exec pins and releases the same way"
-      }
-    ]
-  },
-  "decisions": [
-    {
-      "n": 1,
-      "text": "D1: device.py calls store.pin_live(test) after mint_test_id and before the subject starts, at both mint sites, and store.pin_release(test) beside kill_what_it_started(test) on every exit branch.",
-      "writes_to": [
-        "cairn/devices/tester/device.py"
-      ],
-      "reads": [
-        "cairn/devices/tester/device.py",
-        "cairn/devices/tester/runs.py",
-        "cairn/devices/db_domain/tools/client/store.py"
-      ]
-    },
-    {
-      "n": 2,
-      "text": "D2: a red-first proof in tester/proofs, one tooth per clause; the live commit it needs is made in a scratch database the proof creates, as a857e2262839's proof does, never in live (Law 4).",
-      "writes_to": [
-        "cairn/devices/tester/proofs/test_a_run_pins_live_at_its_start.py",
-        "cairn/devices/tester/validations/test_a_run_pins_live_at_its_start.json"
-      ],
-      "reads": [
-        "cairn/devices/tester/device.py"
-      ]
-    }
-  ],
   "bounds": {
     "in": [
       "cairn/devices/tester/device.py",
@@ -70,6 +29,54 @@
       "when": "2026-11-29",
       "saw": "the tester mints a run's test id at device.py:857 (proof run) and device.py:1219 (--exec), and calls kill_what_it_started(test) after the subject at device.py:955 and device.py:1230; no call to db_domain's store pins anything",
       "how": "grep of cairn/devices/tester for mint_test_id, kill_what_it_started and db_domain"
+    }
+  ],
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a proof run under bin/cairn test finds its test id's pin recorded before its first line runs: a live commit by another hand after the run starts is not seen by the proof's live read",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "after the run ends, normally or by timeout, its pin is released: the holder is gone and the record removed",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "bin/cairn test --exec pins and releases the same way",
+      "writes_to": [],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 4,
+      "text": "device.py calls store.pin_live(test) after mint_test_id and before the subject starts, at both mint sites, and store.pin_release(test) beside kill_what_it_started(test) on every exit branch.",
+      "writes_to": [
+        "cairn/devices/tester/device.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/runs.py",
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 5,
+      "text": "a red-first proof in tester/proofs, one tooth per clause; the live commit it needs is made in a scratch database the proof creates, as a857e2262839's proof does, never in live (Law 4).",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_run_pins_live_at_its_start.py",
+        "cairn/devices/tester/validations/test_a_run_pins_live_at_its_start.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": []
     }
   ]
 }
