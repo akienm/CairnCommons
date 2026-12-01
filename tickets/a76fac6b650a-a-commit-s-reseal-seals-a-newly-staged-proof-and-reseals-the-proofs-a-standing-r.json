@@ -65,6 +65,11 @@
       "when": "2026-12-01",
       "saw": "n=8: the commit reseal over 1c0a2cbb7 (78bdddf8cafc, device.py) sealed the same two readers red (rung 3) while 7 proofs timed out at 120s; resealing the 7 first and the two readers last sealed all nine green (7d5827b58)",
       "how": "the commit hook's reseal output, kept at ~/.akien/temp/78bd-build-commit-20261201.out; the ordered reseal at ~/.akien/temp/78bd-reseal-20261201.out"
+    },
+    {
+      "when": "2026-12-01",
+      "saw": "n=9: two tester proofs find every seal by listing (test_validation_store globs **/validations/*.json; test_a_change_reseals_only_its_own_components_proofs tooth 4 calls census(), 15 scandirs and 208 opens over the tester alone), so under 'every seal a run opens is an edge' each reads the other's seal and the pair is a cycle by construction, refused at every tester commit. standing() opens its one named seal and lists nothing.",
+      "how": "an audit hook (open, os.scandir) around validation_store.standing('cairn/devices/tester/proofs/test_hollow.py') and reseal.census(cairn/devices/tester); grep of the 104 tester proofs for census( and validations globs"
     }
   ],
   "outcomes": [
@@ -93,6 +98,19 @@
   "constraints": [
     "proofs_touching adds each staged proofs/*.py under an owning component that has no validations file.",
     "a red-first proof, one tooth per clause, over a scratch component with a reader proof and the proof it reads, on the pattern of cairn/devices/tester/proofs/test_a_change_reseals_only_its_own_components_proofs.py.",
-    "the closure runner in cairn/devices/tester/device.py records each validations/*.json the proof's run opens (the open audit event), the seal carries that list as seals_read, and reseal_all runs each proof after every proof whose seal its standing seal read; ties keep today's sorted order; a cycle raises ResealRefused naming both (orchestrator 2026-12-01: order reseals by the files a proof opens)."
-  ]
+    "the closure runner in cairn/devices/tester/device.py records each validations/*.json the proof's run opens for reading (the open audit event), except a seal whose validations directory the same run listed (os.scandir/os.listdir): a seal found by listing is a corpus scan, not a read of that proof (measured n=9), the seal carries that list as seals_read, and reseal_all runs each proof after every proof whose seal its standing seal read; ties keep today's sorted order; a cycle raises ResealRefused naming both (orchestrator 2026-12-01: order reseals by the files a proof opens)."
+  ],
+  "chart": {
+    "orient": {
+      "request": "a76fac6b650a: a commit's reseal seals a newly staged proof, and runs a standing reader after the proofs whose seals it reads (in: cairn/devices/tester/device.py, cairn/devices/tester/reseal.py)",
+      "intent": "proofs_touching adds a staged proof with no seal; the closure runner records the seals a run opens by name as seals_read; reseal_all orders each proof after the proofs whose seals its standing seal read, refusing a cycle naming both.",
+      "scope": "the files named in bounds.in of CairnCommons/tickets/a76fac6b650a-a-commit-s-reseal-seals-a-newly-staged-proof-and-reseals-the-proofs-a-standing-r.json",
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent": "claude",
+        "scope": "claude"
+      }
+    }
+  }
 }
