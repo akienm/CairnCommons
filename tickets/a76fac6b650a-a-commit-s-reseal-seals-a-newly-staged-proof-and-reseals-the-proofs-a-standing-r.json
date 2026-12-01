@@ -8,6 +8,7 @@
   "how": "(a) proofs_touching (reseal.py:340) draws only from census(), which reads validations/*.json, so a proof with no seal yet is in no row: add every staged proofs/*.py of an owning component that has no validations file. (b) reseal_all (reseal.py:1009) runs proofs in the census's sorted path order: order them so a proof that reads another proof's seal runs after it. Hypothesis, measured at the build: a standing reader names the proof whose seal it reads in its own source (its file name or validations path), so a topological order over those names, ties kept in today's sorted order, is the dependency order; a cycle is refused loudly, naming both proofs.",
   "bounds": {
     "in": [
+      "cairn/devices/tester/device.py",
       "cairn/devices/tester/reseal.py",
       "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py",
       "cairn/devices/tester/validations/test_a_commit_reseal_seals_new_proofs_and_readers_last.json"
@@ -19,6 +20,7 @@
     ]
   },
   "writes_to": [
+    "cairn/devices/tester/device.py",
     "cairn/devices/tester/reseal.py",
     "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py",
     "cairn/devices/tester/validations/test_a_commit_reseal_seals_new_proofs_and_readers_last.json"
@@ -53,6 +55,16 @@
       "when": "2026-12-01",
       "saw": "n=6 of (b), on main: 6f2c9a181948's landing commit 0a972c057 resealed 125 proofs over 3 staged files and sealed test_no_outside_proof_imports_build_inspector red at 00:18:44, 9 of 73 read seals horizon-closed (test_light_modules_keep_the_crossing_off_the_inspector_path, test_the_crossing_compares_what_the_inspector_found, test_the_discovered_shim_is_a_base_tool, test_the_rehearsal_lane_is_retired, test_the_stones_are_pushed, test_the_ticket_is_three_files, test_threshold_provenance, test_transitions, test_v2_migration); sealed by hand after them, green at e4b4206fe",
       "how": "git show 0a972c057 of that proof's validation; reseal output ~/.akien/temp/6f2c-land-reseal-20261201.out"
+    },
+    {
+      "when": "2026-12-01",
+      "saw": "n=7: the tester suite reseal over ac4f8637e (bf21d1522d1c) sealed test_the_hollow_anchor_ignores_instrument_commits and test_the_hollow_skips_only_the_instrument red; resealed after the seals they read, both green (ef6112b13)",
+      "how": "bin/cairn test --seal in sorted order, then the two readers by hand last; red run kept at ~/.akien/temp/a76f-n7-red-run-20261201.out"
+    },
+    {
+      "when": "2026-12-01",
+      "saw": "n=8: the commit reseal over 1c0a2cbb7 (78bdddf8cafc, device.py) sealed the same two readers red (rung 3) while 7 proofs timed out at 120s; resealing the 7 first and the two readers last sealed all nine green (7d5827b58)",
+      "how": "the commit hook's reseal output, kept at ~/.akien/temp/78bd-build-commit-20261201.out; the ordered reseal at ~/.akien/temp/78bd-reseal-20261201.out"
     }
   ],
   "outcomes": [
@@ -80,6 +92,7 @@
   ],
   "constraints": [
     "proofs_touching adds each staged proofs/*.py under an owning component that has no validations file.",
-    "a red-first proof, one tooth per clause, over a scratch component with a reader proof and the proof it reads, on the pattern of cairn/devices/tester/proofs/test_a_change_reseals_only_its_own_components_proofs.py."
+    "a red-first proof, one tooth per clause, over a scratch component with a reader proof and the proof it reads, on the pattern of cairn/devices/tester/proofs/test_a_change_reseals_only_its_own_components_proofs.py.",
+    "the closure runner in cairn/devices/tester/device.py records each validations/*.json the proof's run opens (the open audit event), the seal carries that list as seals_read, and reseal_all runs each proof after every proof whose seal its standing seal read; ties keep today's sorted order; a cycle raises ResealRefused naming both (orchestrator 2026-12-01: order reseals by the files a proof opens)."
   ]
 }
