@@ -1,0 +1,72 @@
+{
+  "id": "8dbc99153e86",
+  "title": "proof_coverage reads the chain through chain's reader",
+  "owning_intention": "cairn/tools/proof_coverage/intention+why.json",
+  "intention": "proof_coverage reads the chain through chain's reader.",
+  "why": "Measured 2026-12-01 on akiendelllinux: build_inspector's fire_path_unreachable sieve reds inspector.py, whose import closure reaches socket through commons_client. The root: commons_client/client.py:122 imports bus_client.reach (commit 9d198e641, 2026-11-30, ticket 70676c742da0), and bus_client reaches socket. Every reader module that imports a commons_client writer in the same file joined the inspector's reach that day. 3e08's PROVEME close is held on this red. This component's part: commons_client/client.py:122 imports bus_client.reach (commit 9d198e641, 2026-11-30, ticket 70676c742da0), and bus_client reaches socket; proof_coverage.py:493 and :874 import chain_for_ticket from chain.chain, which holds carry_berth.",
+  "traces_to": "RULE 1 and Law 8: a verdict path that can dial a peer can hang on it, and build_inspector's fire_path_unreachable reds that; each component's readers are its own to keep reach-free.",
+  "how": "proof_coverage.py's two chain_for_ticket imports name cairn.tools.chain.reader instead of chain.chain. It lands after 0cfcf634b484.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "cairn/tools/proof_coverage/proof_coverage.py's import closure (sieve.reaches) holds no commons_client module and no bus_client module",
+      "text": "cairn/tools/proof_coverage/proof_coverage.py's import closure (sieve.reaches) holds no commons_client module and no bus_client module (tooth in cairn/tools/proof_coverage/proofs/test_proof_coverage_reaches_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/proof_coverage/proof_coverage.py",
+        "cairn/tools/proof_coverage/proofs/test_proof_coverage_reaches_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/proof_coverage/proof_coverage.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "every chain_for_ticket import in proof_coverage.py names cairn.tools.chain.reader, none chain.chain",
+      "text": "every chain_for_ticket import in proof_coverage.py names cairn.tools.chain.reader, none chain.chain (tooth in cairn/tools/proof_coverage/proofs/test_proof_coverage_reaches_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/proof_coverage/proofs/test_proof_coverage_reaches_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/proof_coverage/proof_coverage.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "the closure check bites: over a fixture graph (a dict of path -> imported names, no files) where the reader imports a commons_client module, which sieve.reaches must name, it names the commons_client module",
+      "text": "the closure check bites: over a fixture graph (a dict of path -> imported names, no files) where the reader imports a commons_client module, which sieve.reaches must name, it names the commons_client module (tooth in cairn/tools/proof_coverage/proofs/test_proof_coverage_reaches_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/proof_coverage/proofs/test_proof_coverage_reaches_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/proof_coverage/proof_coverage.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/proof_coverage/proof_coverage.py",
+      "cairn/tools/proof_coverage/proofs/test_proof_coverage_reaches_no_bus.py"
+    ],
+    "out": [
+      "cairn/devices/codemother/tools/commons_client",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-01",
+      "saw": "fire_path_unreachable reds build_inspector: inspector.py reaches socket via commons_client -> bus_client",
+      "how": "BFS over cairn.tools.import_sieve.sieve.import_graph('.') from inspector.py to the sieve's mesh modules (~/.akien/temp/paths.py on akiendelllinux), each edge into commons_client listed with its importer"
+    }
+  ]
+}
