@@ -1,0 +1,77 @@
+{
+  "id": "f50ed64d6cdf",
+  "title": "ticket_log's readers live in ticket_file and reach no bus",
+  "owning_intention": "cairn/tools/base/intention+why.json",
+  "intention": "ticket_log's readers live in ticket_file and import nothing that reaches a bus.",
+  "why": "Measured 2026-12-01 on akiendelllinux: build_inspector's fire_path_unreachable sieve reds inspector.py, whose import closure reaches socket through commons_client. The root: commons_client/client.py:122 imports bus_client.reach (commit 9d198e641, 2026-11-30, ticket 70676c742da0), and bus_client reaches socket. Every reader module that imports a commons_client writer in the same file joined the inspector's reach that day. 3e08's PROVEME close is held on this red. This component's part: commons_client/client.py:122 imports bus_client.reach (commit 9d198e641, 2026-11-30, ticket 70676c742da0), and bus_client reaches socket; ticket_log.append_log imports commons_client at ticket_log.py:98 (ticket f023e1cfead6) in the module its readers live in.",
+  "traces_to": "RULE 1 and Law 8: a verdict path that can dial a peer can hang on it, and build_inspector's fire_path_unreachable reds that; each component's readers are its own to keep reach-free.",
+  "how": "Move ticket_log's readers (_plan, log_path, read_log, field_value) to cairn/tools/base/ticket_file.py, the light module that already carries the store charter's field readers for the same reason (ticket 6f2c9a181948). ticket_log keeps append_log, log_write and split and re-exports the readers.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "cairn/tools/base/ticket_file.py's import closure (sieve.reaches) holds no commons_client module and no bus_client module",
+      "text": "cairn/tools/base/ticket_file.py's import closure (sieve.reaches) holds no commons_client module and no bus_client module (tooth in cairn/tools/base/proofs/test_ticket_log_readers_reach_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/base/ticket_file.py",
+        "cairn/tools/base/ticket_log.py",
+        "cairn/tools/base/proofs/test_ticket_log_readers_reach_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/base/ticket_file.py",
+        "cairn/tools/base/ticket_log.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "cairn/tools/base/ticket_log.py re-exports every reader it held, each the same object as in cairn/tools/base/ticket_file.py, so its callers are unchanged",
+      "text": "cairn/tools/base/ticket_log.py re-exports every reader it held, each the same object as in cairn/tools/base/ticket_file.py, so its callers are unchanged (tooth in cairn/tools/base/proofs/test_ticket_log_readers_reach_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/base/proofs/test_ticket_log_readers_reach_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/base/ticket_file.py",
+        "cairn/tools/base/ticket_log.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "the closure check bites: over a fixture graph (a dict of path -> imported names, no files) where the reader imports a commons_client module, which sieve.reaches must name, it names the commons_client module",
+      "text": "the closure check bites: over a fixture graph (a dict of path -> imported names, no files) where the reader imports a commons_client module, which sieve.reaches must name, it names the commons_client module (tooth in cairn/tools/base/proofs/test_ticket_log_readers_reach_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/base/proofs/test_ticket_log_readers_reach_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/base/ticket_file.py",
+        "cairn/tools/base/ticket_log.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/base/ticket_file.py",
+      "cairn/tools/base/ticket_log.py",
+      "cairn/tools/base/proofs/test_ticket_log_readers_reach_no_bus.py"
+    ],
+    "out": [
+      "cairn/devices/codemother/tools/commons_client",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-01",
+      "saw": "fire_path_unreachable reds build_inspector: inspector.py reaches socket via commons_client -> bus_client",
+      "how": "BFS over cairn.tools.import_sieve.sieve.import_graph('.') from inspector.py to the sieve's mesh modules (~/.akien/temp/paths.py on akiendelllinux), each edge into commons_client listed with its importer"
+    }
+  ]
+}
