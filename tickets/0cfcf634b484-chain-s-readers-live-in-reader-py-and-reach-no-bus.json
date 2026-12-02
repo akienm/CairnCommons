@@ -1,0 +1,111 @@
+{
+  "id": "0cfcf634b484",
+  "title": "chain's readers live in reader.py and reach no bus",
+  "owning_intention": "cairn/tools/chain/intention+why.json",
+  "intention": "chain's readers live in reader.py and import nothing that reaches a bus.",
+  "why": "Measured 2026-12-01 on akiendelllinux: build_inspector's fire_path_unreachable sieve reds inspector.py, whose import closure reaches socket through commons_client. The root: commons_client/client.py:122 imports bus_client.reach (commit 9d198e641, 2026-11-30, ticket 70676c742da0), and bus_client reaches socket. Every reader module that imports a commons_client writer in the same file joined the inspector's reach that day. 3e08's PROVEME close is held on this red. This component's part: commons_client/client.py:122 imports bus_client.reach (commit 9d198e641, 2026-11-30, ticket 70676c742da0), and bus_client reaches socket; chain.carry_berth imports commons_client (commit 7d1acb0d4, ticket e1d118bf3aca) in the module every chain reader lives in.",
+  "traces_to": "RULE 1 and Law 8: a verdict path that can dial a peer can hang on it, and build_inspector's fire_path_unreachable reds that; each component's readers are its own to keep reach-free.",
+  "how": "Move everything in chain.py but carry_berth to cairn/tools/chain/reader.py. chain.py keeps carry_berth and re-exports every reader name; the knobs proofs rebind on chain (BERTHS_ROOT, _commons_mirror, _INDEX_BUILDS) are forwarded to reader.py by a module __class__, so a rebind still reaches the readers. verdict_contract.py, in the same component, imports BERTHS_ROOT from reader.py.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "cairn/tools/chain/reader.py's import closure (sieve.reaches) holds no commons_client module and no bus_client module",
+      "text": "cairn/tools/chain/reader.py's import closure (sieve.reaches) holds no commons_client module and no bus_client module (tooth in cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/chain/reader.py",
+        "cairn/tools/chain/chain.py",
+        "cairn/tools/chain/verdict_contract.py",
+        "cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/chain/chain.py",
+        "cairn/tools/chain/verdict_contract.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "cairn/tools/chain/chain.py re-exports every reader it held, each the same object as in cairn/tools/chain/reader.py, so its callers are unchanged",
+      "text": "cairn/tools/chain/chain.py re-exports every reader it held, each the same object as in cairn/tools/chain/reader.py, so its callers are unchanged (tooth in cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/chain/chain.py",
+        "cairn/tools/chain/verdict_contract.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "the closure check bites: over a fixture graph (a dict of path -> imported names, no files) where the reader imports a commons_client module, which sieve.reaches must name, it names the commons_client module",
+      "text": "the closure check bites: over a fixture graph (a dict of path -> imported names, no files) where the reader imports a commons_client module, which sieve.reaches must name, it names the commons_client module (tooth in cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/chain/chain.py",
+        "cairn/tools/chain/verdict_contract.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        2
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "chain.BERTHS_ROOT and chain._commons_mirror rebound on chain are the values reader.py's readers see",
+      "text": "chain.BERTHS_ROOT and chain._commons_mirror rebound on chain are the values reader.py's readers see (tooth in cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/chain/chain.py",
+        "cairn/tools/chain/verdict_contract.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        3
+      ]
+    },
+    {
+      "n": 5,
+      "claim": "verdict_contract.py's import closure holds no commons_client module",
+      "text": "verdict_contract.py's import closure holds no commons_client module (tooth in cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py)",
+      "writes_to": [
+        "cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py"
+      ],
+      "reads": [
+        "cairn/tools/chain/chain.py",
+        "cairn/tools/chain/verdict_contract.py",
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        4
+      ]
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/chain/reader.py",
+      "cairn/tools/chain/chain.py",
+      "cairn/tools/chain/verdict_contract.py",
+      "cairn/tools/chain/proofs/test_chain_reader_reaches_no_bus.py"
+    ],
+    "out": [
+      "cairn/devices/codemother/tools/commons_client",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-01",
+      "saw": "fire_path_unreachable reds build_inspector: inspector.py reaches socket via commons_client -> bus_client",
+      "how": "BFS over cairn.tools.import_sieve.sieve.import_graph('.') from inspector.py to the sieve's mesh modules (~/.akien/temp/paths.py on akiendelllinux), each edge into commons_client listed with its importer"
+    }
+  ]
+}
