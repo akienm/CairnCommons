@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: parallel reseal (ruled out by the orchestrator), caching run_proof records by worktree hash (adds state and hides the contract), deleting the slow proofs (measured: none re-tests a neighbour, delete list empty). The seam already exists as measure(tester=...), so a stand-in is the smallest move: no new interface, no change to measure.",
+      "hidden_assumption": "That a plan-clause proof's clause depends only on which teeth the runner reports, not on how a real child behaves. A clause that does depend on child behaviour (timeouts, import crashes, isolation depth) must keep the real runner; the build sorts each proof by its clause.",
+      "prior_art": "In-house: proofs/test_hollow.py already passes ad-hoc stand-ins at lines 314 (Exploding), 980 (counter) and 1427; test_the_network_seal_is_retired passes one to reseal. None is shared, and 22 of 24 measure() callers pass none. Congruency-lab grep for stand-in/proxy hit only the inference and db proxies, which are different (process proxies, not contract stand-ins).",
+      "real_collision": "None found. Law 8 is the nearest: a stand-in could make a hollow build pass. Recorded as a distinction: the stand-in computes from the worktree's bytes, so reverting the build still changes its answer, and each converted proof's hollow is re-measured."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Before (sealed sampler, 2026-12-02): 21 proofs cross hollow.measure for 3444s, plus test_the_hollow_measures_the_repaired_build at the 900s cap; run_proof is 86-94% of each plan-clause proof's wall. Done when each plan-clause proof runs near its non-run cost (target 5-15s) and still reds when measure's logic is reverted. Wrong intent if the stand-in lets a clause go green that the real runner would red, or if the after-numbers do not move.",
+    "from_idea": "2026-12-01-the-reason-we-have-machines-and-tools",
+    "how": "A small stand-in for tester.run_proof inside the tester (the proxy: it only provides contract isolation). It returns run_proof's record shape (evidence.teeth_green, teeth_red, not_run_teeth, returncode, stderr_tail), computed from the worktree it is handed, e.g. each declared tooth green iff the bytes it names are at their built state. The ~20 plan-clause proofs pass it through measure's existing tester= parameter (hollow.py:1076). Each such proof still reds when measure's own logic is broken. Measure each proof's wall before and after.",
+    "shape": "new track",
+    "task_or_ticket": "ticket",
+    "traces_to": "RULE 1 (encapsulation: a component is reached through its contract, validated once, not re-tested by its neighbours) and Law 8 (the stand-in still lets a hollow build red each clause); CP4, Akien's 'the reason we have machines and tools is encapsulation ... we validate the contract and are done'.",
+    "what": "The tester's hollow proofs check hollow.measure's own clauses (anchor, revert set, classification, verdict arithmetic) against a stand-in proof runner inside the tester, so each clause is validated against measure's contract and the real child-process runs are validated once, at run_proof's own proofs."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Measured 2026-12-02: of ~7000s across 105 tester proofs, neighbour re-tests total ~180s; hollow.measure is ~3200s, and inside it run_proof is 86-94%, worktree and git under 3s per proof."
+    },
+    {
+      "stratum": "code",
+      "text": "The empty delete list measures time, not assertions: a tooth asserting a neighbour's behaviour through tester code would not show up in the sampler."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "a7eb74ad5588",
+  "skill": "intent",
+  "title": "The tester's hollow proofs check hollow.measure's own clauses (anchor, revert set, classification, verdict arithmetic) a",
+  "trace_id": "80296a9d1a03",
+  "when": "2026-12-02T02:24:01.633808"
+}
