@@ -1,0 +1,84 @@
+{
+  "id": "e4d4f7179997",
+  "title": "the network-seal migration finishes and its carrying code retires",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "No standing validation reads 'sealed'; reseal.py stops carrying unsealing_because; test_the_network_seal_is_retired keeps only its live teeth under a declared budget.",
+  "why": "Measured 2026-12-02: test_the_network_seal_is_retired takes ~210s against the 120s default and timed out twice; its stale seal refused 2cf3329694e5's PROVED clearance. It guards a migration with 2 records left: test_cgroup (reseals green in 131s) and test_staleness.json, an orphan of 4313a42d3, a live instance of the deletion-as-retirement gap.",
+  "traces_to": "Law 5 (outline 1.3.7.1.1: a standing proof that a thing stays gone is history kept as code); Law 3.",
+  "how": "Pre-build, in order: reseal test_cgroup.py, then retire the orphan validation through `cairn codemother retire`, so clause 1 reads a state that already exists. Then the build: drop unsealing_because=NETWORK_SEAL_RETIRED at reseal.py:611/864/920 and its import; drop teeth 1, 2, 5, keep 3 and 4, add the scan and reseal teeth, and declare PROOF_TIMEOUT_S.",
+  "bounds": {
+    "in": [
+      "cairn/tools/cgroup/validations/test_cgroup.json",
+      "cairn/devices/cairn/machines/ground_loop/validations/test_staleness.json",
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/proofs/test_the_network_seal_is_retired.py"
+    ],
+    "out": [
+      "every other component",
+      "cairn/tools/validation_store's unsealing_because escape",
+      "the general deletion-as-retirement gap"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-02",
+      "saw": "2 of 999 standing validations read seal 'sealed': cairn/tools/cgroup/validations/test_cgroup.json and cairn/devices/cairn/machines/ground_loop/validations/test_staleness.json; the second's proof was deleted in 4313a42d3 (efb670ff1dd8), an orphan and a live instance of the deletion-as-retirement gap",
+      "how": "python scan of the last trail entry's evidence.seal.verdict over **/validations/*.json; git log --diff-filter=D"
+    },
+    {
+      "when": "2026-12-02",
+      "saw": "test_cgroup.py ran 1 proof, 1 green in 131s",
+      "how": "bin/cairn test --timeout 900 cairn/tools/cgroup/proofs/test_cgroup.py (diagnostic, nothing written)"
+    },
+    {
+      "when": "2026-12-02",
+      "saw": "test_the_network_seal_is_retired.py timed out at 120s twice (house run; 2cf3329694e5's suite reseal) and ran green in 3m30s alone; its stale seal refused 2cf3329694e5's PROVED clearance",
+      "how": "bin/cairn test; the clearance trace event aa4ddecf660f"
+    }
+  ],
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a scan of every validations/*.json reads 0 records whose standing seal verdict is 'sealed'",
+      "text": "Pre-build acts, fired in this order before outcome 2's edit: reseal cairn/tools/cgroup/proofs/test_cgroup.py with `bin/cairn test --seal --timeout 900` so its record lands 'open', then retire the orphan record with `bin/cairn codemother retire cairn/devices/cairn/machines/ground_loop/validations/test_staleness.json` (its proof was deleted in 4313a42d3). The proof's scan tooth reads the last trail entry's evidence.seal.verdict over every validations/*.json.",
+      "writes_to": [
+        "cairn/tools/cgroup/validations/test_cgroup.json",
+        "cairn/devices/cairn/machines/ground_loop/validations/test_staleness.json",
+        "cairn/devices/tester/proofs/test_the_network_seal_is_retired.py"
+      ],
+      "reads": [
+        "cairn/tools/cgroup/proofs/test_cgroup.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "reseal.py names no NETWORK_SEAL_RETIRED, and a reseal over a green standing record in a scratch fixture still persists it",
+      "text": "reseal.py drops unsealing_because=NETWORK_SEAL_RETIRED from the persist_validation calls at lines 611, 864 and 920 and the import at line 87. The tooth reseals a green standing record in a scratch fixture and reads it persisted.",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_the_network_seal_is_retired.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "test_the_network_seal_is_retired.py declares PROOF_TIMEOUT_S and keeps the --netns refusal and the hollow's bare depth as teeth",
+      "text": "The proof drops teeth 1, 2 and 5 (they pose sealed records nothing can make now, retired per outline 1.3.7.1.1), keeps test_the_hollow_measures_bare_inside_the_instance_seal and test_netns_refuses_and_runs_nothing, and declares PROOF_TIMEOUT_S sized from a measured run. PROVES keys this ticket 1-3; d80360545e91's kept clauses 3 and 4 stay keyed.",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_the_network_seal_is_retired.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_the_network_seal_is_retired.py"
+      ],
+      "after": [
+        2
+      ]
+    }
+  ]
+}
