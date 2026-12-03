@@ -1,0 +1,88 @@
+{
+  "id": "df5bc66e8afa",
+  "title": "a proof whose measured wall exceeds the reseal default declares its own limit, derived from the seals",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "Every tester seal records how long its proof ran, and a tester proof whose recorded wall exceeds the reseal default without declaring PROOF_TIMEOUT_S reds the time-limit proof, with no hand-kept list naming it.",
+  "why": "The time-limit proof checks only its hand-listed _SLOW, so two undeclared proofs (test_validation_store, test_a_green_over_a_red_under_other_conditions_notifies) ran past the 120 s default on 9c2e51d7a0b4's build reseal and timed out unseen by it. A seal records its timeout but never its wall, so 'slow' could not be measured from the seals. A timeout raises a tester trouble (reseal.py:809-826), but a proof whose budget is too tight raises and clears it every reseal and nothing reads the pattern.",
+  "traces_to": "Law 4 (a rule that matters is enforced by physics: the slow list is policy) and Law 9 (a proof that times out every reseal leaves its seal stale)",
+  "how": "run_proof writes the proof's wall seconds into each seal's evidence. The time-limit proof's _SLOW tooth is replaced by one that reads every standing tester seal and reds a proof whose recorded wall exceeds the reseal default while it declares no PROOF_TIMEOUT_S; a seal with no wall recorded is unmeasured, not fast. The two measured slow proofs declare limits.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a tester seal written by run_proof carries the proof's wall seconds in its evidence, on the completed and the timed-out branch",
+      "text": "D1: run_proof times the proof subprocess and writes evidence.wall_s beside returncode.",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_proof_declares_its_own_time_limit.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a tester proof whose sealed wall exceeds the reseal default and declares no PROOF_TIMEOUT_S reds the time-limit proof's tooth with no list naming it, and declaring one turns it green",
+      "text": "D2: the _SLOW tooth gives way to a tooth over cairn/devices/tester/validations/*.json, with fixtures both ways.",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_proof_declares_its_own_time_limit.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_a_proof_declares_its_own_time_limit.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "test_validation_store and test_a_green_over_a_red_under_other_conditions_notifies declare PROOF_TIMEOUT_S and reseal green inside it",
+      "text": "D3: each declares a limit sized from its measured wall with headroom.",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_validation_store.py",
+        "cairn/devices/tester/proofs/test_a_green_over_a_red_under_other_conditions_notifies.py",
+        "cairn/devices/tester/proofs/test_a_proof_declares_its_own_time_limit.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_validation_store.py",
+        "cairn/devices/tester/proofs/test_a_green_over_a_red_under_other_conditions_notifies.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "the tooth reads tester seals only (RULE 1); other components' slow proofs are theirs to declare",
+    "a seal with no recorded wall counts as unmeasured, never as fast",
+    "the reseal default stays 120 s: it is the hang detector for the fast proofs"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/proofs/test_a_proof_declares_its_own_time_limit.py",
+      "cairn/devices/tester/proofs/test_validation_store.py",
+      "cairn/devices/tester/proofs/test_a_green_over_a_red_under_other_conditions_notifies.py"
+    ],
+    "out": [
+      "every other component",
+      "reseal.py is read, not written",
+      "the trouble raised on TIMEOUT stays as it is"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-02",
+      "saw": "test_validation_store and test_a_green_over_a_red_under_other_conditions_notifies timed out at 120 s on 9c2e51d7a0b4's build reseal and resealed green together in 312 s at --timeout 900; neither declares PROOF_TIMEOUT_S, and _SLOW names neither",
+      "how": "bin/cairn test --reseal --timeout 900 on akiendelllinux after build c1fd11dcf; grep PROOF_TIMEOUT_S over both proofs"
+    },
+    {
+      "when": "2026-12-02",
+      "saw": "a tester seal's evidence carries conditions.timeout and returncode, and no wall-time field",
+      "how": "a walk of cairn/devices/tester/validations/test_validation_store.json at aee5389f1"
+    },
+    {
+      "when": "2026-12-02",
+      "saw": "a TIMEOUT raises a tester trouble (reseal.py:809-826); 3f544e08a783's raised at 00:04 and 00:39 UTC and cleared at 01:07",
+      "how": "akienasus_cc_0's read of the Dell tester gate log, relayed 2026-12-02"
+    }
+  ]
+}
