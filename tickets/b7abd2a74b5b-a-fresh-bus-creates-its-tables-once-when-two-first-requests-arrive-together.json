@@ -1,0 +1,71 @@
+{
+  "id": "b7abd2a74b5b",
+  "title": "a fresh bus creates its tables once when two first requests arrive together",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "Two threads making a fresh bus's first requests together create its transit and delivery tables once, one at a time, and neither raises.",
+  "why": "Red ticket 06116b679dd4's proof reds about two runs in three under load and green alone: Bus._ensure checks self._ensured and calls store.create_owned_table with no lock, from four request paths (bus.py:461, 623, 696, 755), so two first requests both run CREATE TABLE IF NOT EXISTS, which is not atomic in Postgres, and the loser raises UniqueViolation on pg_type_typname_nsp_index.",
+  "traces_to": "Law 7 (the error surfaced as a red on an unrelated proof) and Law 8 (a proof a load-dependent race can flip is not one a peer can lean on)",
+  "how": "Bus._ensure takes a dedicated self._ensure_lock around the check of self._ensured and the table creation. A red-first proof wraps the bus module's store.create_owned_table with a threading.Barrier(2) and an entrant counter, sends two threads into _ensure on a fresh scratch bus, and asserts at most one entrant at once, no UniqueViolation, and both tables present.",
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/bus.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_fresh_bus_creates_its_tables_once_under_two_first_requests.py"
+    ],
+    "out": [
+      "every other component",
+      "store.create_owned_table (db_domain's; an advisory lock there would be its own ticket)",
+      "the 13 other create_owned_table call lines, recorded in measured",
+      "06116b679dd4's own proof, which rides this fix unchanged"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-03",
+      "saw": "06116b679dd4's proof red 2 of 3 house runs with UniqueViolation on pg_type_typname_nsp_index creating bus_proc_1460616_0116475521_delivery; green alone and green in a worktree without 3770's change",
+      "how": "bin/cairn test over the proof three times at df17cec5f, then in a clean worktree"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "_ensure is called unlocked at bus.py:461, 623, 696 and 755; it sets self._ensured = True only after both creates",
+      "how": "grep of _ensure() and with self._lock in bus.py"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "CREATE TABLE IF NOT EXISTS is not atomic in Postgres: create_owned_table has 14 call lines in 5 files; 13 outside store.py in 4 (metrics.py:32, bus.py:339-340, librarian migrate_to_three_tables.py:31/32/96, librarian trees.py:207/208/209/269/1148/1149/1187); any caller racing the same name has the same bug",
+      "how": "grep -rn create_owned_table over non-proof .py files; orchestrator's order 2026-12-03 to record the count"
+    }
+  ],
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "two threads entering _ensure on one fresh bus never have more than one caller inside create_owned_table at once",
+      "text": "D1: a dedicated threading.Lock, self._ensure_lock, made in __init__, guards _ensure's check and creates (double-checked: the unlocked fast path returns when _ensured is True). Not self._lock: all four callers call _ensure outside it today, but DDL under the transit lock would stall every post behind a table create.",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "both threads return without UniqueViolation and the transit and delivery tables exist after",
+      "text": "D2: the proof replaces the bus module's store.create_owned_table with a wrapper that counts concurrent entrants and waits at a threading.Barrier(2, timeout=2); unfixed, both threads meet there (count 2); fixed, the barrier breaks for the lone entrant and the wrapper proceeds. Both threads run on one Bus built on a scratch table; the proof asserts max entrants 1, no exception, and both tables in the store.",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_fresh_bus_creates_its_tables_once_under_two_first_requests.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "_ensure stays lazy: importing the bus touches no DB (boot-order law)",
+    "the fast path takes no lock once _ensured is True"
+  ]
+}

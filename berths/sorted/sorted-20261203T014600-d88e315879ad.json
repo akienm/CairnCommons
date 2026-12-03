@@ -1,0 +1,33 @@
+{
+  "answers": {
+    "assumption_check": "That the race is between two threads of one Bus: the table name embeds the bus process pid and start stamp (the red's key read bus_proc_1460616_0116475521_delivery), so no second process makes the same name; and that Postgres CREATE TABLE IF NOT EXISTS is not atomic against a concurrent create of the same name, measured as the UniqueViolation on pg_type_typname_nsp_index the red recorded. Lock-holding in _ensure covers the bus; the other create_owned_table callers (13 call lines outside store.py in 4 files, grep 2026-12-03) carry the same exposure and are recorded, not fixed here (RULE 1).",
+    "builder_check": "A Haiku builder would ask: which lock (self._lock, the Bus's existing threading.Lock at bus.py:248; or a dedicated one if _ensure is ever called with self._lock held - check every caller at bus.py:461, 623, 696, 755 before choosing, a non-reentrant lock taken twice deadlocks); whether _ensure stays lazy (yes); how the proof forces the race deterministically (wrap store.create_owned_table on the bus module with a function that waits at a threading.Barrier(2, timeout=2) and counts concurrent entrants; unfixed, both threads reach the barrier and the count hits 2; fixed, the second waits on the lock, the barrier times out for the first, and the wrapper treats BrokenBarrierError as the pass condition while asserting max concurrency 1); and where the fresh bus comes from (a scratch table name, the same published scratch bus the tester proofs ride). The decisions carry each.",
+    "children": "none, because the change is one lock in bus.py's _ensure and one proof beside it",
+    "collision_check": "06116b679dd4 (the tester red) rides this ticket and is not widened. No intention says _ensure must be unlocked; the boot-order law only needs it lazy, which it stays.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Clauses: (1) two threads entering _ensure on one fresh bus never have more than one caller inside create_owned_table at once; (2) both threads return without UniqueViolation and the transit and delivery tables exist after. Horizon: the build commit, red first on today's bus.py; 06116b679dd4's proof reseals green after.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "Covered: the bus's own race and a deterministic tooth. Not covered and not owed here: the 13 other create_owned_table call lines (metrics.py, librarian migrate_to_three_tables.py, librarian trees.py), recorded as measured; an advisory lock in store.create_owned_table would be db_domain's ticket.",
+    "node_class": "code-seam",
+    "questions": "none, because the orchestrator named the fix (hold the lock) and the tooth shape on 2026-12-03 for red ticket 06116b679dd4, and cairn/devices/cairn/machines/bus/bus.py already holds the lock to take",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "a fresh bus creates its tables once when two first requests arrive together",
+    "watchme": "none, because the red-first proof this ticket writes beside cairn/devices/cairn/machines/bus/bus.py (test_a_fresh_bus_creates_its_tables_once_under_two_first_requests.py) is the whole of its correctness",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "CREATE TABLE IF NOT EXISTS is not atomic in Postgres; 13 create_owned_table call lines outside store.py in 4 files share the exposure the bus lock fixes for the bus only"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "4a5a051f9430",
+  "skill": "sorted",
+  "title": "a fresh bus creates its tables once when two first requests arrive together",
+  "trace_id": "0f2a990a3859",
+  "when": "2026-12-03T01:46:00.682478"
+}

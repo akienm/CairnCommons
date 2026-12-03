@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "serialize in store.create_owned_table with a Postgres advisory lock keyed on the table name, which would cover all 14 call sites; rejected for this ticket: it is db_domain's component (RULE 1), the orchestrator named the bus lock as the minimal fix, and the other callers' concurrency is unmeasured",
+      "hidden_assumption": "that the two racers share one Bus instance in one process: the table name embeds the bus process pid and start stamp, so two processes cannot collide on it; measured from the red's key bus_proc_1460616_0116475521_delivery",
+      "prior_art": "Postgres documents that CREATE TABLE IF NOT EXISTS is not safe against a concurrent create of the same name (the pg_type unique index fires); Bus already holds self._lock for its other shared state (bus.py:400 onward)",
+      "real_collision": "none: _ensure stays lazy (boot-order law), only its critical section is now locked"
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when two threads entering _ensure on a fresh bus are serialized (at most one inside create_owned_table at any instant) and both return with the tables present, and 06116b679dd4's proof reseals green. Wrong intent if the race is in the store, not the bus (then every create_owned_table caller needs it there).",
+    "from_idea": "none, because the orchestrator (akiendelllinux_cc_orchestrator) ordered it on 2026-12-03 from red ticket 06116b679dd4 (CairnCommons/tickets/06116b679dd4-the-red-proof-cairn-devices-tester-proofs-test-tester-proofs-ride-the-published-scratch-bus-py.json)",
+    "how": "Bus._ensure takes self._lock around the check of self._ensured and the two store.create_owned_table calls. A red-first proof holds two threads at a barrier inside a wrapped create_owned_table on a fresh scratch bus and asserts at most one caller is ever inside it, then that both threads return without UniqueViolation and the tables exist.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (an error on a record of truth is a defect, and this one surfaced as a red on an unrelated proof) and Law 8 (a proof a load-dependent race can flip is not a proof a peer can lean on)",
+    "what": "A fresh bus creates its transit and delivery tables once, under its own lock, so two first requests arriving together never race CREATE TABLE IF NOT EXISTS into a pg_type UniqueViolation."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "06116b679dd4 red twice of three house runs, green alone and green in a worktree without 3770: Bus._ensure creates tables unlocked from 4 request paths"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "f16f072cba65",
+  "skill": "intent",
+  "title": "A fresh bus creates its transit and delivery tables once, under its own lock, so two first requests arriving together ne",
+  "trace_id": "ce1ece10dbf2",
+  "when": "2026-12-03T01:45:25.781666"
+}
