@@ -1,0 +1,87 @@
+{
+  "id": "d388aa882d62",
+  "title": "a sealed run's snapshot leaves cc's scratch and mail and inferenceproxy's temp behind, and still sees a write into them",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A sealed run's instance snapshot arrives with devices/cc/0/scratch, devices/cc/0/mail and devices/inferenceproxy/0/temp present and empty, as logs/ does, and a write into any of them is still named in the run's instance writes.",
+  "why": "Every sealed run copies the live instance root: measured 2026-12-02 on akiendelllinux, 2,969 MB in 64,085 files, 7.0-7.7 s per proof's cp plus two 3.5 s manifest walks, and ~80 s per run under a suite reseal's load. 2.8 GB of it is three folders no proof names: cc's scratch (2,192 MB, 30,914 files), inferenceproxy's temp (403 MB, 2 files), cc's mail (218 MB, 11,649 files). The copy without them took 2.1 s.",
+  "traces_to": "Law 1 (the wall clock is spent on proofs, not on copying what nobody reads) and Law 8 (the seal still sees every write)",
+  "how": "isolation._snapshot_ignore empties three more instance-root addresses by address match, keeping each directory. A proof seeds a scratch instance root, snapshots it, and checks the folders arrive empty, everything else byte-equal, and a write into one inside a swap is named by device._instance_writes. The build commit's suite reseal is the measurement for runtime reads.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a snapshot of a root holding files under the three addresses keeps each as an empty directory and copies every other file byte-equal",
+      "text": "D1: the three addresses join logs/ in _snapshot_ignore as address matches against _INSTANCE_ROOT.",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_a_snapshot_leaves_the_bulk_folders_behind.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a file written into one of the three inside a swap is named by the run's instance writes",
+      "text": "D2: the proof writes into a swap's emptied folder between two manifests and reads device._instance_writes.",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_snapshot_leaves_the_bulk_folders_behind.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "every tester-suite proof sealed green before the build reseals green after it, or the ticket records the proof and whether it declared SCANS or its folder stayed in the copy",
+      "text": "D3: the build commit's suite reseal is the instrument; any red for a missing folder is disposed and recorded on this ticket's measured.",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_a_snapshot_leaves_the_bulk_folders_behind.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "a same-named folder anywhere but these three addresses still copies (address match, not name match)",
+    "the three directories exist in the swap, empty and writable",
+    "a proof that reds because a folder is missing declares SCANS or the folder stays in the copy, recorded which (orchestrator, 2026-12-02)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/isolation.py",
+      "cairn/devices/tester/proofs/test_a_snapshot_leaves_the_bulk_folders_behind.py"
+    ],
+    "out": [
+      "every other component",
+      "device.py's manifest and instance-writes are read, not written",
+      "closure-only copying (waits on d6b28bb73a08)",
+      "sharing one swap across a reseal"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-02",
+      "saw": "pristine snapshot 2,969 MB in 64,085 files, built in 14.6 s; per-proof cp -a 7.0 s and 7.7 s; _manifest 3.5 s over 64,068 entries, taken twice per proof; the copy without the three folders 2.1 s",
+      "how": "scratch scripts snapmeasure.py and snapmeasure2.py over isolation.pristine_snapshot on idle akiendelllinux, warm cache"
+    },
+    {
+      "when": "2026-12-02",
+      "saw": "devices/cc/0/scratch 2,192 MB / 30,914 files; devices/inferenceproxy/0/temp 403 MB / 2 files; devices/cc/0/mail 218 MB / 11,649 files; only cairn/devices/inferenceproxy/proofs/test_the_domain_answers_for_its_migration.py names one, under its own scratch home",
+      "how": "du over the pristine copy; grep of every proofs/*.py for the three addresses"
+    },
+    {
+      "when": "2026-12-02",
+      "saw": "all 913 standing seals read instance-seal=sealed, so every sealed run pays the copy",
+      "how": "a read of every validations/*.json evidence.conditions"
+    }
+  ]
+}

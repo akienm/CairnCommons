@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "copy only each proof's SCANS closure, or share one swap across a reseal; rejected for now: the closure copy waits on d6b28bb73a08's sieve, and a shared swap lets one proof's writes seed the next",
+      "hidden_assumption": "that no proof reads the live contents of those folders through code under test: a grep of proofs/ found only one naming one, and it uses its own scratch home; the build reseal measures the rest",
+      "prior_art": "the logs/ skip (2026-09-08) and the metrics-recorder skip (5bcceb08973f) are this exact pattern; measured 2026-12-02 the three folders are 2.8 GB of the 3.0 GB copy",
+      "real_collision": "none: check_instance_seal needs every top-level name present, and these are deep addresses kept as empty directories"
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when a snapshot leaves the three folders empty and present, copies everything else byte-equal, a write into one is named in the run's instance writes, and every proof green before the build reseals green after it. Wrong intent if a proof reads those folders' contents (then it declares SCANS or the folder stays in the copy, recorded per proof).",
+    "from_idea": "none, because the orchestrator (akiendelllinux_cc_orchestrator) ordered it on 2026-12-02 as item 3 of the tester window, from the snapshot measurement taken after ticket 9c2e51d7a0b4 (CairnCommons/tickets/9c2e51d7a0b4-validation-store-drops-unsealing-because-the-tester-s-runner-stops-passing-it.json)",
+    "how": "isolation._snapshot_ignore empties three more instance-root addresses (devices/cc/0/scratch, devices/cc/0/mail, devices/inferenceproxy/0/temp), keeping each directory. A proof seeds a temp instance root, snapshots it, and checks the three arrive empty, every other file byte-equal, and a write into one inside a swap is named by the manifest diff. The build commit's suite reseal is the measurement that no proof needed their contents.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 1 (the resolver's wall clock is spent on proofs, not on copying 2.8 GB nobody reads) and Law 8 (the seal still sees every write)",
+    "what": "A sealed run's instance snapshot arrives with cc's scratch and mail and inferenceproxy's temp empty, as logs/ already does, so each proof's copy drops from ~3 GB to ~0.2 GB while a write into those folders is still seen."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "every sealed run paid ~7 s of cp plus 2 x 3.5 s of manifest walks over 64k files, 2.8 GB of which was cc's scratch, cc's mail and inferenceproxy's temp"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "d3f75b1c32c3",
+  "skill": "intent",
+  "title": "A sealed run's instance snapshot arrives with cc's scratch and mail and inferenceproxy's temp empty, as logs/ already do",
+  "trace_id": "cd1d7c1bd54a",
+  "when": "2026-12-03T00:10:49.942354"
+}
