@@ -1,0 +1,84 @@
+{
+  "id": "d6b28bb73a08",
+  "title": "a proof that reads a repo path as text declares it in SCANS, and a build_inspector sieve reds one that does not",
+  "owning_intention": "cairn/devices/codemother/machines/build_inspector/intention+why.json",
+  "intention": "A proof that reads a repo-anchored file as text names it in SCANS, so the file is in its seal's fingerprint; a build_inspector sieve reds a proof whose text read no SCANS glob covers.",
+  "why": "76a5e369f7b6 made SCANS globs count in a seal's fingerprint, but SCANS is opt-in: 190 of 909 standing proofs read a repo-anchored path as text and 0 declared it, so an edit to what they read leaves their green standing. Opt-in leaves that gap open forever.",
+  "traces_to": "Law 8 (a seal blind to what its proof reads passes a hollow build) and Law 4 (SCANS is policy until something reds its absence)",
+  "how": "A sieve in build_inspector parses each proof's AST for text reads (read_text, read_bytes, open, json.load) whose path is built from the repo root or the file's parents, resolves the target, and reds the proof when no SCANS glob covers it and it is not in the proof's import closure. It reads SCANS by ast.literal_eval itself and imports nothing from the tester. Its first run is the per-component backfill list.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a fixture proof that reads a repo-anchored file as text with no SCANS covering it reds the sieve, naming the proof and the path",
+      "text": "D1: the read finder and the coverage judge in inspector.py, registered by a sieve declaration.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py",
+        "cairn/devices/codemother/machines/build_inspector/sieves/a_proof_declares_what_it_reads_as_text.json",
+        "cairn/devices/codemother/machines/build_inspector/proofs/test_a_proof_declares_what_it_reads_as_text.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the same fixture with a SCANS glob covering the path reads green",
+      "text": "D2: coverage by fnmatch of the repo-relative path against the literal SCANS globs.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py",
+        "cairn/devices/codemother/machines/build_inspector/proofs/test_a_proof_declares_what_it_reads_as_text.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a proof reading only files it imports, or only temp, reads green",
+      "text": "D3: imported modules and paths outside the repo are not text reads the seal misses.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py",
+        "cairn/devices/codemother/machines/build_inspector/proofs/test_a_proof_declares_what_it_reads_as_text.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "build_inspector imports nothing from the tester; it re-reads SCANS by ast.literal_eval (RULE 1)",
+    "backfilling SCANS is each component's own ticket, cast from the sieve's first run; this ticket writes no proof outside build_inspector",
+    "a path built dynamically at runtime escapes a static finder; the sieve names that residue rather than claiming it"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/build_inspector/inspector.py",
+      "cairn/devices/codemother/machines/build_inspector/sieves/a_proof_declares_what_it_reads_as_text.json",
+      "cairn/devices/codemother/machines/build_inspector/proofs/test_a_proof_declares_what_it_reads_as_text.py"
+    ],
+    "out": [
+      "every other component",
+      "cairn/devices/tester/device.py's SCANS reader is read, not written",
+      "the SCANS backfill in other components"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-02",
+      "saw": "190 of 909 standing proofs read a repo-anchored path as text and 0 declared SCANS",
+      "how": "76a5e369f7b6's AST scan of every proofs/*.py, recorded in its ticket"
+    },
+    {
+      "when": "2026-12-02",
+      "saw": "cairn/tools/proof_coverage/proofs/test_proof_coverage_reaches_no_bus.py reads cairn/tools/proof_coverage/proof_coverage.py and cairn/machines/skill_block/proofs/test_skill_block_reaches_no_bus.py reads cairn/machines/skill_block/skill_block.py as text with no SCANS, so each seal's fingerprint_closure holds only the proof; test_the_inspector_reaches_no_fire_path.py declares SCANS over inspector.py and its readers",
+      "how": "akienasus_cc_0's read of the three proofs and their seals, relayed 2026-12-02 (tickets 8dbc99153e86, cc1fdc59e5e1, e9ccd629cead)"
+    }
+  ]
+}
