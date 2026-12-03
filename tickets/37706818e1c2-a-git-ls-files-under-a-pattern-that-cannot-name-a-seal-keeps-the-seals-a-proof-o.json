@@ -1,0 +1,68 @@
+{
+  "id": "37706818e1c2",
+  "title": "a git ls-files under a pattern that cannot name a seal keeps the seals a proof opened by name",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "The tester's seal-read capture drops a seal for a git ls-files listing only when that listing's pathspec could name the seal, so a reader that also lists .py files keeps its measured reads and a76fac6b650a's order runs it after them.",
+  "why": "a76fac6b650a is PROVED and failed on f50ed64d6cdf's base build commit a4e51215d: cairn/tools/base/proofs/test_no_outside_proof_imports_build_inspector.py resealed before the 8 proofs whose seals it reads and redded f50e at PROVED until a hand reseal (n=11, commons 27814f57e). Its standing seal records seals_read [], because its git -C <repo> ls-files -- '*proofs/*.py' made the whole repo a listed tree and the filter dropped every seal opened under it, ignoring the pathspec.",
+  "traces_to": "Law 9 (a PROVED ticket whose behaviour fails is red) and Law 3 (the runner measured the reads and the filter discarded them)",
+  "how": "The closure runner records an ls-files call's pathspecs beside its tree ({tree, specs}; a plain string still means unfiltered). _read_seals_read drops an opened seal under a tree only when the tree had no specs or a spec fnmatches the seal's tree-relative path. a76fac6b650a's proof gains the filtered case under a new PROVES key.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a fixture proof that runs git ls-files with a '*.py' pathspec and opens a repo seal by name records that seal in seals_read",
+      "text": "D1: the runner records the pathspec with the tree; the filter matches it before dropping.",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a fixture proof that runs an unfiltered git ls-files and opens a repo seal by name still records none",
+      "text": "D2: no pathspec, or a plain-string tree from an older run, keeps the n=10 drop.",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the n=10 case (test_hollow's unfiltered ls-files) keeps dropping its seals",
+    "a seals file written before this build (trees as plain strings) reads as before",
+    "pathspec magic (':(...)') falls back to the unfiltered drop"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/proofs/test_a_commit_reseal_seals_new_proofs_and_readers_last.py"
+    ],
+    "out": [
+      "every other component",
+      "reseal.py's order_by_seals_read is read, not written",
+      "cairn/tools/base/proofs/test_no_outside_proof_imports_build_inspector.py is not touched; its next reseal records its reads"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-02",
+      "saw": "on f50ed64d6cdf's base build commit a4e51215d the seal-reading proof resealed before the 8 proofs it reads and redded f50e at PROVED until a hand reseal (80c9a016f)",
+      "how": "akienasus_cc_0's record at CairnCommons commit 27814f57e (a76fac6b650a n=11)"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "the reader's standing seal carries evidence.seals_read []; it opens the seals through validation_store.standing and runs git -C <repo> ls-files -- '*proofs/*.py'; device.py:139-143 records the -C dir as a tree with no pathspec and device.py:301 drops every opened seal under a tree",
+      "how": "a read of cairn/tools/base/validations/test_no_outside_proof_imports_build_inspector.json and sed of the proof and device.py at aee5389f1"
+    }
+  ]
+}
