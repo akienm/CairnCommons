@@ -1,0 +1,52 @@
+{
+  "id": "eda3b1f8492c",
+  "title": "a line that only lost words is part of a deletion",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "the hollow's deletion test admits an added line whose tokens are a strictly smaller sub-multiset of one removed line's tokens in the same hunk, so a build that cuts a word out of a line is still judged on its retire record; a line that gains a token still makes the build no deletion, and so does a file that loses no whole line.",
+  "why": "Measured 2026-12-03 on akiendelllinux: 27f5ad6f62dc's build 04f0deb67 removed 35 lines from cairn/tools/import_sieve/sieve.py and 42 from its proofs/test_import_sieve.py and rewrote one line in each, cutting a kind from a list ('dynamic_import, subprocess_dial or device_isolation' to 'dynamic_import or subprocess_dial'). hollow._deletions returns None on any added line, so the hollow reverted to 4132c5f89 and read sieve.py HOLLOW. Neither rewritten line is an ordered subsequence of the line it replaced (the words that stay move), so the rule is a sub-multiset, not a subsequence.",
+  "traces_to": "Law 8 under outline 9.4.2.3.2.3 (a deletion-only build is judged on its retire record); Law 9 (a deterministic red is fixed, never explained away).",
+  "how": "_deletions keeps 'removed and no added line', and admits added lines when _only_lost_words(): git diff -U0 per hunk, each added line's token Counter (\\w+ or one punctuation char) a strictly smaller subset of one unused removed line's Counter, and at least one removed line left unmatched in the file.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a build that cuts a branch out of a file and rewrites one line there by only dropping words (the rest reordered) is judged as a retirement on its record; the same build whose rewritten line gains a token is no deletion, and so is a build that only trims a line's words and cuts none, the reversion reading each file by file",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_a_line_that_only_lost_words_is_a_deletion.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_a_deletion_only_build_is_judged_on_its_retire_record.py"
+      ],
+      "after": [],
+      "text": "a build that cuts a branch out of a file and rewrites one line there by only dropping words (the rest reordered) is judged as a retirement on its record; the same build whose rewritten line gains a token is no deletion, and so is a build that only trims a line's words and cuts none, the reversion reading each file by file (tooth in cairn/devices/tester/proofs/test_a_line_that_only_lost_words_is_a_deletion.py; D1)"
+    }
+  ],
+  "constraints": [
+    "D1: hollow._deletions: `if not removed or (added and not _only_lost_words(...))` returns None; _only_lost_words parses git diff -U0 into hunks and matches each added line to one removed line of its hunk whose token Counter strictly contains it, and returns False when the file loses no whole line (763379e32e3b's fixture, a trimmed comment, stays an edit). Tokens are re.findall(r'\\w+|[^\\w\\s]')."
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/hollow.py",
+      "cairn/devices/tester/proofs/test_a_line_that_only_lost_words_is_a_deletion.py"
+    ],
+    "out": [
+      "cairn/devices/codemother/machines/retire/retire.py (ticket bc36d116e720)",
+      "cairn/tools/import_sieve (27f5's own build)",
+      "every other component",
+      "a dropped word that flips meaning (e.g. removing 'not') passes as a deletion: the rule sees tokens, not sense; the retire record, which runs the proofs before and after, is what judges meaning (known limit, stated at cast)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-03",
+      "saw": "27f5ad6f62dc's hollow reverted to 4132c5f89 and read sieve.py HOLLOW: 04f0deb67 is +1/-35 on sieve.py and +1/-42 on test_import_sieve.py, each +1 a line that only lost words in a new order",
+      "how": "~/.akien/temp/fpx/27f5ad6f62dc/hollow.log on akiendelllinux; git diff -U0 04f0deb67^ 04f0deb67 -- cairn/tools/import_sieve/; hollow.py:1088-1113"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "the new proof reads red at origin/main 38605eba7: the word-drop build is no deletion",
+      "how": "bin/cairn test --exec over cairn/devices/tester/proofs/test_a_line_that_only_lost_words_is_a_deletion.py in a worktree at 38605eba7 (akienasus_cc_0)"
+    }
+  ]
+}
