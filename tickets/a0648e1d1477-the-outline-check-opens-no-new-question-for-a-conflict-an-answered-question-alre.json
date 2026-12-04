@@ -1,0 +1,66 @@
+{
+  "id": "a0648e1d1477",
+  "title": "the outline check opens no new question for a conflict an answered question already settles",
+  "owning_intention": "cairn/devices/codemother/machines/outline_check/intention+why.json",
+  "intention": "When a re-read of a ticket finds a conflict on an outline line that a question this check opened on the same ticket already answered, the check records that answered question and opens no new one.",
+  "why": "Measured 2026-12-04: ticket 4a43b322742f's conflict on outline 9.4.2.3.3.1 was answered with a measurement (open-0be1c6da0fb3, Q#221) and the ticket's words corrected; the recheck opened Q#225 (open-282b16f0fab4) on the same outline line, at about $0.60 of reader cost. _open_what_stands consults only open questions (Q.open_for), so an answered conflict re-opens on every read the Haiku reader re-flags it, and each new question holds BUILDME again.",
+  "traces_to": "Law 1 (a settled answer is not re-derived: every answered question becomes structure) and the BUILDME lane the_ticket_has_every_answer_it_needs (an answered question must stay an answer)",
+  "how": "In cairn/devices/codemother/machines/outline_check/outline_check.py _open_what_stands, a conflict whose marker (the outline line as quoted) matches a question this check opened on the same ticket that is already answered (records.for_ticket in cairn/tools/question/records.py, resolved) reuses that question: its id goes to a new record list questions_already_answered and to the returned ids, and no question opens. Open-question reuse (already(), e1d3fd0f2aab) is unchanged; a conflict on a line no answered question names still opens one. Red-first proof with a scripted reader over a scratch commons: answer the first check's question, check again, count questions.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a second check of a ticket whose conflict question on outline line L was answered, re-finding a conflict on L, opens no question and names the answered id in questions_already_answered",
+      "text": "D1: _open_what_stands reuses an answered conflict question this check opened, by marker, recording it in questions_already_answered.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_an_answered_conflict_is_not_reopened.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/tools/question/records.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a second check re-finding a conflict on a line no answered question names still opens a question, and an open conflict question is still reused as before",
+      "text": "D2: the proof's control: an unanswered line opens, an open question is reused.",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/proofs/test_an_answered_conflict_is_not_reopened.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "open-Q#n reuse (e1d3fd0f2aab) is unchanged",
+    "the reader is unchanged"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/outline_check/outline_check.py",
+      "cairn/devices/codemother/machines/outline_check/proofs/test_an_answered_conflict_is_not_reopened.py"
+    ],
+    "out": [
+      "every other component",
+      "the reader and its prompt",
+      "cairn/tools/question"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-04",
+      "saw": "4a43b322742f's recheck opened Q#225 (open-282b16f0fab4) on outline 9.4.2.3.3.1, the line Q#221 (open-0be1c6da0fb3) had answered by measurement",
+      "how": "bin/cairn outlinecheck 4a43b322742f; record outline_checks/4a43b322742f-20261204T212502.json"
+    },
+    {
+      "when": "2026-12-04",
+      "saw": "_open_what_stands reuses only questions in Q.open_for(ticket); an answered one is never consulted",
+      "how": "read of cairn/devices/codemother/machines/outline_check/outline_check.py lines 412-455"
+    }
+  ]
+}
