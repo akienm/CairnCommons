@@ -1,0 +1,91 @@
+{
+  "id": "51a85a5c6f43",
+  "title": "a test run asks the owner of a table where it reads that table",
+  "owning_intention": "cairn/devices/db_domain/tools/client/intention+why.json",
+  "intention": "Under a test run, store.owner_of and the registry reads beside it answer for a table from the database a read of that table goes to: cairn_testing only for the run that created it, live read-only otherwise.",
+  "why": "Measured 2026-12-03: with CAIRN_TESTER_TEST_ID set, store.owner_of('librarian_cross_domain_questions') returned None while store.query through the read route returned the live row. So trees.find returned [], and standing reds 52e84d87b9c9 and 4bdf82bab680 have sealed red since e4fd7f28faaf (2026-11-20).",
+  "traces_to": "Law 3: nothing is known until measured. A test run that reads an empty registry measures a world that is not there.",
+  "how": "Route owner_of's registry read the way _read_connection routes a table read. The six owner-gated writes go through _gate_owner(), which keeps connect(). is_scratch stops creating cairn_scratch on a read. Red-first proof, one tooth per clause.",
+  "bounds": {
+    "in": [
+      "cairn/devices/db_domain/tools/client/store.py",
+      "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py"
+    ],
+    "out": [
+      "cairn/devices/librarian/tools/trees/trees.py (ticket B)",
+      "every component outside db_domain/tools/client"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-03",
+      "saw": "under CAIRN_TESTER_TEST_ID=probe on live: owner_of(librarian_cross_domain_questions)=None; trees.find('Q-cog-001')=0 rows; store.query via the read route=1 row",
+      "how": "python3 with CAIRN_TESTER_TEST_ID=probe calling store.owner_of, trees.find, store.query"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "red-first on df34ce22c: clauses 1, 2, 4 red (clause 1 read None for bus_traffic where live records 'bus'); clause 3 a standing guard, green on main; all four green with the fix (akienasus, staged at Dell ~/.akien/temp/pbf/cairn)",
+      "how": "the proof run before and after the fix"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "no caller relied on is_scratch creating cairn_scratch: both callers, bus.py:359 and trees.py:1152, only ask",
+      "how": "grep of is_scratch(, cairn_scratch, _SCRATCH, _ensure_scratch_registry over cairn/, bin/, skills/ excluding proofs"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "TO RE-MEASURE AFTER THIS LANDS (other components' reads through connect() under a test run): inferenceproxy rename_instance.py x2 and domain.py x1; librarian ingest.py x1 and cross_domain_questions.py x1; bus.py x3 and metrics.py x1 (bare store.connect()); migrate_to_three_tables.py, migrate_answers_to_their_tree.py, migrate_scratch_sweep.py, probes/scratch_stays_swept.py. Each is resealed in its own component; a red there is cast there.",
+      "how": "grep 'conn or store.connect()|conn or connect()|store.connect()' over cairn/ skills/ bin/ excluding proofs"
+    }
+  ],
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a run that created nothing asks the owner of a live table and gets live's owner",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the run that created a testing copy gets the copy's owner, another run gets live's",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "an owner-gated write by a run that did not create the testing copy is still judged by cairn_testing's owner: the copy's owner writes, live's owner is refused",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 4,
+      "claim": "a scratch table a run made is scratch to that run and not to another",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    }
+  ]
+}
