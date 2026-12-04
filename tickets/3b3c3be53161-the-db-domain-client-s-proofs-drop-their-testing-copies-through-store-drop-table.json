@@ -1,0 +1,69 @@
+{
+  "id": "3b3c3be53161",
+  "title": "the db_domain client's proofs drop their testing copies through store.drop_table, never by hand",
+  "owning_intention": "cairn/devices/db_domain/tools/client/intention+why.json",
+  "intention": "The proofs of db_domain/tools/client (cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py, cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py) drop their testing copies through the client's owner-gated door store.drop_table(table, owner, *, conn=None) at cairn/devices/db_domain/tools/client/store.py:769, never by a hand DROP TABLE plus a hand cairn_owned DELETE.",
+  "why": "build_inspector's no_proof_drops_a_table_by_hand sieve (d927ecb6f3c4) reds devices/db_domain/tools/client live on test_a_test_run_asks_the_owner_where_it_reads.py:96 and test_a_test_run_reads_only_the_testing_tables_it_created.py:117: a hand DROP TABLE and registry DELETE, landed by 51a85a5c6f43 (00043f6b3, 2026-12-03) and b7b90c36cb37 (a26d89dc5, 2026-11-23). A hand drop bypasses the owner gate (Law 6) the client already offers its own proofs; its sibling proof test_a_test_run_reaches_a_testing_database_never_the_live_one.py:106 cleans up with store.drop_table(name, _OWNER).",
+  "traces_to": "Law 6 (the owner alone gates writes; a drop is a write) and RULE 1 (a proof reaches the client only through its public interface, store)",
+  "how": "In each proof, _drop_testing keeps its assertion that the connection reaches store.TESTING_DB_NAME, then calls store.drop_table(name, owner, conn=conn) in place of the hand DROP TABLE and the registry DELETE; the owner passed is the proof's own _OWNER (\"tester\"), the owner its testing copies are created under. Each proof gains the tooth test_the_cleanup_drops_through_the_owner_gate, PROVES 3b3c3be53161 '1', that a hand drop cannot pass (it drops for any owner). Red first: the tooth with the hand drop still in place; then green twice through bin/cairn test, and build_inspector's no_proof_drops_a_table_by_hand (d927ecb6f3c4) reads [] over devices/db_domain/tools/client. Proof-only: the client's code is not touched.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "each of 2 proof(s) in db_domain/tools/client (cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py, cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py) holds test_the_cleanup_drops_through_the_owner_gate: its cleanup, asked to drop a testing copy as a wrong owner, is refused with store.OwnershipError and the copy stands; asked as its owner, the copy is dropped and store.owner_of no longer knows it",
+      "text": "D1: _drop_testing drops through store.drop_table; the gate tooth reds a hand drop.",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py",
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "proof-only: the client's code is not touched",
+    "the existing teeth and their PROVES clauses are unchanged",
+    "the connection is asserted to reach the testing database before any drop"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_asks_the_owner_where_it_reads.py",
+      "cairn/devices/db_domain/tools/client/proofs/test_a_test_run_reads_only_the_testing_tables_it_created.py"
+    ],
+    "out": [
+      "every other component",
+      "cairn/devices/db_domain/tools/client/store.py",
+      "d927ecb6f3c4's sieve"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-04",
+      "saw": "no_proof_drops_a_table_by_hand reds devices/db_domain/tools/client on test_a_test_run_asks_the_owner_where_it_reads.py:96 and test_a_test_run_reads_only_the_testing_tables_it_created.py:117",
+      "how": "S1's sieve from the d927ecb6f3c4 worktree (~/.akien/temp/s1/cairn) over the census rows of the component, rlive.py, 2026-12-04"
+    },
+    {
+      "when": "2026-12-04",
+      "saw": "the hand drops landed with 51a85a5c6f43 (00043f6b3, 2026-12-03) and b7b90c36cb37 (a26d89dc5, 2026-11-23)",
+      "how": "git log --reverse -S \"DROP TABLE IF EXISTS\" on each proof file in ~/dev/src/cairn"
+    },
+    {
+      "when": "2026-12-04",
+      "saw": "the client's cleanup door is store.drop_table(table, owner, *, conn=None) at cairn/devices/db_domain/tools/client/store.py:769: owner-gated, drops the table and its cairn_owned row; already used by test_a_test_run_reaches_a_testing_database_never_the_live_one.py:106",
+      "how": "read of store.py and grep of drop_table across cairn/devices/db_domain/tools/client/proofs, 2026-12-04"
+    },
+    {
+      "when": "2026-12-04",
+      "saw": "with the hand drop in place the new tooth reds ('a wrong owner dropped the testing copy owngate / b7b9gate…: the cleanup is not owner-gated'); through store.drop_table every proof reads green twice and the sieve reads []",
+      "how": "bin/cairn test on each proof in the worktree, logs ~/.akien/temp/s1/rred_*.log and rgr_*.log"
+    },
+    {
+      "when": "2026-12-04",
+      "saw": "order: cast one repair ticket per component, proof-only, red-first by S1's sieve, before S1 lands",
+      "how": "orchestrator akiendelllinux_cc_orchestrator, 2026-12-04 (cross-session)"
+    }
+  ]
+}
