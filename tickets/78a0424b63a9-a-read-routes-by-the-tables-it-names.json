@@ -1,0 +1,77 @@
+{
+  "id": "78a0424b63a9",
+  "title": "a read routes by the tables it names",
+  "owning_intention": "cairn/devices/db_domain/tools/client/intention+why.json",
+  "intention": "store.query and store.read take route_by, a set of table names drawn from the tables the read names, and route the read by those alone; a route_by that is not a subset of the named tables is refused by name, and with no route_by the route is unchanged.",
+  "why": "Measured 2026-12-03: a6b76e4621d9 PROVED, yet a trees join over a live leaf and this run's testing copy of cairn_nodes routed to testing and raised UndefinedTable. A leaf and its node rows are written in one act through one connection (trees.deposit_keyed), so the leaf's database is where the join is true; but the router picks one database for every named table and the caller has no public way to say which table decides. The orchestrator ruled 2026-12-03 that db_domain publishes route_by, its own ticket, landing before trees uses it (cf1536959653).",
+  "traces_to": "Law 3 (a proof that reads a test copy where the rows are live measures nothing); RULE 1 (trees reaches the route only through store's public interface) under outline 4.3.1.5.1.5.2.",
+  "how": "store.query(template, *, tables, params=(), conn=None, route_by=None) and store.read(table, *, ..., route_by=None): with route_by None, _read_connection over every named table as today; with route_by a subset, _read_connection over route_by alone; otherwise raise RouteNotNamed naming the extra tables. A passed conn is used as given, route_by checked all the same.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "under a test run that created cairn_nodes (a scratch_leaf's shared tables), store.query joining a live keyed leaf to cairn_nodes with route_by={the leaf} returns the leaf's live rows",
+      "text": "under a test run that created cairn_nodes (a scratch_leaf's shared tables), store.query joining a live keyed leaf to cairn_nodes with route_by={the leaf} returns the leaf's live rows (tooth in cairn/devices/db_domain/tools/client/proofs/test_a_read_routes_by_the_tables_it_names.py; D1)",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_read_routes_by_the_tables_it_names.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a route_by naming a table the read does not name raises RouteNotNamed naming that table, for store.query and for store.read, and nothing is read",
+      "text": "a route_by naming a table the read does not name raises RouteNotNamed naming that table, for store.query and for store.read, and nothing is read (tooth in cairn/devices/db_domain/tools/client/proofs/test_a_read_routes_by_the_tables_it_names.py; D1)",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_read_routes_by_the_tables_it_names.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "with route_by absent the route is unchanged: the same join with no route_by under the same run routes to testing as before, and store.read of one table routes as before",
+      "text": "with route_by absent the route is unchanged: the same join with no route_by under the same run routes to testing as before, and store.read of one table routes as before (tooth in cairn/devices/db_domain/tools/client/proofs/test_a_read_routes_by_the_tables_it_names.py; D3)",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/proofs/test_a_read_routes_by_the_tables_it_names.py"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "D1: cairn/devices/db_domain/tools/client/store.py: query and read gain a keyword route_by (an iterable of table names, default None). None routes by every named table, as now. Else route_by must be a non-empty subset of the named tables (query: tables.values(); read: {table}), checked before any connection opens; the read then goes through _read_connection(route_by). route_by names TABLES, not template placeholders, so query and read take the same thing.",
+    "D2: the refusal is a named exception class RouteNotNamed(ValueError), defined in store.py, whose message names each route_by table the read did not name; an empty route_by is refused the same way. Never a silent fallback to the full set (Law 7).",
+    "D3: cairn/devices/db_domain/tools/client/proofs/test_a_read_routes_by_the_tables_it_names.py runs under the tester's test id: tooth 1 makes a scratch keyed leaf's shared tables through store (create_owned_table stamps them this run's), then reads a live keyed leaf of the librarian (the proof finds one through owner_of, never a hard-coded row) joined to cairn_nodes with route_by and asserts the rows match a read of the leaf alone by node_id; tooth 2 calls both doors with a stray table; tooth 3 repeats tooth 1's join with no route_by and asserts it is not the live answer (the measured behaviour, kept). Red on main: tooth 1 and 2 raise TypeError on the unknown keyword."
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/db_domain/tools/client/store.py",
+      "cairn/devices/db_domain/tools/client/proofs/test_a_read_routes_by_the_tables_it_names.py"
+    ],
+    "out": [
+      "cairn/devices/librarian/tools/trees/trees.py (ticket cf1536959653 passes route_by)",
+      "the router's own rule for a mixed set (an /idea: say \"mixed route\" by name, Law 7)",
+      "every other store door (write, update, delete: writes route by their own conn)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-03",
+      "saw": "under one bin/cairn test --exec run on main cd79688a5, cairn/devices/codemother/proofs/test_codemother_finds_held_questions_through_the_trees_tool.py went 2/3: test_every_held_id_is_found_in_the_live_corpus_tree raised UndefinedTable (relation \"librarian_cross_domain_questions\" does not exist) from trees.find's join, and the same tooth run alone printed ALONE ok. The earlier tooth's trees.scratch_leaf called ensure_trees, which created cairn_nodes and cairn_embeddings as this run's testing copies; find then routed {leaf: live, node: this run's} through store._read_connection, which returns testing when the run created ANY named table, where the leaf does not stand",
+      "how": "bin/cairn test --exec over cairn/devices/codemother/proofs/test_codemother_finds_held_questions_through_the_trees_tool.py on akiendelllinux, then the third tooth alone through runpy; read cairn/devices/db_domain/tools/client/store.py _read_connection and query, cairn/devices/librarian/tools/trees/trees.py find and deposit_keyed"
+    }
+  ]
+}
