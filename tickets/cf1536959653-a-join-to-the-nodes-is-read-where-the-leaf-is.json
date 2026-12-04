@@ -1,0 +1,97 @@
+{
+  "id": "cf1536959653",
+  "title": "a join to the nodes is read where the leaf is",
+  "owning_intention": "cairn/devices/librarian/tools/trees/intention+why.json",
+  "intention": "every trees read that joins a leaf table to cairn_nodes (find, _leaf_rows) passes route_by={the leaf} to store.query, so a test run that has made its own copies of the shared tables still reads a live leaf with its live nodes.",
+  "why": "Measured 2026-12-03: cairn/devices/codemother/proofs/test_codemother_finds_held_questions_through_the_trees_tool.py red 2/3 after a6b76e4621d9 PROVED, green alone. A scratch_leaf earlier in the run made cairn_nodes and cairn_embeddings this run's, and find's join of a live leaf to them routed to testing. A leaf and its nodes are written in one act through one connection, so the leaf decides. The orchestrator ruled 2026-12-03: route by the leaf through db_domain's route_by (78a0424b63a9), and 52e84d87b9c9 closes citing this ticket.",
+  "traces_to": "Law 3 (a proof that reads a test copy where the rows are live measures nothing) under outline 4.3.1.5.1.5.2.1; Law 1 (one route rule, db_domain's, never re-derived in trees).",
+  "how": "find and _leaf_rows pass route_by={table} to store.query; nothing else changes. linked (links joined to nodes, no leaf) keeps its route.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "under one test run, after a scratch_leaf has made this run's copies of the shared tables, trees.find over a live keyed leaf this run did not create returns that leaf's live rows, node content included",
+      "text": "under one test run, after a scratch_leaf has made this run's copies of the shared tables, trees.find over a live keyed leaf this run did not create returns that leaf's live rows, node content included (tooth in cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py; D1)",
+      "writes_to": [
+        "cairn/devices/librarian/tools/trees/trees.py",
+        "cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py"
+      ],
+      "reads": [
+        "cairn/devices/librarian/tools/trees/trees.py",
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "in the same run, a vectored read through _leaf_rows (trees.nearest over a live vectored leaf) returns live rows",
+      "text": "in the same run, a vectored read through _leaf_rows (trees.nearest over a live vectored leaf) returns live rows (tooth in cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py; D1)",
+      "writes_to": [
+        "cairn/devices/librarian/tools/trees/trees.py",
+        "cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py"
+      ],
+      "reads": [
+        "cairn/devices/librarian/tools/trees/trees.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a leaf this run created reads its own testing rows through find and nearest, as before (a6b76e4621d9 clause 2 holds)",
+      "text": "a leaf this run created reads its own testing rows through find and nearest, as before (a6b76e4621d9 clause 2 holds) (tooth in cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py; D3)",
+      "writes_to": [
+        "cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py"
+      ],
+      "reads": [
+        "cairn/devices/librarian/tools/trees/trees.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "every store.query in trees.py whose tables name a leaf and cairn_nodes passes route_by naming the leaf: the proof reads trees.py's source and counts, and there are exactly two (find, _leaf_rows)",
+      "text": "every store.query in trees.py whose tables name a leaf and cairn_nodes passes route_by naming the leaf: the proof reads trees.py's source and counts, and there are exactly two (find, _leaf_rows) (tooth in cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py; D3)",
+      "writes_to": [
+        "cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py"
+      ],
+      "reads": [
+        "cairn/devices/librarian/tools/trees/trees.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "D1: cairn/devices/librarian/tools/trees/trees.py: find (store.query near line 468) and _leaf_rows (near line 308) pass route_by={table}. Measured 2026-12-03 by grep over cairn/devices/librarian/tools/trees/trees.py: four store.query calls name tables; two join a leaf to cairn_nodes (find: leaf+node; _leaf_rows: leaf+embeddings+node, read by deposit, tree_state, attractor, calve, nearest), one reads the leaf alone (_is_keyed), one joins links to nodes with no leaf (linked, out). A read given a conn keeps it.",
+    "D2: BUILDME waits for 78a0424b63a9 PROVED; trees reaches the route only through store.query's public route_by (RULE 1).",
+    "D3: cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py runs under the tester's test id in one process, in the order measured: a scratch_leaf first, then find and nearest over live leaves found through owner_of (no hard-coded rows; a proof over live data asserts invariants: the rows equal a read of the leaf alone by node_id, with content present), then a scratch keyed leaf of its own for clause 3, then the source count for clause 4. Red on main: tooth 1 raises UndefinedTable as measured."
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/librarian/tools/trees/trees.py",
+      "cairn/devices/librarian/tools/trees/proofs/test_a_join_to_the_nodes_is_read_where_the_leaf_is.py"
+    ],
+    "out": [
+      "cairn/devices/db_domain/tools/client/store.py (ticket 78a0424b63a9 publishes route_by)",
+      "cairn/devices/codemother (52e84d87b9c9 closes on its reseal citing this ticket)",
+      "linked (links to nodes, no leaf)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-03",
+      "saw": "under one bin/cairn test --exec run on main cd79688a5, cairn/devices/codemother/proofs/test_codemother_finds_held_questions_through_the_trees_tool.py went 2/3: test_every_held_id_is_found_in_the_live_corpus_tree raised UndefinedTable (relation \"librarian_cross_domain_questions\" does not exist) from trees.find's join, and the same tooth run alone printed ALONE ok. The earlier tooth's trees.scratch_leaf called ensure_trees, which created cairn_nodes and cairn_embeddings as this run's testing copies; find then routed {leaf: live, node: this run's} through store._read_connection, which returns testing when the run created ANY named table, where the leaf does not stand",
+      "how": "bin/cairn test --exec over cairn/devices/codemother/proofs/test_codemother_finds_held_questions_through_the_trees_tool.py on akiendelllinux, then the third tooth alone through runpy; read cairn/devices/db_domain/tools/client/store.py _read_connection and query, cairn/devices/librarian/tools/trees/trees.py find and deposit_keyed"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "trees.py has four store.query calls naming tables: find (leaf+node), _leaf_rows (leaf+embed+node; callers deposit, tree_state, attractor, calve, nearest), _is_keyed (leaf alone), linked (links+nodes)",
+      "how": "grep -n 'tables={' and 'JOIN' and '_leaf_rows(' over cairn/devices/librarian/tools/trees/trees.py at cd79688a5"
+    }
+  ]
+}
