@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered publishing db_domain's _read_connection. Rejected: store.read and store.query with conn=None already route reads correctly, and they are public.",
+      "hidden_assumption": "That every trees.py function is clearly a read or a write. A function that reads then writes on one conn must keep one write connection. The build sorts the 23 sites by that, and the proof covers a read-only path.",
+      "prior_art": "b7b90c36cb37 built the read routing in db_domain; 51a85a5c6f43 extends it to owner_of. trees is the caller that bypasses it.",
+      "real_collision": "None: e4fd's rule (writes only to cairn_testing) is untouched, since write paths keep connect()."
+    },
+    "exit": "routed_forward",
+    "falsifier": "With CAIRN_TESTER_TEST_ID set, trees.find('Q-cog-001', table='librarian_cross_domain_questions') returns live rows (today: 0), and 52e84d87b9c9's and 4bdf82bab680's proofs reseal green.",
+    "from_idea": "none, because it was measured, not imagined: the standing reds 52e84d87b9c9 and 4bdf82bab680 traced to it on 2026-12-03, and 51a85a5c6f43 is its sibling in db_domain",
+    "how": "trees.py's read paths stop opening store.connect() (the write connection) and passing it into owner_of, store.read and store.query. They leave conn unset, so db_domain's public read route picks the database per table. Write paths keep connect(). Red-first proof in librarian/tools/trees/proofs sets CAIRN_TESTER_TEST_ID and finds a live key.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 3 (nothing is known until measured): since e4fd7f28faaf (2026-11-20), every proof that reads a tree through trees.py under a test run has read cairn_testing and measured an empty world.",
+    "what": "Under a test run, the librarian's trees tool reads a tree the run did not create from live, and a tree the run created from cairn_testing."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "trees.py opens store.connect() for reads at 23 sites, defeating db_domain's per-table read route under a test run."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "70fd90d2cb6f",
+  "skill": "intent",
+  "title": "Under a test run, the librarian's trees tool reads a tree the run did not create from live, and a tree the run created f",
+  "trace_id": "a08bf5a44e98",
+  "when": "2026-12-03T17:31:52.912563"
+}

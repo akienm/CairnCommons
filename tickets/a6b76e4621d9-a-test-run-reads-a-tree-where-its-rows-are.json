@@ -1,0 +1,63 @@
+{
+  "id": "a6b76e4621d9",
+  "title": "a test run reads a tree where its rows are",
+  "owning_intention": "cairn/devices/librarian/tools/trees/intention+why.json",
+  "intention": "Under a test run, the trees tool reads a tree the run did not create from live, and a tree the run created from cairn_testing, by leaving the database choice to db_domain's public read route.",
+  "why": "Measured 2026-12-03: with CAIRN_TESTER_TEST_ID set, trees.find('Q-cog-001') returned 0 rows while store.query via the read route returned 1. trees.py opens store.connect() for its reads at 23 sites, so standing reds 52e84d87b9c9 and 4bdf82bab680 have sealed red since e4fd7f28faaf (2026-11-20).",
+  "traces_to": "Law 3: nothing is known until measured. A proof that reads an empty test copy of a tree measures nothing.",
+  "how": "Sort the 23 'own = conn or store.connect()' sites in trees.py into reads and writes. Reads leave conn unset for store.read, store.query and owner_of (published by the db_domain client); writes keep connect(). Land after 51a85a5c6f43. Red-first proof sets CAIRN_TESTER_TEST_ID; one tooth per outcome.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "under a test run, trees.find over a live keyed table this run did not create returns its live rows",
+      "writes_to": [
+        "cairn/devices/librarian/tools/trees/trees.py",
+        "cairn/devices/librarian/tools/trees/proofs/test_a_test_run_reads_a_tree_where_its_rows_are.py"
+      ],
+      "reads": [
+        "cairn/devices/librarian/tools/trees/trees.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a tree this run created reads its own testing rows, not live's",
+      "writes_to": [
+        "cairn/devices/librarian/tools/trees/trees.py",
+        "cairn/devices/librarian/tools/trees/proofs/test_a_test_run_reads_a_tree_where_its_rows_are.py"
+      ],
+      "reads": [
+        "cairn/devices/librarian/tools/trees/trees.py"
+      ],
+      "after": []
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/librarian/tools/trees/trees.py",
+      "cairn/devices/librarian/tools/trees/proofs/test_a_test_run_reads_a_tree_where_its_rows_are.py"
+    ],
+    "out": [
+      "cairn/devices/db_domain (ticket 51a85a5c6f43)",
+      "cairn/devices/codemother (52e84d87b9c9, 4bdf82bab680 close on reseal)",
+      "every other component's connect() reads (re-measured after 51a85a5c6f43, in their own components)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-03",
+      "saw": "under CAIRN_TESTER_TEST_ID=probe: trees.find('Q-cog-001', table='librarian_cross_domain_questions') = 0 rows; store.query via the read route = 1 row; owner_of = None",
+      "how": "python3 with CAIRN_TESTER_TEST_ID=probe on live"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "23 'own = conn or store.connect()' sites in cairn/devices/librarian/tools/trees/trees.py",
+      "how": "grep -c over trees.py"
+    },
+    {
+      "when": "2026-12-03",
+      "saw": "52e84d87b9c9 and 4bdf82bab680 proofs green when run directly (3/3, 6/6), red under the reseal; last green seals 2026-11-13 and 2026-11-19, before e4fd7f28faaf (2026-11-20)",
+      "how": "PYTHONPATH=. python3 <proof>; the validations' last entries"
+    }
+  ]
+}
