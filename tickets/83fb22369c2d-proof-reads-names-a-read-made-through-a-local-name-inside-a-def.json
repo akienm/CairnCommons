@@ -1,0 +1,67 @@
+{
+  "id": "83fb22369c2d",
+  "title": "proof_reads names a read made through a local name inside a def",
+  "owning_intention": "cairn/tools/proof_reads/intention+why.json",
+  "intention": "uncovered_reads in cairn/tools/proof_reads judges each def's reads in the def's own scope, so a path bound to a local name inside a def and read through it is named, not silently dropped.",
+  "why": "Measured 2026-12-05 red-checking bfbac037938b: removing skills/restart/SKILL.md from the selector proof's SCANS did not red its declare tooth, because the proof reads it as skill_md = _SKILL / 'SKILL.md'; skill_md.read_text() inside a def. Probed: the inline form (_SKILL / 'SKILL.md').read_text() is named, the local-name form returns {}. Every declare tooth calling this reader (e19de769db1b, 4b537fca8c64 and the backfills to come) and d6b28bb73a08's sieve are blind to that form, so a seal leans on a tooth that cannot red (Law 8).",
+  "traces_to": "Law 8 (nothing enters proven-space without a proof a hollow build couldn't pass) and Law 3 (a read nobody declared is unmeasured)",
+  "how": "In _text_reads_of, the per-scope walk leaves FunctionDef/AsyncFunctionDef statements out of the scope's starting stack (it already leaves them out of nested children), so module scope no longer judges a def's calls with module names and marks them seen before the def's own scope binds its locals. The proof gains one tooth under this ticket's PROVES key, red against the unfixed reader. The three d039c5541d1a teeth are unchanged.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "cairn/tools/proof_reads/proofs/test_proof_reads.py holds test_a_read_through_a_local_name_inside_a_def_is_named: over a scratch repo, a proof whose def binds data = HERE / 'data.json' and calls data.read_text() is named by uncovered_reads as {'cairn/tools/thing/data.json': 5}; the reader as it stands at origin/main returns {} and the tooth reds",
+      "text": "D1: _text_reads_of judges a def's calls only in the def's own scope; D2: the local-name tooth.",
+      "writes_to": [
+        "cairn/tools/proof_reads/proof_reads.py",
+        "cairn/tools/proof_reads/proofs/test_proof_reads.py"
+      ],
+      "reads": [
+        "cairn/tools/proof_reads/proof_reads.py",
+        "cairn/tools/proof_reads/proofs/test_proof_reads.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "the d039c5541d1a teeth and their expectations are unchanged",
+    "red first: the new tooth reds against the origin/main reader"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/proof_reads/proof_reads.py",
+      "cairn/tools/proof_reads/proofs/test_proof_reads.py"
+    ],
+    "out": [
+      "every other component",
+      "bfbac037938b",
+      "d6b28bb73a08's sieve and census"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-05",
+      "saw": "with SKILL.md dropped from skills/restart/proofs/test_restart_selector.py SCANS, its declare tooth stayed green",
+      "how": "scratch copy zz_b1 in ~/.akien/temp/bbfba/cairn, python3 run, bfbac037938b red check"
+    },
+    {
+      "when": "2026-12-05",
+      "saw": "uncovered_reads names (_SKILL / 'SKILL.md').read_text() and the _ROOT-joined form at line 5, and returns {} for skill_md = _SKILL / 'SKILL.md'; skill_md.read_text() inside a def",
+      "how": "three probe proofs in skills/restart/proofs of the bbfba worktree, uncovered_reads over each, removed after"
+    },
+    {
+      "when": "2026-12-05",
+      "saw": "cause: _text_reads_of seeds module scope's stack with list(tree.body), def statements included; it judges the def's calls with module names (unresolved, counted residue) and marks them seen before the def's scope runs",
+      "how": "read of cairn/tools/proof_reads/proof_reads.py lines 164-228 at origin/main"
+    },
+    {
+      "when": "2026-12-05",
+      "saw": "over every house proof: 21 proofs / 64 undeclared reads before the fix, 55 / 6954 after; 34 proofs newly red, ~6375 reads from four that rglob the whole repo; none of the 7 proofs that call the reader is among them",
+      "how": "~/.akien/temp/reloc/src/readcensus.py with each reader on PYTHONPATH, outputs rc_before.json and rc_after.json; git grep proof_reads"
+    },
+    {
+      "when": "2026-12-05",
+      "saw": "order: cast the reader fix with a tooth that reds on the local-name form, land it ahead of bfbac037938b and d6b28bb73a08; the 34 new reds join the d6b2 census, the repo-wide walkers listed there, nothing declared as **",
+      "how": "orchestrator akiendelllinux_cc_orchestrator, 2026-12-05 (cross-session)"
+    }
+  ]
+}

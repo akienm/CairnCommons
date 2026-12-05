@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Resolving locals in module scope too would double-judge; leaving defs out of the module stack is the one-line change that gives each call exactly one judge, its own scope. Looked; this is the smallest.",
+      "hidden_assumption": "that a def's own scope env (module env plus its locals, params dropped) resolves what module scope could not; measured green on the probe and on the new tooth.",
+      "prior_art": "the walk already excludes nested FunctionDef/ClassDef/Lambda children ('this scope's nodes, never a nested function's'); only a scope's top-level statements slipped through. d039c5541d1a's proof covers module-level names read inside a def, not locals.",
+      "real_collision": "none with an intention; it reds 34 more proofs under any caller of the reader, none of which calls it today, and those join d6b28bb73a08's census."
+    },
+    "exit": "routed_forward",
+    "falsifier": {
+      "clauses": [
+        "cairn/tools/proof_reads/proofs/test_proof_reads.py holds test_a_read_through_a_local_name_inside_a_def_is_named: over a scratch repo, a proof whose def binds data = HERE / 'data.json' and calls data.read_text() is named by uncovered_reads as {'cairn/tools/thing/data.json': 5}; the reader as it stands at origin/main returns {} and the tooth reds"
+      ]
+    },
+    "from_idea": "none, because the orchestrator ordered the cast on 2026-12-05 from bfbac037938b's red check (CairnCommons/tickets/ bfbac037938b; the reader is cairn/tools/proof_reads/proof_reads.py)",
+    "how": "In _text_reads_of, the per-scope walk leaves FunctionDef/AsyncFunctionDef statements out of the scope's starting stack (it already leaves them out of nested children), so module scope no longer judges a def's calls with module names and marks them seen before the def's own scope binds its locals. The proof gains one tooth under this ticket's PROVES key, red against the unfixed reader. The three d039c5541d1a teeth are unchanged.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 8 (nothing enters proven-space without a proof a hollow build couldn't pass) and Law 3 (a read nobody declared is unmeasured)",
+    "what": "uncovered_reads in cairn/tools/proof_reads judges each def's reads in the def's own scope, so a path bound to a local name inside a def and read through it is named, not silently dropped."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The shared proof-read reader was blind to reads through a local name inside a def; fixed, it sees 34 more proofs with undeclared reads, 4 of which walk the whole repo."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "891da6815197",
+  "skill": "intent",
+  "title": "uncovered_reads in cairn/tools/proof_reads judges each def's reads in the def's own scope, so a path bound to a local na",
+  "trace_id": "e7964487991f",
+  "when": "2026-12-05T15:49:40.819976"
+}
