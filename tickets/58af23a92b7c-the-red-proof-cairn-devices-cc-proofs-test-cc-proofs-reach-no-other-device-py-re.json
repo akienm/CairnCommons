@@ -5,10 +5,11 @@
   "intention": "cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py reseals green, so the red the tester found is not lost.",
   "why": "Outline 9.4.2.3.7.5 (reds don't get lost): the tester measured it. cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py ran red; teeth red: test_no_cc_file_imports_another_device.",
   "traces_to": "Law 7 (errors are permanent in records of truth); outline 9.4.2.3.7.5",
-  "how": "Find why cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py reds and fix it so that the proof reseals green. Keys: red:cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py::test_no_cc_file_imports_another_device.",
+  "how": "The guard is wrong, not the imports. Outline 19.6.1: code in device bar may not import cairn.devices.foo except a tool foo publishes. cairn/devices/system_rackmount/tools/host/intention+why.json and cairn/devices/system_rackmount/tools/launch/intention+why.json both say published_by_device true, and host.py:5-7 cites 19.6.1 and ticket 5ccc7f05c932 for this reach. _crossings() redded every cairn.devices.<other> import without asking. Repair: _crossings admits a module under cairn/devices/<y>/tools/<t>/ whose charter there says published_by_device true, reading that one key the way build_inspector's _published_tool does, with no hardcoded list of paths. A new tooth builds a scratch tree (one published and one unpublished tool of another device, plus a bare device module) and holds that only the unpublished reaches red, so a guard that admits everything cannot pass.",
   "bounds": {
     "in": [
-      "cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py"
+      "cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py",
+      "cairn/devices/cc/validations/test_cc_proofs_reach_no_other_device.json"
     ],
     "out": [
       "every other component"
@@ -19,6 +20,16 @@
       "when": "2026-11-23",
       "saw": "cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py ran red; teeth red: test_no_cc_file_imports_another_device",
       "how": "the tester's run, record C:/automation/local/cairn/cairn/devices/cc/validations/test_cc_proofs_reach_no_other_device.json; keys red:cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py::test_no_cc_file_imports_another_device"
+    },
+    {
+      "when": "2026-12-05",
+      "saw": "the red was sealed at main 4f1a20519 (2026-12-03; last green 2026-11-13): 8 cc imports of cairn.devices.system_rackmount.tools.{host,launch}, both of whose charters say published_by_device true",
+      "how": "git show <rev>:cairn/devices/cc/validations/test_cc_proofs_reach_no_other_device.json; grep published_by_device cairn/devices/system_rackmount/tools/*/intention+why.json"
+    },
+    {
+      "when": "2026-12-05",
+      "saw": "with the repair, the proof ran green under bin/cairn test in a scratch worktree; with _published_tool hollowed to admit everything, tooth test_a_reach_past_a_published_tool_still_reds red, returning only ['cairn/devices/cc/a.py:3 imports cairn.devices.other.core'] (the unpublished-tool reach went unseen)",
+      "how": "bin/cairn test cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py, scratch CAIRN_INSTANCE_ROOT, in ~/.akien/temp/reloc/wt/cairn"
     }
   ],
   "fixes": [
@@ -27,17 +38,54 @@
   "outcomes": [
     {
       "n": 1,
-      "claim": "the proof reseals green",
-      "writes_to": [],
-      "reads": [],
+      "claim": "test_no_cc_file_imports_another_device reads green over cc: the 8 imports of cairn.devices.system_rackmount.tools.host and .launch pass because those charters say published_by_device, and any other cross-device import still reds",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/tools/host/intention+why.json",
+        "cairn/devices/system_rackmount/tools/launch/intention+why.json",
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
       "after": []
     },
     {
       "n": 2,
-      "text": "D1 (the /sorted builder_check): Find why cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py reds and fix it so that the proof reseals green. Keys: red:cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py::test_no_cc_file_imports_another_device.",
-      "writes_to": [],
+      "claim": "test_a_reach_past_a_published_tool_still_reds: in a scratch tree, a cc import of another device's unpublished tool and of its bare module both red, and the import through its published tool does not; a guard that admits everything reds this tooth",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py"
+      ],
       "reads": [],
       "after": []
+    },
+    {
+      "n": 3,
+      "claim": "the proof reseals green",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py",
+        "cairn/devices/cc/validations/test_cc_proofs_reach_no_other_device.json"
+      ],
+      "reads": [],
+      "after": [
+        1,
+        2
+      ]
     }
+  ],
+  "constraints": [
+    {
+      "text": "the guard is not narrowed and no path is exempted: admission is read from the tool's charter key published_by_device, never from a list",
+      "source": "the orchestrator, 2026-12-05",
+      "kind": "how"
+    },
+    {
+      "text": "RULE 1 (outline 19.6, 19.6.1): a device's public interface is the bus plus any client tool it publishes",
+      "source": "outline 19.6.1",
+      "kind": "how"
+    }
+  ],
+  "writes_to": [
+    "cairn/devices/cc/proofs/test_cc_proofs_reach_no_other_device.py",
+    "cairn/devices/cc/validations/test_cc_proofs_reach_no_other_device.json"
   ]
 }
