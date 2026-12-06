@@ -19,7 +19,9 @@ and is not answered here.**
 - Q#176 asks how live is pinned under the testing overlay (outline 4.3.1.5.1.5.2(4)). Neither answer
   changes which file this proof reads or what its SCANS line says.
 - The same disposition stands for open-ec18886b146d (cf1536959653) and open-fd1e64d61ed1 (51a85a5c6f43).
-  The 14 sibling SCANS backfills cast the same day did not touch Q#176.
+  Of the 14 sibling SCANS backfills cast the same day, one more touched Q#176 the same way:
+  open-900813391a76 (cfacad08032f, operator). It was answered the same way. (Corrected 2026-12-06: the
+  first version of this record said none did. It was written before the last ten were cast.)
 
 ## Disposition
 
