@@ -1,0 +1,39 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "A beat or post-merge restart was measured and ruled out: the beat sees no drain and a land commit fires no post-merge. Only the server sees what it holds, so the bus ends itself.",
+      "hidden_assumption": "that nothing holds in_flight open forever: measured, in_flight counts only requests being answered and the drain cap cuts an overlong one.",
+      "prior_art": "1029d5146152 built the drain (_InFlight, _drain_then_stop) the self-end reuses; c234aae2c0b9's idle exit is the scratch-only precedent of a bus ending itself.",
+      "real_collision": "none: the shutdown verb and scratch replace are unchanged; (a3), no client sends shutdown to the live home, lands after this."
+    },
+    "exit": "routed_forward",
+    "falsifier": {
+      "clauses": [
+        "at a live (non-scratch) home, a request that finds the bus stale by its code is served, and its answer carries code_stale and never stale",
+        "a request in flight when the bus goes stale gets its own answer, the bus stays up while it is held, and it exits within 10 s of the last answer",
+        "that exit writes exactly one stop line, cause 'stale, drained'",
+        "a scratch home's stale bus still answers stale and does not end itself"
+      ]
+    },
+    "from_idea": "none, because the orchestrator ordered it 2026-12-07 from the trouble ~/.cairn/logs/cc/0/20261207.171715.417328.cc.raise_trouble.json",
+    "how": "cairn/devices/cairn/machines/bus/server.py: serve() sets BusProcess.serves_stale for a non-scratch bus. answer() then serves a request that finds the bus stale by code_stamp, flagging code_stale in the reply (never stale, which the client replaces on); a root mismatch still refuses. After each answer the handler checks: stale by code, nothing held, not draining -> it begins the drain (so a caller arriving in that moment is served and waited for), records cause 'stale, drained', and ends through the shutdown verb's own _drain_then_stop (final_flush, then serve_forever ends). The next client's ensure_bus spawns the new code through the existing _spawn. A scratch bus is unchanged. A new proof cairn/devices/cairn/machines/bus/proofs/test_a_stale_live_bus_ends_itself_when_drained.py plants a stale live home with a request in flight. The bus proofs sealed over server.py reseal.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 6 (the bus owns its own life), Law 7 (a live-bus stop mid-crossing is a record-of-truth failure) and Law 4 (the restart is physics in the bus, not a client's policy)",
+    "what": "the live bus, stale only by its code, serves on and ends itself once nothing is held, so no client has to shut it down."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "the live bus ends itself when stale and drained."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "576349076918",
+  "skill": "intent",
+  "title": "the live bus, stale only by its code, serves on and ends itself once nothing is held, so no client has to shut it down.",
+  "trace_id": "87f41bed4479",
+  "when": "2026-12-07T13:23:48.247951"
+}
