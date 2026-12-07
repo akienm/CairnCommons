@@ -1,0 +1,144 @@
+{
+  "ticket": "503a3f419f29",
+  "at": "2026-12-07T20:35:10+00:00",
+  "ran": true,
+  "model": "claude-haiku-4-5-20251001",
+  "reads": 3,
+  "meta": [
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.20549109999999998,
+      "duration_ms": 125789,
+      "is_error": false,
+      "session_id": "5d249ce0-8cbf-4e95-95d7-c2d962697c62",
+      "duration_api_ms": 123374,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 68851,
+        "output_tokens": 13381,
+        "thinking_tokens": 12874
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.1928901,
+      "duration_ms": 101376,
+      "is_error": false,
+      "session_id": "ade6d875-4140-4cd9-a357-87e0db76de4e",
+      "duration_api_ms": 98986,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 68848,
+        "output_tokens": 10862,
+        "thinking_tokens": 10654
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.19191809999999998,
+      "duration_ms": 103714,
+      "is_error": false,
+      "session_id": "06e4a7b4-d29e-49c1-bf8f-166c6587e754",
+      "duration_api_ms": 101321,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 68852,
+        "output_tokens": 10666,
+        "thinking_tokens": 10507
+      }
+    }
+  ],
+  "outline_path": "/home/akien/dev/src/cairn/cairn/devices/cairn/requirements",
+  "outline_sha256": "133832122bf378a7f3d6ccc800d2b00c984da86be35aa505c09e31eb28bad4fe",
+  "ticket_sha256": "c4fe9decc19134fa0b7924705c0f17041c43dfb9f7ed24261e90b57728701075",
+  "touches": [
+    {
+      "number": "5.5",
+      "text": "bus (machine)"
+    },
+    {
+      "number": "5.5.3",
+      "text": "INTENTION:"
+    },
+    {
+      "number": "5.5.3.2",
+      "text": "Every part is its own process: the bus, each shim, each device, the ground loop. Any one can be stopped and restarted alone while the rest run on. WHY: a self-modifying system needs that."
+    },
+    {
+      "number": "5.5.3.8",
+      "text": "One bus per cairn instance, not per host. Each box runs its own bus, and the buses talk to one another, so a device always talks to the bus on its own box; together they are the instance's one bus. A device runs on one box; the other boxes reach it over the buses. No box needs a full set of devices. WHY: so the instance can run several heavy tasks at once across boxes."
+    },
+    {
+      "number": "5.5.3.9",
+      "text": "A shim waking its device never takes more than 60 s. A sync caller waits at most 60 s for the wake, then gets \"not now\" back; a wake that misses 60 s is a trouble. 600 s is the limit for an inference call to come back, not for a wake."
+    },
+    {
+      "number": "5.3.5",
+      "text": "There is no central supervisor. Each part starts what it needs by trying to use it: sending a message starts the bus if it is down, a message arriving wakes its shim, the shim wakes its device. Many very small supervisors, each one detect-and-start. WHY: a supervisor is one more thing to keep up, and the system must come up from any part that is touched."
+    },
+    {
+      "number": "5.3.5.1",
+      "text": "The detect-and-start lives in one tool, the waker, and it sits inside connect: every client's connect is a wake attempt, so no caller can forget one. A probe watches and reports; the waker acts."
+    },
+    {
+      "number": "5.3.5.2",
+      "text": "Two callers waking the same part at once start only one: the part that binds its socket first is the only one; a second copy finds it taken and exits quietly (as the ground loop does, 5.6.4.3)."
+    },
+    {
+      "number": "5.3.5.4",
+      "text": "A wake waits until the part answers, at most 60 s (5.5.3.9). Repeated failures back off, then file a trouble (5.8.3.2.2), so a crash loop cannot spin."
+    },
+    {
+      "number": "2.3.2.1",
+      "text": "A device may own other processes besides its own; they are inside its boundary. Eg Cairn owns the bus process and the ground loop."
+    },
+    {
+      "number": "2.3.7.1.4",
+      "text": "Scratch bus: a proof needs a bus it controls (a real store, stub devices, nobody live listening), so the cairn device publishes scratch_bus, the way db_domain's client carries scratch()."
+    },
+    {
+      "number": "19.6",
+      "text": "RULE 1, ENCAPSULATION: every component talks to every other only through that component's public interface: a device's is the bus plus any client tool it publishes; a machine's or tool's is what its entry declares. Nothing outside a device reaches into its code, skills included. A ticket builds inside its own component, and its proofs measure only that component. WHY: it limits a change to the component that made it."
+    },
+    {
+      "number": "5.3.5.3",
+      "text": "What the waker starts outlives whoever started it (detached, or through systemd-run --user, which gives it its own memory cap and log while still deciding nothing). Restarting a shim never takes down the bus it once woke."
+    },
+    {
+      "number": "5.6.4.2",
+      "text": "It re-starts itself when its own files change, unless COMMAND_DO_NOT_RESTART is set. COMMAND_EXIT stops it with exit code 0."
+    },
+    {
+      "number": "5.3.2",
+      "text": "Owns the foundational components: bus (5.5), ground loop (5.6), rack (5.7), shims (5.8) and the scheduler in them (5.9), launcher (5.4)."
+    },
+    {
+      "number": "5.5.3.8.1",
+      "text": "Every box runs all the foundational things: a bus, a ground loop, the shims. They are the Cairn device's machines, and there is only one Cairn device: a singleton within the swarm, owning them on every box. WHY: Cairn is the system in aggregate, which is not the same thing as the host (6.6); a box is part of the host, and the swarm of boxes is still one Cairn."
+    },
+    {
+      "number": "5.5.3.10",
+      "text": "A message is addressed to a name (a device instance), never to a connection. A shim that restarts reconnects and answers to the same name, so restarting it never restarts the bus."
+    }
+  ],
+  "conflicts": [],
+  "open_questions": [],
+  "unresolved": [
+    "Law 4",
+    "Law 6",
+    "Law 7"
+  ],
+  "questions_opened": [],
+  "questions_already_open": [],
+  "questions_already_answered": [],
+  "misquoted": []
+}
