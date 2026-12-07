@@ -1,0 +1,153 @@
+{
+  "ticket": "df67dc4d0e0b",
+  "at": "2026-12-07T18:25:02+00:00",
+  "ran": true,
+  "model": "claude-haiku-4-5-20251001",
+  "reads": 3,
+  "meta": [
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.1816221,
+      "duration_ms": 68283,
+      "is_error": false,
+      "session_id": "90a2c3b1-e8d5-4f01-99fa-b472a1736fb8",
+      "duration_api_ms": 65855,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 73354,
+        "output_tokens": 6806,
+        "thinking_tokens": 6597
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.17502510000000002,
+      "duration_ms": 56761,
+      "is_error": false,
+      "session_id": "372b4697-061e-4493-aeac-ebc76f8b6fad",
+      "duration_api_ms": 54462,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 73358,
+        "output_tokens": 5485,
+        "thinking_tokens": 5289
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.22285110000000002,
+      "duration_ms": 129159,
+      "is_error": false,
+      "session_id": "0bef3ef5-5b0d-4c36-a48a-b9af09cd12a3",
+      "duration_api_ms": 126708,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 73356,
+        "output_tokens": 15051,
+        "thinking_tokens": 14793
+      }
+    }
+  ],
+  "outline_path": "/home/akien/dev/src/cairn/cairn/devices/cairn/requirements",
+  "outline_sha256": "133832122bf378a7f3d6ccc800d2b00c984da86be35aa505c09e31eb28bad4fe",
+  "ticket_sha256": "19e57622750534051540e18df81741176c26c2af67ff4eafbc3d3c634865b433",
+  "touches": [
+    {
+      "number": "2.3.7.1.4",
+      "text": "Scratch bus: a proof needs a bus it controls (a real store, stub devices, nobody live listening), so the cairn device publishes scratch_bus, the way db_domain's client carries scratch()."
+    },
+    {
+      "number": "5.3.5",
+      "text": "There is no central supervisor. Each part starts what it needs by trying to use it: sending a message starts the bus if it is down, a message arriving wakes its shim, the shim wakes its device. Many very small supervisors, each one detect-and-start. WHY: a supervisor is one more thing to keep up, and the system must come up from any part that is touched."
+    },
+    {
+      "number": "5.3.5.1",
+      "text": "The detect-and-start lives in one tool, the waker, and it sits inside connect: every client's connect is a wake attempt, so no caller can forget one. A probe watches and reports; the waker acts."
+    },
+    {
+      "number": "5.3.5.2",
+      "text": "Two callers waking the same part at once start only one: the part that binds its socket first is the only one; a second copy finds it taken and exits quietly (as the ground loop does, 5.6.4.3)."
+    },
+    {
+      "number": "5.3.5.3",
+      "text": "What the waker starts outlives whoever started it (detached, or through systemd-run --user, which gives it its own memory cap and log while still deciding nothing). Restarting a shim never takes down the bus it once woke."
+    },
+    {
+      "number": "5.5.3.8",
+      "text": "One bus per cairn instance, not per host. Each box runs its own bus, and the buses talk to one another, so a device always talks to the bus on its own box; together they are the instance's one bus. A device runs on one box; the other boxes reach it over the buses. No box needs a full set of devices. WHY: so the instance can run several heavy tasks at once across boxes."
+    },
+    {
+      "number": "5.5.3.8.1",
+      "text": "Every box runs all the foundational things: a bus, a ground loop, the shims. They are the Cairn device's machines, and there is only one Cairn device: a singleton within the swarm, owning them on every box. WHY: Cairn is the system in aggregate, which is not the same thing as the host (6.6); a box is part of the host, and the swarm of boxes is still one Cairn."
+    },
+    {
+      "number": "5.8.3.2",
+      "text": "The shim always starts its device. Nothing else does."
+    },
+    {
+      "number": "17.3",
+      "text": "bus_client: gets a process onto the bus (reach a device, or connect). Its connect is a wake attempt (5.3.5.1). USERS: every process that speaks."
+    },
+    {
+      "number": "17.11.6",
+      "text": "The inspectors are not assumed correct; they are examined when they refuse. After a gate refuses, an LLM sets the refusing sieve's intention and why beside the ticket's intention and why and asks: is this sieve the best we can do right now? If yes, the ticket changes. If no, the sieve is fixed through its own ticket and proof. Either way the system improves. WHY: a disagreement becomes an update to an intention or its implementation, never a conversation about procedure. The sieves stay deterministic and never weigh a why; the LLM check comes only after a failure, and it is never a lock pick because it has no third outcome. Nothing passes a ticket over a red."
+    },
+    {
+      "number": "19.6",
+      "text": "RULE 1, ENCAPSULATION: every component talks to every other only through that component's public interface: a device's is the bus plus any client tool it publishes; a machine's or tool's is what its entry declares. Nothing outside a device reaches into its code, skills included. A ticket builds inside its own component, and its proofs measure only that component. WHY: it limits a change to the component that made it."
+    },
+    {
+      "number": "1.3.1",
+      "text": "Tool: a complete primitive. Has users, not an owner. Owns no state of its own. May use any library, other tools included. Lives in cairn/tools/ (17). Its data for a holder lives under that holder: ~/.cairn/devices/<device>/<instance>/tools/<tool>/. WHY: the rule keeps encapsulation useful inside our world, so the system stays within the complexity CC can manage. Forbidding libraries would forbid opening files. -amm"
+    },
+    {
+      "number": "1.3.7",
+      "text": "Code that is no longer needed is deleted. Git history keeps it if we ever need it back."
+    },
+    {
+      "number": "2.3.7",
+      "text": "A device talks to other devices only over the bus, never by importing them."
+    },
+    {
+      "number": "5.3.5.2.1",
+      "text": "The second copy exits SILENTLY; refusing loudly has no reason behind it. A --force switch means \"don't exit if another is running: kill the other and take over\", for replacing a running older version with a newer one. This is the ground loop's rule; CC's reading is that it holds for every host singleton (bus, rack, a device name). - CC"
+    },
+    {
+      "number": "5.5.3",
+      "text": "INTENTION:"
+    },
+    {
+      "number": "19.6.1",
+      "text": "Physics: the encapsulation_holds sieve in build_inspector, a device-path check. Code in device bar may not import cairn.devices.foo except a tool foo publishes. Inside one device nothing is checked."
+    },
+    {
+      "number": "5.5.3.10",
+      "text": "A message is addressed to a name (a device instance), never to a connection. A shim that restarts reconnects and answers to the same name, so restarting it never restarts the bus."
+    }
+  ],
+  "conflicts": [
+    {
+      "number": "5.3.5.2.1",
+      "text": "The second copy exits SILENTLY; refusing loudly has no reason behind it. A --force switch means \"don't exit if another is running: kill the other and take over\", for replacing a running older version with a newer one. This is the ground loop's rule; CC's reading is that it holds for every host singleton (bus, rack, a device name). - CC",
+      "ticket_says": "raises BusStale naming both roots and CAIRN_BUS_HOME=",
+      "why": "The outline prescribes that a second caller finding the resource taken should 'exit SILENTLY; refusing loudly has no reason behind it.' The ticket refuses loudly (raising BusStale with diagnostic details) when a foreign-root client detects a stale live bus. This violates the outline's stated principle that loud refusals are unjustified for duplicate/singleton scenarios."
+    }
+  ],
+  "open_questions": [],
+  "unresolved": [],
+  "questions_opened": [],
+  "questions_already_open": [
+    "open-e15fa5855008"
+  ],
+  "questions_already_answered": [],
+  "misquoted": []
+}
