@@ -5,7 +5,7 @@
   "intention": "a live bus that drains for new code neither strands a held write nor drops an accepted request.",
   "why": "Measured 2026-12-07 on akiendelllinux: 9376fc60cdcf's land stopped 'ConnectionError: the bus process closed the socket without an answer' (bus_client/remote.py:194). ~/.cairn/logs/bus.log line 20254: bus: stop {\"at\": \"2026-12-07T22:03:27+00:00\", \"pid\": 1348814, \"cause\": \"stale, drained\", \"detail\": {\"stamp\": 1796677726.5547976, \"code_stamp\": 1796680999.9040475}}. code_stamp is 22:03:19Z, the land's own write of house *.py. In the same second (22:03:27Z) codemother's commons machine journaled and staged a cast on the ticket from its queue worker (commons/gate.py _run <- _settle <- _work), and the bus exited before the worker committed: CairnCommons stood 'M  .artifact-journal.jsonl' and 'M  tickets/9376...json' (committed by hand as 64f507a3b). The drain that ended the bus is 503a3f419f29's (PROVED 2026-12-07): server.py _end_if_stale_and_drained begins it when in_flight.count is 0, and _drain_then_stop waits only on in_flight, then shuts the server down while the listener still accepts. Every land that writes house *.py makes the live bus stale mid-land, so the race can hit any land (the orchestrator, 2026-12-07). Recorded at CairnCommons/measurements/a-reversed-land-leaves-what-its-reseal-wrote.jsonl, the commons-machine row (n=2 for that writer: 0131bceeb193, 9376fc60cdcf), commit 1f3dd13c0.",
   "traces_to": "Law 7 (a live-bus stop mid-crossing strands a record of truth), Law 6 (the bus owns its own life; only the server sees what it holds) and Law 4 (the restart's safety is physics in the bus)",
-  "how": "cairn/devices/cairn/machines/bus/server.py: (1) the stale drain waits on everything the bus holds: requests in flight, asks unanswered (bus._asked) and envelopes undelivered (bus._pending), the set _standing() already names (less a spec-held wiring, which never clears), so a deferred device's reply to an ask lands before the exit; the drain cap still bounds it. (2) The drain stops accepting before its final held check: the listener closes, then the held set is read once more, then final_flush and exit; a connection is held from accept, not from in_flight.enter, so a request accepted before the close is answered and one after it meets a refused connect, which ensure_bus answers by spawning. Red-first proof cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py reuses cairn/devices/cairn/machines/bus/proofs/test_a_stale_live_bus_ends_itself_when_drained.py's driver shape (a real bus at a scratch home served as live, testing ops added by the driver).",
+  "how": "cairn/devices/cairn/machines/bus/server.py: _InFlight counts connections from accept (_HomeWatch.process_request -> opened, shutdown_request -> closed) and its wait takes asks= (a count of the bus's ask book, bus._asked, which holds an ask until its reply) and door_shut=. The stale drain (_drain_then_stop) waits on held requests AND unanswered asks with the door open (a newer caller is still served, 1029d5146152); then shut_door() unlinks the paths a dial finds this bus by (the socket and its <home>/bus.sock link, or the TCP port file), and a last wait counts held requests, asks, and connections accepted whose request is not yet read, and returns only after _DOOR_SETTLE_S (0.25 s, labeled a HYPOTHESIS in the code) of nothing standing, so a dial already in the backlog is answered. A dial after the shut meets a refused connect (ensure_bus spawns). The drain cap (CAIRN_BUS_DRAIN_S) bounds both waits. Deviation from the cast HOW, recorded: envelopes undelivered (bus._pending) are NOT waited on: final_flush persists the ring and the next bus refolds it, so they are not stranded, and a live bus's pending mail for an absent receiver would hold the drain to its cap. New proof cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py; the 25 proofs whose seals fingerprint server.py reseal.",
   "outcomes": [
     {
       "n": 1,
@@ -44,14 +44,62 @@
     "cairn/devices/cairn/machines/bus/server.py",
     "cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py",
     "cairn/devices/cairn/machines/bus/validations/test_a_stale_drain_strands_nothing.json",
-    "cairn/devices/cairn/machines/bus/validations/test_a_stale_live_bus_ends_itself_when_drained.json"
+    "cairn/devices/cairn/machines/bus/validations/test_a_bounce_leaves_a_line_that_outlives_its_scratch_home.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_child_of_the_bus_starts_with_the_stop_signals_unblocked.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_gone_clients_request_is_not_run.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_reply_across_a_bus_stop_is_receipted.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_scratch_bus_socket_does_not_ride_tmpdir.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_scratch_bus_with_no_caller_ends_itself.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_second_bus_exits_quietly_and_force_replaces_it.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_shutdown_drains_what_it_holds.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_stale_live_bus_ends_itself_when_drained.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_test_bounce_is_disposed_not_raised.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_wake_never_waits_under_the_hold_lock.json",
+    "cairn/devices/cairn/machines/bus/validations/test_bus_proofs_measure_only_the_bus.json",
+    "cairn/devices/cairn/machines/bus/validations/test_every_stop_records_its_cause.json",
+    "cairn/devices/cairn/machines/bus/validations/test_inference_rides_the_bus.json",
+    "cairn/devices/cairn/machines/bus/validations/test_mail_in_delivery_is_never_bounced.json",
+    "cairn/devices/cairn/machines/bus/validations/test_mail_that_stands_600s_raises.json",
+    "cairn/devices/cairn/machines/bus/validations/test_mail_without_a_receiver.json",
+    "cairn/devices/cairn/machines/bus/validations/test_one_bus_process.json",
+    "cairn/devices/cairn/machines/bus/validations/test_ring.json",
+    "cairn/devices/cairn/machines/bus/validations/test_serve_returns_after_its_threads.json",
+    "cairn/devices/cairn/machines/bus/validations/test_stood_test_mail_is_disposed_not_raised.json",
+    "cairn/devices/cairn/machines/bus/validations/test_the_bus_names_its_host_through_the_system_device.json",
+    "cairn/devices/cairn/machines/bus/validations/test_the_bus_speaks_tcp.json",
+    "cairn/devices/cairn/machines/bus/validations/test_two_shims_ask_each_other.json",
+    "cairn/devices/cairn/validations/test_trouble_panel.json"
   ],
   "bounds": {
     "in": [
       "cairn/devices/cairn/machines/bus/server.py",
       "cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py",
       "cairn/devices/cairn/machines/bus/validations/test_a_stale_drain_strands_nothing.json",
-      "cairn/devices/cairn/machines/bus/validations/test_a_stale_live_bus_ends_itself_when_drained.json"
+      "cairn/devices/cairn/machines/bus/validations/test_a_bounce_leaves_a_line_that_outlives_its_scratch_home.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_child_of_the_bus_starts_with_the_stop_signals_unblocked.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_gone_clients_request_is_not_run.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_reply_across_a_bus_stop_is_receipted.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_scratch_bus_socket_does_not_ride_tmpdir.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_scratch_bus_with_no_caller_ends_itself.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_second_bus_exits_quietly_and_force_replaces_it.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_shutdown_drains_what_it_holds.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_stale_live_bus_ends_itself_when_drained.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_test_bounce_is_disposed_not_raised.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_wake_never_waits_under_the_hold_lock.json",
+      "cairn/devices/cairn/machines/bus/validations/test_bus_proofs_measure_only_the_bus.json",
+      "cairn/devices/cairn/machines/bus/validations/test_every_stop_records_its_cause.json",
+      "cairn/devices/cairn/machines/bus/validations/test_inference_rides_the_bus.json",
+      "cairn/devices/cairn/machines/bus/validations/test_mail_in_delivery_is_never_bounced.json",
+      "cairn/devices/cairn/machines/bus/validations/test_mail_that_stands_600s_raises.json",
+      "cairn/devices/cairn/machines/bus/validations/test_mail_without_a_receiver.json",
+      "cairn/devices/cairn/machines/bus/validations/test_one_bus_process.json",
+      "cairn/devices/cairn/machines/bus/validations/test_ring.json",
+      "cairn/devices/cairn/machines/bus/validations/test_serve_returns_after_its_threads.json",
+      "cairn/devices/cairn/machines/bus/validations/test_stood_test_mail_is_disposed_not_raised.json",
+      "cairn/devices/cairn/machines/bus/validations/test_the_bus_names_its_host_through_the_system_device.json",
+      "cairn/devices/cairn/machines/bus/validations/test_the_bus_speaks_tcp.json",
+      "cairn/devices/cairn/machines/bus/validations/test_two_shims_ask_each_other.json",
+      "cairn/devices/cairn/validations/test_trouble_panel.json"
     ],
     "out": [
       "every other component"
@@ -62,6 +110,11 @@
       "when": "2026-12-07",
       "saw": "9376fc60cdcf's land stopped 'ConnectionError: the bus process closed the socket without an answer' (bus_client/remote.py:194). ~/.cairn/logs/bus.log line 20254: bus: stop {\"at\": \"2026-12-07T22:03:27+00:00\", \"pid\": 1348814, \"cause\": \"stale, drained\", \"detail\": {\"stamp\": 1796677726.5547976, \"code_stamp\": 1796680999.9040475}}. code_stamp is 22:03:19Z, the land's own write of house *.py. In the same second (22:03:27Z) codemother's commons machine journaled and staged a cast on the ticket from its queue worker (commons/gate.py _run <- _settle <- _work), and the bus exited before the worker committed: CairnCommons stood 'M  .artifact-journal.jsonl' and 'M  tickets/9376...json' (committed by hand as 64f507a3b). The drain that ended the bus is 503a3f419f29's (PROVED 2026-12-07): server.py _end_if_stale_and_drained begins it when in_flight.count is 0, and _drain_then_stop waits only on in_flight, then shuts the server down while the listener still accepts",
       "how": "runHland.c7b.out; bus.log line 20254; git status/diff --cached in CairnCommons; journal stack fields"
+    },
+    {
+      "when": "2026-12-07",
+      "saw": "red-first in worktree ~/.akien/temp/xDR (rundr.sh, outDR.out): over main BOTH teeth FAIL \u2014 tooth 1 'the bus ended while it held an unanswered ask', tooth 2 'a request racing the drain got neither its answer nor a refused connect: ConnectionResetError / ConnectionError: the bus process closed the socket without an answer' (8 of 8 racers, the exact error of 9376fc60cdcf's land stop). hollow-asks (door only, no asks= wait) reds tooth 1 and greens tooth 2; hollow-door (asks only, no shut_door / open count) greens tooth 1 and reds tooth 2; green 2/2. Neighbours over the build: 503a's 4/4, test_a_shutdown_drains_what_it_holds 5 passed, test_a_gone_clients_request_is_not_run 3 passed, test_a_scratch_bus_socket_does_not_ride_tmpdir 5 passed. Two measured corrections on the way: tooth 2 widens the window from the drain's last look to the exit by a driver whose final_flush sleeps 1 s (unwidened, eight racers over three lives never landed in it) and starts racing 0.2 s after the stale trigger (else the first racer holds a request before the drain begins and none ever meets the door: 120 answered, 0 refused); and a first build counting every open connection in the last look held test_the_drain_cap_cuts_and_names_what_it_held's capped request as a connection, so the last wait now counts only connections whose request is not yet entered",
+      "how": "bin/cairn test --exec over each stage in ~/.akien/temp/xDR/cairn; ~/.akien/temp/reloc/src/outDR.out"
     }
   ]
 }
