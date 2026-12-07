@@ -1,0 +1,67 @@
+{
+  "id": "ffc5f97a4382",
+  "title": "a stale bus drain strands nothing: it waits on held asks, and closes its door before its last look",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "a live bus that drains for new code neither strands a held write nor drops an accepted request.",
+  "why": "Measured 2026-12-07 on akiendelllinux: 9376fc60cdcf's land stopped 'ConnectionError: the bus process closed the socket without an answer' (bus_client/remote.py:194). ~/.cairn/logs/bus.log line 20254: bus: stop {\"at\": \"2026-12-07T22:03:27+00:00\", \"pid\": 1348814, \"cause\": \"stale, drained\", \"detail\": {\"stamp\": 1796677726.5547976, \"code_stamp\": 1796680999.9040475}}. code_stamp is 22:03:19Z, the land's own write of house *.py. In the same second (22:03:27Z) codemother's commons machine journaled and staged a cast on the ticket from its queue worker (commons/gate.py _run <- _settle <- _work), and the bus exited before the worker committed: CairnCommons stood 'M  .artifact-journal.jsonl' and 'M  tickets/9376...json' (committed by hand as 64f507a3b). The drain that ended the bus is 503a3f419f29's (PROVED 2026-12-07): server.py _end_if_stale_and_drained begins it when in_flight.count is 0, and _drain_then_stop waits only on in_flight, then shuts the server down while the listener still accepts. Every land that writes house *.py makes the live bus stale mid-land, so the race can hit any land (the orchestrator, 2026-12-07). Recorded at CairnCommons/measurements/a-reversed-land-leaves-what-its-reseal-wrote.jsonl, the commons-machine row (n=2 for that writer: 0131bceeb193, 9376fc60cdcf), commit 1f3dd13c0.",
+  "traces_to": "Law 7 (a live-bus stop mid-crossing strands a record of truth), Law 6 (the bus owns its own life; only the server sees what it holds) and Law 4 (the restart's safety is physics in the bus)",
+  "how": "cairn/devices/cairn/machines/bus/server.py: (1) the stale drain waits on everything the bus holds: requests in flight, asks unanswered (bus._asked) and envelopes undelivered (bus._pending), the set _standing() already names (less a spec-held wiring, which never clears), so a deferred device's reply to an ask lands before the exit; the drain cap still bounds it. (2) The drain stops accepting before its final held check: the listener closes, then the held set is read once more, then final_flush and exit; a connection is held from accept, not from in_flight.enter, so a request accepted before the close is answered and one after it meets a refused connect, which ensure_bus answers by spawning. Red-first proof cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py reuses cairn/devices/cairn/machines/bus/proofs/test_a_stale_live_bus_ends_itself_when_drained.py's driver shape (a real bus at a scratch home served as live, testing ops added by the driver).",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a bus made stale by code while a hosted device holds an ask it will answer later (a deferred reply_to, as codemother's commons machine answers queueme) does not exit until that reply is delivered; the asker gets its answer, and the stop line, cause 'stale, drained', is written after it",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a request that races the stale drain (sent in a loop while the drain ends the bus) gets either its own answer or a refused connect (ConnectionRefusedError / FileNotFoundError at connect), never 'the bus process closed the socket without an answer'",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "RULE 1 (outline 19.6): a ticket builds inside its own component, and its proofs measure only that component",
+    "no code outside cairn/devices/cairn/machines/bus changes; the bus does not import codemother: an ask's reply is seen through the bus's own ask book",
+    "red first: each tooth reds over main",
+    "one hollow per tooth",
+    "503a3f419f29's four teeth stay green",
+    "the drain cap (CAIRN_BUS_DRAIN_S) still bounds every wait"
+  ],
+  "writes_to": [
+    "cairn/devices/cairn/machines/bus/server.py",
+    "cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py",
+    "cairn/devices/cairn/machines/bus/validations/test_a_stale_drain_strands_nothing.json",
+    "cairn/devices/cairn/machines/bus/validations/test_a_stale_live_bus_ends_itself_when_drained.json"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/server.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_stale_drain_strands_nothing.py",
+      "cairn/devices/cairn/machines/bus/validations/test_a_stale_drain_strands_nothing.json",
+      "cairn/devices/cairn/machines/bus/validations/test_a_stale_live_bus_ends_itself_when_drained.json"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-07",
+      "saw": "9376fc60cdcf's land stopped 'ConnectionError: the bus process closed the socket without an answer' (bus_client/remote.py:194). ~/.cairn/logs/bus.log line 20254: bus: stop {\"at\": \"2026-12-07T22:03:27+00:00\", \"pid\": 1348814, \"cause\": \"stale, drained\", \"detail\": {\"stamp\": 1796677726.5547976, \"code_stamp\": 1796680999.9040475}}. code_stamp is 22:03:19Z, the land's own write of house *.py. In the same second (22:03:27Z) codemother's commons machine journaled and staged a cast on the ticket from its queue worker (commons/gate.py _run <- _settle <- _work), and the bus exited before the worker committed: CairnCommons stood 'M  .artifact-journal.jsonl' and 'M  tickets/9376...json' (committed by hand as 64f507a3b). The drain that ended the bus is 503a3f419f29's (PROVED 2026-12-07): server.py _end_if_stale_and_drained begins it when in_flight.count is 0, and _drain_then_stop waits only on in_flight, then shuts the server down while the listener still accepts",
+      "how": "runHland.c7b.out; bus.log line 20254; git status/diff --cached in CairnCommons; journal stack fields"
+    }
+  ]
+}
