@@ -1,0 +1,37 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Running the seal sweep inside the sealed subprocess would reach only cairn_testing and lose the live sweep; sweeping both from the tester process keeps both. A store-level sweep_scratch(database=...) would touch db_domain, a second component; the store's call-time routing already gives the tester the connection. Looked; this is it.",
+      "hidden_assumption": "that setting the tester's own test-id variable around one store.connect() call has no other effect; the store reads it at call time only (store.database_name docstring), and it is restored in the same act.",
+      "prior_art": "201a37bf1613 built the sweep; e4fd7f28faaf made cairn_testing a test run's database; this joins the two.",
+      "real_collision": "none: a test run's never-live contract holds, because under a test id the sweep reaches cairn_testing alone."
+    },
+    "exit": "routed_forward",
+    "falsifier": {
+      "clauses": [
+        "with no test id (the tester process), the pre-seal sweep drops a dead minter's scratch table in cairn_testing and names it",
+        "the sweep's evidence names each database swept and what it dropped there: the live database and cairn_testing with no test id, cairn_testing alone under a test run"
+      ]
+    },
+    "from_idea": "none, because the orchestrator queued it 2026-12-07 on the measured row 2 of CairnCommons/measurements/a-reversed-land-leaves-what-its-reseal-wrote.jsonl",
+    "how": "cairn/devices/tester/scratch_sweep.py: sweep() sweeps store.database_name() and, when that is not cairn_testing (no test id: the tester process), cairn_testing too. The testing connection opens through store.connect(), the store's own route by the test id read at call time, with the tester's own runs.ENV set around that one call and restored in the same act; store.sweep_scratch(conn=...) sweeps it. Under a test run the sweep reaches cairn_testing alone, as before, never live. The evidence keeps dropped and tables (summed) and adds databases: {name: {dropped, tables} or {error}}, with a top-level error naming any database not reached. A new proof cairn/devices/tester/proofs/test_the_pre_seal_sweep_reaps_both_databases.py: a child under the run's test id mints a scratch table in cairn_testing and is killed; sweep() with the test id cleared (the tester's condition) must drop and name it. The tester seals over scratch_sweep.py reseal.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (a leak in the testing database was silent across every seal) and Law 8 (a seal's sweep evidence must say what it measured, database by database)",
+    "what": "The sweep the tester runs before every seal reaps dead-minter scratch tables in both the live database and cairn_testing."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "the seal's sweep now reaches cairn_testing, where proofs' scratch tables leak."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "91da80eb3f88",
+  "skill": "intent",
+  "title": "The sweep the tester runs before every seal reaps dead-minter scratch tables in both the live database and cairn_testing",
+  "trace_id": "55d2fbf2c163",
+  "when": "2026-12-08T01:24:59.790308"
+}
