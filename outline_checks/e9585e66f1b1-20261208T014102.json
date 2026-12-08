@@ -1,0 +1,152 @@
+{
+  "ticket": "e9585e66f1b1",
+  "at": "2026-12-08T01:41:02+00:00",
+  "ran": true,
+  "model": "claude-haiku-4-5-20251001",
+  "reads": 3,
+  "meta": [
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.1891131,
+      "duration_ms": 93685,
+      "is_error": false,
+      "session_id": "91873b85-443f-4c71-8aed-bb737c7e9395",
+      "duration_api_ms": 91247,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 69167,
+        "output_tokens": 9979,
+        "thinking_tokens": 9331
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.18171009999999999,
+      "duration_ms": 84027,
+      "is_error": false,
+      "session_id": "d1c1a9e7-8954-4224-8010-2755cf31f0d4",
+      "duration_api_ms": 81650,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 69173,
+        "output_tokens": 8496,
+        "thinking_tokens": 8294
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.2245851,
+      "duration_ms": 147309,
+      "is_error": false,
+      "session_id": "0720f275-16ff-4058-83e4-87da86823234",
+      "duration_api_ms": 144915,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 69163,
+        "output_tokens": 17075,
+        "thinking_tokens": 16415
+      }
+    }
+  ],
+  "outline_path": "/home/akien/dev/src/cairn/cairn/devices/cairn/requirements",
+  "outline_sha256": "a4977f20a2e941721316734f2de85fbd06fdf748161631e6b243e38951afebf2",
+  "ticket_sha256": "9a5a76bd5fdab59be9baa46fd79c8349e63adcd89099351b08b4ddf87fafeefa",
+  "touches": [
+    {
+      "number": "2.3.7",
+      "text": "A device talks to other devices only over the bus, never by importing them."
+    },
+    {
+      "number": "2.3.7.1.4",
+      "text": "Scratch bus: a proof needs a bus it controls (a real store, stub devices, nobody live listening), so the cairn device publishes scratch_bus, the way db_domain's client carries scratch()."
+    },
+    {
+      "number": "5.3.5",
+      "text": "There is no central supervisor. Each part starts what it needs by trying to use it: sending a message starts the bus if it is down, a message arriving wakes its shim, the shim wakes its device. Many very small supervisors, each one detect-and-start. WHY: a supervisor is one more thing to keep up, and the system must come up from any part that is touched."
+    },
+    {
+      "number": "5.3.5.1",
+      "text": "The detect-and-start lives in one tool, the waker, and it sits inside connect: every client's connect is a wake attempt, so no caller can forget one. A probe watches and reports; the waker acts."
+    },
+    {
+      "number": "5.3.5.4",
+      "text": "A wake waits until the part answers, at most 60 s (5.5.3.9). Repeated failures back off, then file a trouble (5.8.3.2.2), so a crash loop cannot spin."
+    },
+    {
+      "number": "5.5",
+      "text": "bus (machine)"
+    },
+    {
+      "number": "5.5.3",
+      "text": "INTENTION:"
+    },
+    {
+      "number": "5.5.3.2",
+      "text": "Every part is its own process: the bus, each shim, each device, the ground loop. Any one can be stopped and restarted alone while the rest run on. WHY: a self-modifying system needs that."
+    },
+    {
+      "number": "5.5.3.8",
+      "text": "One bus per cairn instance, not per host. Each box runs its own bus, and the buses talk to one another, so a device always talks to the bus on its own box; together they are the instance's one bus. A device runs on one box; the other boxes reach it over the buses. No box needs a full set of devices. WHY: so the instance can run several heavy tasks at once across boxes."
+    },
+    {
+      "number": "5.5.3.8.1",
+      "text": "Every box runs all the foundational things: a bus, a ground loop, the shims. They are the Cairn device's machines, and there is only one Cairn device: a singleton within the swarm, owning them on every box. WHY: Cairn is the system in aggregate, which is not the same thing as the host (6.6); a box is part of the host, and the swarm of boxes is still one Cairn."
+    },
+    {
+      "number": "5.5.3.10",
+      "text": "A message is addressed to a name (a device instance), never to a connection. A shim that restarts reconnects and answers to the same name, so restarting it never restarts the bus."
+    },
+    {
+      "number": "17.3",
+      "text": "bus_client: gets a process onto the bus (reach a device, or connect). Its connect is a wake attempt (5.3.5.1). USERS: every process that speaks."
+    },
+    {
+      "number": "19.6",
+      "text": "RULE 1, ENCAPSULATION: every component talks to every other only through that component's public interface: a device's is the bus plus any client tool it publishes; a machine's or tool's is what its entry declares. Nothing outside a device reaches into its code, skills included. A ticket builds inside its own component, and its proofs measure only that component. WHY: it limits a change to the component that made it."
+    },
+    {
+      "number": "2.3.7.1.7",
+      "text": "Recovery: bus clients from any checkout replaced the live bus because nothing declared which checkout is the house (bus.log 2026-12-07), so recovery declares the house root and publishes the house_root reader, the one way another device reads that declaration (ticket 9376fc60cdcf). - akienasus_cc_0 2.3.8Every device has the panes the base shim defines (17.1.3.5.2), drawn by the web server (15):"
+    },
+    {
+      "number": "5.3.5.3",
+      "text": "What the waker starts outlives whoever started it (detached, or through systemd-run --user, which gives it its own memory cap and log while still deciding nothing). Restarting a shim never takes down the bus it once woke."
+    },
+    {
+      "number": "9.4.2.3.3",
+      "text": "Seals: one current validation per proof, beside the proof. A seal holds while the code it measured is unchanged."
+    },
+    {
+      "number": "17.11.6",
+      "text": "The inspectors are not assumed correct; they are examined when they refuse. After a gate refuses, an LLM sets the refusing sieve's intention and why beside the ticket's intention and why and asks: is this sieve the best we can do right now? If yes, the ticket changes. If no, the sieve is fixed through its own ticket and proof. Either way the system improves. WHY: a disagreement becomes an update to an intention or its implementation, never a conversation about procedure. The sieves stay deterministic and never weigh a why; the LLM check comes only after a failure, and it is never a lock pick because it has no third outcome. Nothing passes a ticket over a red."
+    },
+    {
+      "number": "1.3.1",
+      "text": "Tool: a complete primitive. Has users, not an owner. Owns no state of its own. May use any library, other tools included. Lives in cairn/tools/ (17). Its data for a holder lives under that holder: ~/.cairn/devices/<device>/<instance>/tools/<tool>/. WHY: the rule keeps encapsulation useful inside our world, so the system stays within the complexity CC can manage. Forbidding libraries would forbid opening files. -amm"
+    },
+    {
+      "number": "1.3.2",
+      "text": "Machine: tools plus the glue that holds them together. Has an owner. Anything that calls a machine or device, or owns state it must gate, is a machine. Lives inside its device (cairn/devices/<device>/machines/<machine>/), or in cairn/machines/ when several devices hold one (16)."
+    },
+    {
+      "number": "5.5.3.1",
+      "text": "It is the only way devices talk to one another."
+    }
+  ],
+  "conflicts": [],
+  "open_questions": [],
+  "unresolved": [],
+  "questions_opened": [],
+  "questions_already_open": [],
+  "questions_already_answered": [],
+  "misquoted": []
+}
