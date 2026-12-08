@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-08 (yoga9i via the orchestrator; akienlivingroom by reading): bin/cmd/proofgate:59 builds _CAIRN = f\"{_REPO_ROOT}/bin/cairn\", which on Windows is C:(backslash)automation(backslash)local(backslash)cairn/bin/cairn; Git Bash eats the backslashes, so every rewritten proof run dies at exit 127. bin/proofs/test_a_bash_write_around_the_door_is_named_after_it_runs.py _script splices sys.executable and a tmp path unquoted into bash -c, exit 127 on Windows with or without any fix elsewhere. Load-bearing assumption: Git Bash resolves a C:/... forward-slash path; it does (the Bash tool runs C:/ paths daily on this box).",
+    "builder_check": "A Haiku builder needs: (a) proofgate:59 becomes _CAIRN = f\"{_REPO_ROOT.as_posix()}/bin/cairn\"; (b) test_proof_gate.py:111's expected rewrite uses the same as_posix form; (c) a new proof bin/proofs/test_proofgate_names_its_launcher_in_posix.py loads bin/cmd/proofgate by SourceFileLoader in a subprocess, judges a python3 proof command, asserts no backslash in the first word and that it exists, and on Windows runs `test -f` on it through the PATH bash; SCANS = [] and PROVES keyed by this ticket; (d) the neighbour proof's _script returns shlex-quoted as_posix paths, plus a tooth that bash-splits it; (e) run each proof only via bin/cairn test, never a whole suite on Windows. Everything is named.",
+    "children": "none, because the two sites both sit in the bin component at bin/cmd/proofgate and bin/proofs/test_a_bash_write_around_the_door_is_named_after_it_runs.py",
+    "collision_check": "Ticket 69075b0e8212 (the host's bash on Windows, never System32's WSL launcher) is congruent: it chose WHICH bash, this fixes WHAT is said to it. Ticket 2c9eeab2da87 (proofgate rewrites to bin/cairn test --exec) keeps its contract; only the launcher's spelling changes. Outline 1.3.7.1.1.2-style sweep is recorded in missing_check.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: on any host, proofgate.judge('python3 <a proof>')['command'] has a first word with no backslash that names an existing file; on Windows that command word run through bash `test -f` exits 0. The neighbour proof gets a tooth that runs its _script command through bash's own word splitting and expects the words to be existing posix paths; on Windows its other teeth stop exiting 127. Both red on today's code on Windows (the first tooth reds on Linux only if the root holds a backslash, so the posix-form assert carries it there). Horizon: the seal at PROVEME and the hollow.",
+    "gates_bound": "code-seam: proved by the tester (red-first, sealed at PROVEME, hollow over bin/cmd/proofgate) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept every [bash, -c] and every f-string splicing a root into a path under bin/cmd, skills, cairn/devices/cc and cairn/tools/base: only proofgate:59 splices a Windows root unquoted. bin/proofs/test_logtrim_trims_without_flock.py double-quotes its path (bash keeps a backslash before an ordinary letter inside double quotes); the skills recompile proofs run commands read from SKILL.md, not Windows paths. bin/proofs/test_proof_gate.py:111 encodes the buggy expected rewrite and moves with the fix.",
+    "node_class": "code-seam",
+    "questions": "none, because the fix is a spelling and the rule stands in the docstring of bin/cmd/proofgate",
+    "task_or_ticket": "ticket",
+    "title": "a command built for bash from a Windows path names that path in POSIX form",
+    "watchme": "none, because every proof run on Windows rides the rewrite in bin/cmd/proofgate; a launcher bash cannot find exits 127 at the very next run",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "proofgate rewrote every Windows proof run to a backslash launcher path Git Bash cannot find (exit 127). The fix spells the root in POSIX form; the sweep found one other site, a proof's unquoted bash -c."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "dcdbb51bc7a4",
+  "skill": "sorted",
+  "title": "a command built for bash from a Windows path names that path in POSIX form",
+  "trace_id": "6965ed2abfa7",
+  "when": "2026-12-08T14:43:07.899765"
+}
