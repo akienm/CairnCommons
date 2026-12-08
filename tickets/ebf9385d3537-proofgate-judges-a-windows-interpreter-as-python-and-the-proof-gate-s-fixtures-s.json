@@ -1,0 +1,57 @@
+{
+  "id": "ebf9385d3537",
+  "title": "proofgate judges a Windows interpreter as python and the proof gate's fixtures speak POSIX paths",
+  "owning_intention": "bin/intention+why.json",
+  "intention": "proofgate counts a Windows interpreter (python.exe, python3.exe, by any path) as python, so a quoted venv interpreter cannot run a proof bare, and the proof gate's fixtures hand it POSIX paths so its teeth measure on Windows.",
+  "why": "Measured 2026-12-08 on akienlivingroom: bin/cairn test bin/proofs/test_proof_gate.py is 4 of 20 red, before and after ticket 9157e6a83ff9. The census teeth list 1071 of 2142 commands as running bare, e.g. `'C:(backslash)Users(backslash)akien(backslash).cairn(backslash)venv(backslash)bin(backslash)python3.exe' bin/proofs/<proof>.py`: the PYTHON pattern in bin/cmd/proofgate, python[0-9.]*$, does not match python3.exe or python.exe, so a quoted Windows interpreter path runs a proof bare (single quotes keep the backslashes in Git Bash, so it really runs). The two fixture teeth feed `python3 <unquoted backslash tmp path>/proofs/test_x.py`; shlex (and bash) eat the backslashes, so PROOF_PATH never sees proofs/.",
+  "traces_to": "Law 4: the seal is physics only if every way of running a proof meets it.",
+  "how": "A Haiku builder needs: (a) PYTHON in bin/cmd/proofgate matches a command word whose basename (either slash) is python, python3, python3.N, optionally .exe, case-folded; (b) bin/proofs/test_proof_gate.py builds fixture commands with as_posix paths (quoted where they hold spaces) and adds a tooth for the .exe interpreter forms; (c) run only via bin/cairn test; never a whole suite on Windows. Everything is named.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "proofgate rewrites a proof run whose interpreter is python.exe or python3.exe, by forward- or backslash path, quoted or not",
+      "writes_to": [
+        "bin/cmd/proofgate",
+        "bin/proofs/test_proof_gate.py"
+      ],
+      "reads": [
+        "bin/cmd/proofgate"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "bin/proofs/test_proof_gate.py builds its fixture commands from POSIX paths, so its fixture and census teeth read green on Windows and stay green on Linux",
+      "writes_to": [
+        "bin/proofs/test_proof_gate.py"
+      ],
+      "reads": [
+        "bin/proofs/test_proof_gate.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "ticket 72a37498c601's script-slot rule and 2c9eeab2da87's rewrite contract are kept",
+    "never a whole suite on Windows; each proof runs only through bin/cairn test"
+  ],
+  "bounds": {
+    "in": [
+      "bin/cmd/proofgate",
+      "bin/proofs/test_proof_gate.py"
+    ],
+    "out": [
+      "every other component",
+      "cairn/devices/tester/"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-08",
+      "saw": "test_proof_gate 4 of 20 red on Windows: census 1071 of 2142 bare (quoted python3.exe), two fixture teeth get no hookSpecificOutput (unquoted backslash fixture paths)",
+      "how": "bin/cairn test bin/proofs/test_proof_gate.py on akienlivingroom, before and after 9157e6a83ff9"
+    }
+  ]
+}
