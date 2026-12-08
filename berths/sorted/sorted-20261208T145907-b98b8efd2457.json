@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-08 (yoga9i, relayed by the orchestrator): python3 there resolves to the WindowsApps store stub, so the hooks proofgate, artifactgate and deletegate never ran, silently, and every gate read green by absence. Measured on akienlivingroom: .claude/settings.json registers seven hooks as bin/cmd/<name> run by their #!/usr/bin/env python3 shebang (slate, turnscan, askscan, mailcheck, deletegate, artifactgate twice, proofgate) and one as `python3 -m cairn.tools.usage --hook`; nine bin/cmd scripts carry the env python3 shebang (the seven plus probescan and trash). bin/cairn lines 104-110 already resolve $CAIRN_VENV/{bin|Scripts}/{python3|python.exe}. Load-bearing assumption: a shebang cannot name a variable path, so the venv is reached by a launcher the registration calls, not by editing shebangs.",
+    "builder_check": "A Haiku builder needs: (a) bin/cmd/hookpy, a bash launcher: CAIRN_VENV default $HOME/.cairn/venv, interpreter Scripts/python.exe on MINGW/MSYS/CYGWIN else bin/python3 (bin/cairn:104-110); if not executable, print 'hookpy: no venv python at <path>; the hook did not run' to stderr and exit 2; else exec it with \"$@\"; (b) each registration in .claude/settings.json becomes `$CLAUDE_PROJECT_DIR/bin/cmd/hookpy $CLAUDE_PROJECT_DIR/bin/cmd/<gate>` with the gate path LAST, and the usage hook `cd \"$CLAUDE_PROJECT_DIR\" && PYTHONPATH=. $CLAUDE_PROJECT_DIR/bin/cmd/hookpy -m cairn.tools.usage --hook`; (c) the proof bin/proofs/test_hooks_launch_through_the_venv_python.py reads .claude/settings.json (declare it in SCANS), runs hookpy with scratch CAIRN_VENVs; (d) the four registration-reading proofs named in missing_check are rerun through bin/cairn test and must stay green; (e) never a whole suite on Windows. Everything is named.",
+    "children": "none, because one launcher at bin/cmd/hookpy and the registrations in .claude/settings.json are the whole change",
+    "collision_check": "CLAUDE.md standing approval (Akien 2026-11-18): a hook registration in .claude/settings.json that a cast ticket names is approved at that ticket's BUILDME; this ticket names its registrations in a constraint, since a shaped plan refuses `decisions`. Ticket 9157e6a83ff9 (POSIX launcher spelling) is congruent: the launcher spells paths POSIX. bin/cairn's own venv resolution is the precedent, cited, not imported (bin/cairn is bash).",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: (1) every hook command in .claude/settings.json is `$CLAUDE_PROJECT_DIR/bin/cmd/hookpy <script or -m module>`, none leans on PATH python3; (2) with CAIRN_VENV pointing at an empty dir, the launcher exits 2 and names the interpreter it looked for (a hook that cannot start is a blocking, visible error, never a silent pass); (3) with a scratch venv whose python prints a marker, the launcher runs the gate under THAT interpreter, with PATH holding a python3 stub that exits 0 silently. Red on today's tree. Horizon: the seal at PROVEME.",
+    "gates_bound": "code-seam: proved by the tester (red-first, sealed at PROVEME, hollow over bin/cmd/hookpy and .claude/settings.json) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept: every hook command in .claude/settings.json and every bin/cmd shebang (recorded above). The proofs that read the registrations (bin/proofs/test_proof_gate.py endswith bin/cmd/proofgate, bin/proofs/test_delete_gate.py 'deletegate' in command, bin/proofs/test_artifact_gate.py, bin/proofs/test_a_bash_write_around_the_door_is_named_after_it_runs.py tooth 4) stay true if the gate's path stays the LAST word of each registration. probescan and trash are not hooks; their shebangs are recorded, not changed.",
+    "node_class": "code-seam",
+    "questions": "none, because the registration change is covered by the standing approval in CLAUDE.md",
+    "task_or_ticket": "ticket",
+    "title": "every hook launches through Cairn's venv python and a hook that cannot start fails loud",
+    "watchme": "none, because every hook such as bin/cmd/proofgate fires at the next tool call; once it launches through the venv launcher, a launcher that cannot start exits 2 there, in the session's face",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "On yoga9i python3 is the WindowsApps stub, so three gates never ran and read green by absence. Hooks move to one venv launcher that exits 2 when it cannot start."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "260e30a6bb26",
+  "skill": "sorted",
+  "title": "every hook launches through Cairn's venv python and a hook that cannot start fails loud",
+  "trace_id": "403dc82f2841",
+  "when": "2026-12-08T14:59:07.265917"
+}

@@ -1,0 +1,82 @@
+{
+  "id": "d14c4d56cbea",
+  "title": "every hook launches through Cairn's venv python and a hook that cannot start fails loud",
+  "owning_intention": "bin/intention+why.json",
+  "intention": "Every hook registered in .claude/settings.json launches through bin/cmd/hookpy, which runs Cairn's venv python or exits 2 naming the interpreter it could not find; no hook leans on PATH python3.",
+  "why": "Measured 2026-12-08 on yoga9i: python3 resolves to the WindowsApps store stub, so proofgate, artifactgate and deletegate never ran and every gate read green by absence. A hook that cannot start is a red, never a silent green.",
+  "traces_to": "Law 4: a rule that matters is enforced by physics; a gate that silently never runs enforces nothing.",
+  "how": "A Haiku builder needs: (a) bin/cmd/hookpy, a bash launcher: CAIRN_VENV default $HOME/.cairn/venv, interpreter Scripts/python.exe on MINGW/MSYS/CYGWIN else bin/python3 (bin/cairn:104-110); if not executable, print 'hookpy: no venv python at <path>; the hook did not run' to stderr and exit 2; else exec it with \"$@\"; (b) each registration in .claude/settings.json becomes `$CLAUDE_PROJECT_DIR/bin/cmd/hookpy $CLAUDE_PROJECT_DIR/bin/cmd/<gate>` with the gate path LAST, and the usage hook `cd \"$CLAUDE_PROJECT_DIR\" && PYTHONPATH=. $CLAUDE_PROJECT_DIR/bin/cmd/hookpy -m cairn.tools.usage --hook`; (c) the proof bin/proofs/test_hooks_launch_through_the_venv_python.py reads .claude/settings.json (declare it in SCANS), runs hookpy with scratch CAIRN_VENVs; (d) the four registration-reading proofs named in missing_check are rerun through bin/cairn test and must stay green; (e) never a whole suite on Windows. Everything is named.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "bin/cmd/hookpy runs a script under the venv python named by CAIRN_VENV (Scripts/python.exe on Windows, bin/python3 elsewhere), never a python3 found on PATH",
+      "writes_to": [
+        "bin/cmd/hookpy",
+        "bin/proofs/test_hooks_launch_through_the_venv_python.py"
+      ],
+      "reads": [
+        "bin/cairn"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "with no venv python at CAIRN_VENV, bin/cmd/hookpy exits 2 and its stderr names the interpreter path it looked for; the hook did not run",
+      "writes_to": [
+        "bin/cmd/hookpy",
+        "bin/proofs/test_hooks_launch_through_the_venv_python.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "every hook command in .claude/settings.json launches through bin/cmd/hookpy, none calls python3 or relies on an env python3 shebang, and each gate's path stays the command's last word",
+      "writes_to": [
+        ".claude/settings.json",
+        "bin/proofs/test_hooks_launch_through_the_venv_python.py"
+      ],
+      "reads": [
+        ".claude/settings.json",
+        "bin/proofs/test_proof_gate.py",
+        "bin/proofs/test_delete_gate.py",
+        "bin/proofs/test_artifact_gate.py",
+        "bin/proofs/test_a_bash_write_around_the_door_is_named_after_it_runs.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "STANDING APPROVAL (CLAUDE.md, Akien 2026-11-18): this ticket names the .claude/settings.json hook registrations it changes: SessionStart slate --hook; UserPromptSubmit/Stop turnscan, askscan, mailcheck; PreToolUse Bash deletegate, artifactgate, proofgate; PostToolUse artifactgate; the usage hook (python3 -m cairn.tools.usage --hook). Each becomes `$CLAUDE_PROJECT_DIR/bin/cmd/hookpy <the same target>` at BUILDME",
+    "each gate's path stays the LAST word of its registration, so the registration teeth in bin/proofs/test_proof_gate.py, bin/proofs/test_delete_gate.py, bin/proofs/test_artifact_gate.py, bin/proofs/test_a_bash_write_around_the_door_is_named_after_it_runs.py stay true; rerun each through bin/cairn test",
+    "probescan and trash keep their shebangs; they are not hooks",
+    "never a whole suite on Windows; each proof runs only through bin/cairn test"
+  ],
+  "bounds": {
+    "in": [
+      "bin/cmd/hookpy",
+      "bin/proofs/test_hooks_launch_through_the_venv_python.py",
+      ".claude/settings.json"
+    ],
+    "out": [
+      "every other component",
+      "cairn/devices/tester/"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-08",
+      "saw": "python3 resolves to the WindowsApps stub; proofgate, artifactgate and deletegate never ran",
+      "how": "yoga9i, relayed by the orchestrator"
+    },
+    {
+      "when": "2026-12-08",
+      "saw": "8 hook registrations: 7 bin/cmd scripts on #!/usr/bin/env python3, 1 `python3 -m cairn.tools.usage --hook`; 9 bin/cmd scripts carry the env python3 shebang",
+      "how": "grep '\"command\"' .claude/settings.json; head -1 bin/cmd/* on akienlivingroom"
+    }
+  ]
+}
