@@ -1,0 +1,15 @@
+{
+  "id": "open-32c637894dc4",
+  "date": "2026-12-08",
+  "ticket": "a624b1c9c844",
+  "question": "Ticket a624b1c9c844 says \"cairn/tools/base/cross.py cross() and cairn/tools/base/transitions.py _write_fixme stop calling ticket_file.rewrite_ticket and land ticket_file.rewrite_writes(...) through commons_client.write_all, imported inside the function so the modules' import closure stays off the bus\", but outline 9.4.15.4 reads \"A component's readers import nothing that reaches a bus: they live in a reader module whose import closure holds no commons_client. Anything on a verdict path or a sieve imports the reader module directly. The writer module keeps the writes and re-exports the readers, so callers off those paths need not change. commons_client:122 is where reach enters (it imports bus_client.reach, 9d198e641). WHY: build_inspector's fire_path_unreachable reds a verdict path that can dial, and a reader that reaches a bus can hang a verdict on a peer. CC's decision (ticket e9ccd629cead). - akienasus_cc_0\" (Outline 9.4.15.4 specifies that 'Anything on a verdict path or a sieve imports the reader module directly' and 'The writer module keeps the writes and re-exports the readers, so callers off those paths need not change.' Cross.py's cross() function is part of the verdict path (the crossing logic that instantiates tickets and asks gates per 3.3.4.3). The outline warns that 'build_inspector's fire_path_unreachable reds a verdict path that can dial' because 'a reader that reaches a bus can hang a verdict on a peer.' The ticket makes a verdict path import commons_client directly, which reaches the bus (commons_client:122 imports bus_client.reach per 9.4.15.4). This violates the design structure intended to prevent verdict paths from reaching the bus directly. Cross.py should either import a reader module from commons, or cross() should not write itself—the write should be queued differently.). Which stands, the ticket or the outline?",
+  "why_it_blocks": "the ticket and the component outline disagree; building it would build one of them wrong",
+  "raised_by": "cc (session-5163.scope)",
+  "born_of": null,
+  "source": "outline_check",
+  "resolved": false,
+  "answer": null,
+  "answered_by": null,
+  "answered_at": null,
+  "spawned": null
+}
