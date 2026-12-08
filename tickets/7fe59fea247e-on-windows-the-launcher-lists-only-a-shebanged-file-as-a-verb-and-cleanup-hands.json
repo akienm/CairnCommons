@@ -1,0 +1,67 @@
+{
+  "id": "7fe59fea247e",
+  "title": "on Windows the launcher lists only a shebanged file as a verb and cleanup hands the recheck ids without a carriage return",
+  "owning_intention": "bin/intention+why.json",
+  "intention": "On Windows the launcher counts a file as a verb only when it carries a #! first line, the same rule it already runs by, and cairn cleanup hands each recheck its ids with no trailing carriage return.",
+  "why": "Measured 2026-12-08 on akienlivingroom (bin/cairn test, five proofs; all five green on akiendelllinux per the orchestrator). Cause A: bin/proofs/test_cairn_help_lists_in_the_operators_order.py clauses 2 and 5 red, and bin/proofs/test_help_lists_the_bin_beside_the_code_from_the_launcher.py (an_empty_device_reads_none, the_standing_launcher_proofs_pass) red: help lists 'notes.txt — not executable, never a shortcut'. bin/cairn.py:146 _is_script and :281 treat every file as a script on Windows (no exec bit), while _argv_for (:149) already returns None for a Windows file with no shebang, so the launcher lists verbs it cannot run. Cause B: bin/proofs/test_cleanup_rechecks_the_standing_findings_first.py red: the stub logged 'inspector --recheck inspector-new-finding-testing-a' and ' inspector-new-finding-testing-b' as two lines. bin/cmd/cleanup's three id pipelines (lines 73, 88, 105) print ids from Windows python, which writes CRLF; $ids is split on IFS, which holds no \\r, so each id carries a trailing \\r into the recheck. Load-bearing assumption: on Windows 'has a #! first line' is the right meaning of executable, because Git Bash runs a file by its shebang and _argv_for already refuses one without; the builder confirms no shipped Windows verb lacks a shebang (grep the class 0/bin dirs).",
+  "traces_to": "Law 9: a proof red on one host is red; green is earned on every host the system runs on.",
+  "how": "A Haiku builder needs: (a) in bin/cairn.py, _is_script and the walk at :281 count a Windows file as a script only when its first line starts with #! (one helper, both sites); POSIX keeps os.access X_OK; (b) in bin/cmd/cleanup, the three python id pipelines emit ids with no \\r (strip it in the pipeline, e.g. print(..., end='\\n') after sys.stdout.reconfigure(newline='\\n'), or | tr -d '\\r'); (c) reseal the three proofs on Windows only via bin/cairn test, never a whole suite, and only after the orchestrator says akienasus's bin reseal is done. Everything is named.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "on Windows _is_script and the floor's walk in bin/cairn.py count a file as a script only when its first line starts with #!, so help lists no unrunnable file; POSIX keeps os.access X_OK",
+      "writes_to": [
+        "bin/cairn.py",
+        "bin/validations/test_cairn_help_lists_in_the_operators_order.json",
+        "bin/validations/test_help_lists_the_bin_beside_the_code_from_the_launcher.json"
+      ],
+      "reads": [
+        "bin/cairn.py",
+        "bin/proofs/test_cairn_help_lists_in_the_operators_order.py",
+        "bin/proofs/test_help_lists_the_bin_beside_the_code_from_the_launcher.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "bin/cmd/cleanup's three id pipelines hand their ids with no \r on Windows, so the recheck receives each standing id whole",
+      "writes_to": [
+        "bin/cmd/cleanup",
+        "bin/validations/test_cleanup_rechecks_the_standing_findings_first.json"
+      ],
+      "reads": [
+        "bin/cmd/cleanup",
+        "bin/proofs/test_cleanup_rechecks_the_standing_findings_first.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "the POSIX rule (os.access X_OK) does not change",
+    "each proof runs only through bin/cairn test; never a whole suite on Windows",
+    "no bin reseal until the orchestrator says akienasus's bin reseal (after d14c's land) is done"
+  ],
+  "bounds": {
+    "in": [
+      "bin/cairn.py",
+      "bin/cmd/cleanup",
+      "bin/validations/test_cairn_help_lists_in_the_operators_order.json",
+      "bin/validations/test_help_lists_the_bin_beside_the_code_from_the_launcher.json",
+      "bin/validations/test_cleanup_rechecks_the_standing_findings_first.json"
+    ],
+    "out": [
+      "every other component",
+      "bin/cairn",
+      "bin/proofs/test_cairn_help_lists_in_the_operators_order.py",
+      "bin/proofs/test_help_lists_the_bin_beside_the_code_from_the_launcher.py",
+      "bin/proofs/test_cleanup_rechecks_the_standing_findings_first.py"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-08",
+      "saw": "help listed 'notes.txt — not executable, never a shortcut' (clauses 2, 5 red); cleanup's stub logged the recheck ids split by a \r; all green on akiendelllinux",
+      "how": "bin/cairn test over the three proofs on akienlivingroom; the orchestrator's Linux run"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-08 on akienlivingroom (bin/cairn test, five proofs; all five green on akiendelllinux per the orchestrator). Cause A: bin/proofs/test_cairn_help_lists_in_the_operators_order.py clauses 2 and 5 red, and bin/proofs/test_help_lists_the_bin_beside_the_code_from_the_launcher.py (an_empty_device_reads_none, the_standing_launcher_proofs_pass) red: help lists 'notes.txt \u2014 not executable, never a shortcut'. bin/cairn.py:146 _is_script and :281 treat every file as a script on Windows (no exec bit), while _argv_for (:149) already returns None for a Windows file with no shebang, so the launcher lists verbs it cannot run. Cause B: bin/proofs/test_cleanup_rechecks_the_standing_findings_first.py red: the stub logged 'inspector --recheck inspector-new-finding-testing-a' and ' inspector-new-finding-testing-b' as two lines. bin/cmd/cleanup's three id pipelines (lines 73, 88, 105) print ids from Windows python, which writes CRLF; $ids is split on IFS, which holds no \\r, so each id carries a trailing \\r into the recheck. Load-bearing assumption: on Windows 'has a #! first line' is the right meaning of executable, because Git Bash runs a file by its shebang and _argv_for already refuses one without; the builder confirms no shipped Windows verb lacks a shebang (grep the class 0/bin dirs).",
+    "builder_check": "A Haiku builder needs: (a) in bin/cairn.py, _is_script and the walk at :281 count a Windows file as a script only when its first line starts with #! (one helper, both sites); POSIX keeps os.access X_OK; (b) in bin/cmd/cleanup, the three python id pipelines emit ids with no \\r (strip it in the pipeline, e.g. print(..., end='\\n') after sys.stdout.reconfigure(newline='\\n'), or | tr -d '\\r'); (c) reseal the three proofs on Windows only via bin/cairn test, never a whole suite, and only after the orchestrator says akienasus's bin reseal is done. Everything is named.",
+    "children": "none, because one helper in bin/cairn.py and the id pipelines of bin/cmd/cleanup are the whole change",
+    "collision_check": "1578bbb1839f (TICKETME) rewrites bin/cmd/cleanup:80's recheck call to a codemother verb; this change touches only the id pipelines, so whichever lands second rebases. The Linux rule (os.access X_OK) is kept unchanged. 2772848a0e90 (TICKETME) changes the help proofs' scratch HOME, not their assertions.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: on Windows, bin/cairn test over the three named proofs reads green, and they stay green on Linux; a scratch bin holding a no-shebang file lists no verb for it on Windows; cleanup's recheck receives each id with no \\r. Reverting either change reds its proofs on Windows. Horizon: the seal at PROVEME.",
+    "gates_bound": "code-seam: proved by the tester (red-first: the three proofs are red on Windows today; sealed at PROVEME, hollow over bin/cairn.py and bin/cmd/cleanup) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept the other two Windows reds of the same run: test_superclaude_is_never_refused_by_the_floor (its scratch lacks bin/scripts/memory_link.py) is owned by the open tester ticket 99efff32f571, and test_the_floor_links_a_class_verb_that_landed_late ('the first walk laid no link') is ticket 96c1c2ea5ce9's own proof, standing at PROVEME; both stay with their owners, not here.",
+    "node_class": "code-seam",
+    "questions": "none, because the rule stands in _argv_for at bin/cairn.py",
+    "task_or_ticket": "ticket",
+    "title": "on Windows the launcher lists only a shebanged file as a verb and cleanup hands the recheck ids without a carriage return",
+    "watchme": "none, because bin/proofs/test_cairn_help_lists_in_the_operators_order.py and bin/proofs/test_cleanup_rechecks_the_standing_findings_first.py re-run at every Windows seal of bin",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "On Windows the launcher listed every file as a verb while refusing to run the ones without a shebang; and cleanup handed the recheck ids ending in \\r, because Windows python prints CRLF."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "9f324f1ef3bb",
+  "skill": "sorted",
+  "title": "on Windows the launcher lists only a shebanged file as a verb and cleanup hands the recheck ids without a carriage return",
+  "trace_id": "538d07e818c6",
+  "when": "2026-12-08T16:48:00.609028"
+}
