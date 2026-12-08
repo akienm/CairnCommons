@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "One load-bearing assumption, measured: the proof's run time on Windows is its subprocess cost (it spawns bin/cairn as a subprocess per tooth over scratch roots), not a hang. Measured 2026-12-08 on akienlivingroom: bin/cairn test --timeout 400 bin/proofs/test_the_launcher_walks_into_a_machine.py went 1 green in 142s wall; the 2026-12-08 Linux seal (bin/validations/test_the_launcher_walks_into_a_machine.json) records wall_s 30.088. Under the tester's 120s default the Windows run times out, which the tester reads as unran, not red (ticket 3dfceaa272ec, a timeout is not a red). A budget of 300 covers 142s with twice the headroom, the same order as the 240 precedent at bin/proofs/test_cairn_runs_from_cmd_with_no_bash.py.",
+    "builder_check": "A Haiku builder needs: (a) add PROOF_TIMEOUT_S = 300 at module level in bin/proofs/test_the_launcher_walks_into_a_machine.py, after the sys.path block; (b) add a PROVES key 'e6930d1fd92b': {'1': 'the_proof_declares_a_budget_over_its_windows_wall'}; (c) add the tooth function using _check, asserting isinstance(PROOF_TIMEOUT_S, int) and PROOF_TIMEOUT_S >= 240, and list it in main(); (d) run only through bin/cairn test. Everything is named; nothing else is needed.",
+    "children": "none, because one declaration in bin/proofs/test_the_launcher_walks_into_a_machine.py is the whole change",
+    "collision_check": "Ticket 3dfceaa272ec (a timeout is not a red): congruent, this keeps the proof from being unran on Windows rather than relabelling a timeout. Memory no-whole-suite-on-windows: untouched, one proof. Ticket 1e62c1529f4c owns the proof's five teeth; this adds one tooth under its own PROVES key and changes none of them.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: a tooth the_proof_declares_a_budget_over_its_windows_wall asserts the module's PROOF_TIMEOUT_S is an int >= 240; it reds on today's file (no declaration) and greens after. The live instrument is the criterion: bin/cairn test bin/proofs/test_the_launcher_walks_into_a_machine.py with no --timeout goes green on akienlivingroom. Horizon: the seal at PROVEME on this box.",
+    "gates_bound": "code-seam: proved by the tester (the tooth red-first, sealed on Windows at PROVEME) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept: PROOF_TIMEOUT_S is read by the tester at cairn/devices/tester/cli.py (a declared budget wins over --timeout and the default), so the declaration alone carries the fix; no tester change. The proof's five 1e62c1529f4c teeth are unchanged. The other bin proofs that spawn bin/cairn already declare 240 or carry a smaller cost; this ticket names one file because one file was measured over the default.",
+    "node_class": "code-seam",
+    "questions": "none, because the budget is CC's hypothesis from the measurement in bin/validations/test_the_launcher_walks_into_a_machine.json and the 142s run, not a spec choice",
+    "task_or_ticket": "ticket",
+    "title": "the launcher-walk proof declares a run budget over its Windows wall time",
+    "watchme": "none, because the criterion run bin/proofs/test_the_launcher_walks_into_a_machine.py with no --timeout on akienlivingroom is the whole live claim",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "bin/proofs/test_the_launcher_walks_into_a_machine.py runs 30s on Linux and 142s on Windows; past the 120s default it reads unran on Windows. It now declares a 300s budget."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "96efc597484a",
+  "skill": "sorted",
+  "title": "the launcher-walk proof declares a run budget over its Windows wall time",
+  "trace_id": "51ac2fccc879",
+  "when": "2026-12-08T13:32:25.282676"
+}
