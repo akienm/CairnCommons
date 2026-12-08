@@ -1,0 +1,93 @@
+{
+  "id": "af444251c762",
+  "title": "a record of truth verifies against its committed bytes, not git's checkout rendering of them",
+  "owning_intention": "cairn/tools/artifact/intention+why.json",
+  "intention": "The artifact door answers one question for every reader: does this record stand at the journal's sha? It stands when its working bytes hash to that sha, or when HEAD's blob hashes to it and the working bytes are only git's LF->CRLF checkout rendering of that blob. Any other byte difference is still a change around the door.",
+  "why": "Measured 2026-12-08 on akienlivingroom: clearance refused cda2dec497f1 at PROVEME because its certificate's working copy was CRLF (core.autocrlf=true, re-checked-out by the commons machine's pull --rebase), while the committed blob hashed exactly to the journal's sha_after 2e5bd42d264e. Every Windows commons checkout renders records CRLF (22,812 of 22,844 files), so every crossing whose certificate is rebased over refuses on Windows.",
+  "traces_to": "Law 7 — a record of truth is permanent: the committed blob is the record and the working copy is a rendering of it; Law 4 — Akien's ruling 'CRLF fix = the door' puts this in the door, not in host policy.",
+  "how": "Add artifact.stands_at(root, rel, sha) -> bool to cairn/tools/artifact/artifact.py: True when sha256(working bytes) == sha; otherwise True only when `git show HEAD:<rel>` succeeds, sha256(blob) == sha, and the working bytes equal the blob with every bare LF rendered as CRLF; False otherwise. Call it from the four sites that today hash the working copy: gate_class.verify_certificate (cairn/tools/base/gate_class.py:313), commons gate _judge_commits (cairn/devices/codemother/machines/commons/gate.py:200), artifact.reland (artifact.py:731) and artifact.park_hand_edit's already-matches check (artifact.py:1404). Each red-first proof builds a scratch git repo with core.autocrlf=true, writes LF through the door, commits, removes the file and `git checkout -- <path>` to force the CRLF rendering. Never flip autocrlf or renormalize a host checkout.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "stands_at is True for a record whose working copy is the CRLF checkout rendering of a committed blob hashing to the sha, True for exact working bytes, and False when one content byte of the CRLF copy is changed or when nothing is committed and the bytes differ",
+      "writes_to": [
+        "cairn/tools/artifact/artifact.py",
+        "cairn/tools/artifact/proofs/test_a_record_stands_at_its_committed_bytes.py"
+      ],
+      "reads": [
+        "cairn/tools/artifact/artifact.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "reland re-lands a parked entry whose record stands only as the CRLF rendering of its committed sha_after, and park_hand_edit refuses that rendering as already matching the journal",
+      "writes_to": [
+        "cairn/tools/artifact/artifact.py",
+        "cairn/tools/artifact/proofs/test_a_record_stands_at_its_committed_bytes.py"
+      ],
+      "reads": [
+        "cairn/tools/artifact/artifact.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a certificate certified LF, committed, and checked out CRLF verifies through gate_class; the same CRLF copy with one content byte changed is refused 'changed around the door'",
+      "writes_to": [
+        "cairn/tools/base/gate_class.py",
+        "cairn/tools/base/proofs/test_a_crlf_checkout_of_a_certificate_still_verifies.py"
+      ],
+      "reads": [
+        "cairn/tools/base/gate_class.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "the commons machine's commit-only ask commits a record whose working copy is the CRLF rendering of its journaled sha, and still refuses a record whose bytes really moved",
+      "writes_to": [
+        "cairn/devices/codemother/machines/commons/gate.py",
+        "cairn/devices/codemother/machines/commons/proofs/test_the_commons_machine_commits_a_crlf_rendered_record.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/commons/gate.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "one predicate, in the artifact door; the three other sites call it and keep no hash of their own",
+    "the accepted rendering is exactly LF->CRLF of the committed blob; any other difference refuses",
+    "each proof builds its own scratch git repo with core.autocrlf=true and runs only through bin/cairn test; never a whole-suite run on Windows",
+    "no host config change: core.autocrlf is not flipped and no checkout is renormalized by hand"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/artifact/artifact.py",
+      "cairn/tools/artifact/proofs/test_a_record_stands_at_its_committed_bytes.py",
+      "cairn/tools/base/gate_class.py",
+      "cairn/tools/base/proofs/test_a_crlf_checkout_of_a_certificate_still_verifies.py",
+      "cairn/devices/codemother/machines/commons/gate.py",
+      "cairn/devices/codemother/machines/commons/proofs/test_the_commons_machine_commits_a_crlf_rendered_record.py"
+    ],
+    "out": [
+      "every other component",
+      "host git config",
+      "CairnCommons/.gitattributes (a commons write through its own door, separately)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-08",
+      "saw": "clearance refused cda2dec497f1 at PROVEME: the certificate's working copy hashes 3c437f62586c (w/crlf) while its committed blob at 607d71a1c hashes 2e5bd42d264e, the journal's sha_after; 22,812 of 22,844 commons files are w/crlf under core.autocrlf=true from the system gitconfig",
+      "how": "sail.py cross cda2dec497f1; git ls-files --eol; sha256 of git show 607d71a1c:<cert> vs Get-FileHash of the working copy; recorded at C:/Users/akien/.cairn/devices/cc/0/measurements/crlf-cert-20261208.txt"
+    }
+  ]
+}

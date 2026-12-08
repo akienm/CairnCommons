@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "assumption_check": "Three load-bearing assumptions, each measured or bounded. (1) The only working-copy/blob difference git introduces on checkout here is LF->CRLF under core.autocrlf=true: measured, `git ls-files --eol` on the refused cert reads i/lf w/crlf attr/ (none) and the committed blob hashes to the journal sha_after 2e5bd42d264e (C:/Users/akien/.cairn/devices/cc/0/measurements/crlf-cert-20261208.txt). The door accepts exactly that rendering and nothing wider: working bytes must equal the HEAD blob with every LF replaced by CRLF, or with no change; any other byte difference still refuses. (2) A record that has not been committed yet (certify writes, the commons machine commits after) has no HEAD blob; then the working bytes must match directly, which is today's rule, so the uncommitted path is unchanged. (3) HEAD is the right commit to read: the record of truth is what the commons holds, and every verify site reads the commons checkout it already resolves through artifact.locate/roots.",
+    "builder_check": "A Haiku builder needs: (a) the exact predicate \u2014 `artifact.stands_at(root, rel, sha) -> bool`: True if sha256(working bytes) == sha; else True iff `git -C root show HEAD:<rel>` succeeds, sha256(blob) == sha, and working bytes == blob.replace(b'\\n', b'\\r\\n') (a blob already containing CRLF is not rewritten, so compare against blob.replace(b'\\r\\n', b'\\n').replace(b'\\n', b'\\r\\n') too); False otherwise; use the module's _git/_head_bytes helpers and windowless_kwargs. (b) the four call sites and what each passes: gate_class verify (root, rel from door.locate), commons gate _judge_commits (top, rel), reland (root, rel), park_hand_edit (root, rel). (c) proofs: one per component \u2014 cairn/tools/artifact/proofs/test_a_record_stands_at_its_committed_bytes.py (the predicate + reland), cairn/tools/base/proofs/test_a_crlf_checkout_of_a_certificate_still_verifies.py (gate_class), cairn/devices/codemother/machines/commons/proofs/test_the_commons_machine_commits_a_crlf_rendered_record.py (_judge_commits); each builds a scratch git repo with `git config core.autocrlf true`, writes LF, commits, deletes and `git checkout -- <path>` to force the CRLF rendering. (d) run only through bin/cairn test, never the whole suite on Windows.",
+    "children": "none, because the three call sites share one predicate and land together; the commons .gitattributes layer is a commons write named in missing_check, not a cairn child",
+    "collision_check": "Akien's ruling 'CRLF fix = the door' (memory fleet-held-queue-2026-11-25; ticket ff0959ce2955 the CRLF door, PROVED) \u2014 congruent: this extends the door, it does not flip host config. Law 7 (records of truth permanent): congruent, the committed blob is the permanent record and the working copy is a rendering; the change narrows what counts as 'changed around the door' to real changes. outline 9.4.15 (the commons machine is the commons' one writer): untouched, _judge_commits still refuses any real mismatch. Ticket 3f2692580b2f (lab checks out LF) is the same defect class solved by attributes for the lab; distinction recorded: attributes fix new checkouts only, the door fix holds on every host and every existing checkout.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: in a scratch git repo with core.autocrlf=true, a certificate written through the door with LF bytes, committed, then re-checked-out so its working copy is CRLF, is refused by gate_class verify (today) \u2014 the red-first proof reds on today's code and greens after. A second tooth edits one content byte of the CRLF copy and must still refuse (no hollow widening). Hollow: reverting the door function to a working-copy hash reds the CRLF tooth. Horizon: the proof seals on Windows (akienlivingroom) at PROVEME, and cda2dec497f1's clearance, re-run after the land, crosses PROVEME on this box.",
+    "gates_bound": "code-seam: proved by the tester (three red-first proofs sealed on Windows at PROVEME, hollow by reverting stands_at to a working-copy hash) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept every site that hashes a commons working-copy file against a journal sha_after (grep sha_after over cairn/, proofs excluded): cairn/tools/base/gate_class.py:313 (certificate verify, the refused one), cairn/devices/codemother/machines/commons/gate.py:200 (_judge_commits, the commit-only ask), cairn/tools/artifact/artifact.py:731 (reland). check_staged (artifact.py:1171) already hashes the staged blob and is right as it stands. park_hand_edit (artifact.py:1403) would read a CRLF rendering as a proposed edit; it is a hand-invoked verb and joins this ticket's door function as the fourth caller so its 'already matches' answer is the same predicate. The commons .gitattributes `certificates/** text eol=lf` layer the orchestrator asked for is a commons write, not a cairn write; it is named here and rides the commons door as its own act, outside this ticket's bounds (bounds are repo paths in cairn).",
+    "node_class": "code-seam",
+    "questions": "none, because the spec choice (fix at the door, not the host) is Akien's ruling recorded at C:/Users/akien/.claude/projects/C--automation-local-cairn/memory/fleet-held-queue-2026-11-25.md and relayed approved by the orchestrator",
+    "task_or_ticket": "ticket",
+    "title": "a record of truth verifies against its committed bytes, not git's checkout rendering of them",
+    "watchme": "none, because the live check is ticket cda2dec497f1 crossing PROVEME on akienlivingroom after the land, and the three proofs beside cairn/tools/artifact/artifact.py hold the rest of the claim",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "On Windows, every commons record re-checked-out by a pull --rebase reads as 'changed around the door': 22,812 of 22,844 commons files on akienlivingroom are w/crlf. The fix reads the committed blob when the working copy is only git's CRLF rendering of it."
+    },
+    {
+      "stratum": "code",
+      "text": "Bus on akienlivingroom exits 'stale by its code' after each pull; three seal notifications to codemother were lost today (trouble to follow)."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "24336a0a2a57",
+  "skill": "sorted",
+  "title": "a record of truth verifies against its committed bytes, not git's checkout rendering of them",
+  "trace_id": "e108c43d6ea6",
+  "when": "2026-12-08T12:46:24.632953"
+}
