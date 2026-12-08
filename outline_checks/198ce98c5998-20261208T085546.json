@@ -1,0 +1,132 @@
+{
+  "ticket": "198ce98c5998",
+  "at": "2026-12-08T08:55:46+00:00",
+  "ran": true,
+  "model": "claude-haiku-4-5-20251001",
+  "reads": 3,
+  "meta": [
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.1640291,
+      "duration_ms": 44723,
+      "is_error": false,
+      "session_id": "64d4b34a-0321-407e-8064-9f24bb67a0ae",
+      "duration_api_ms": 42229,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 70275,
+        "output_tokens": 4519,
+        "thinking_tokens": 4056
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.20500009999999996,
+      "duration_ms": 111662,
+      "is_error": false,
+      "session_id": "0c63f99c-d1c5-444f-a0d5-31ec76db7f23",
+      "duration_api_ms": 109268,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 70278,
+        "output_tokens": 12712,
+        "thinking_tokens": 11892
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.2110301,
+      "duration_ms": 118649,
+      "is_error": false,
+      "session_id": "9aeaa2e5-cc3d-4a35-a5a5-3da525c37975",
+      "duration_api_ms": 116297,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 70278,
+        "output_tokens": 13918,
+        "thinking_tokens": 13764
+      }
+    }
+  ],
+  "outline_path": "/home/akien/dev/src/cairn/cairn/devices/cairn/requirements",
+  "outline_sha256": "8079a1f2e3d46d71502cd0b4cbd8c3d5698486455ed4f617b1c520a4daf866ff",
+  "ticket_sha256": "84e16221b09b1e227c79e4692d031044d46b78f47a1b2ed8e17c946de19c3689",
+  "touches": [
+    {
+      "number": "4.3.1.5",
+      "text": "The memory model. Everything Cairn keeps as LEARNING in database memory is these five things, and only these. Logs, troubles, git records and a device's own state keep their own homes (4.3.2-4.3.4). WHY: one kind of access everywhere."
+    },
+    {
+      "number": "4.3.1.5.1.5",
+      "text": "Proofs run against a TESTING database, separate from live."
+    },
+    {
+      "number": "4.3.1.5.1.5.2",
+      "text": "How the TESTING database works. (1) The db proxy is the seam (4.3.1.5.1.4.1.1, 11.3.7): proofs, devices and tools never choose a database; the proxy chooses by session context. (2) The test runner sets the context, never the proof: bin/cairn test and the hollow run open every db session with context=testing, so a proof can neither forget it nor pick live (Law 4). (3) In testing context, writes go only to the TESTING database: same schema, rows from a reserved address range, so a testing address never collides with a live one. (4) In testing context, reads are an overlay: testing rows first, live underneath, live pinned at the seq the run started at. A proof reads live with no fixtures, what it wrote shadows live for that run only, and the run repeats within itself. [Q#176: does seq mean a snapshot of live as it stood at the run's start, or a sequence number live rows carry? (a857e2262839)] (5) In live context the proxy never consults the TESTING database, so testing artifacts are invisible to all but the run that made them, by construction rather than by filtering. (6) Each run's testing rows carry its run id and are dropped at run end; the sleep cycle sweeps orphans. (7) A proof over live data asserts invariants, never snapshots; a tooth that needs an exact value writes its fixture into the overlay first. Until the per-box proxy exists, the same routing sits in the store door (db_domain) and moves into the proxy when it is built. WHY: a context the proof sets is a context a proof can forget; the runner is the one place every proof passes through. - akiendelllinux_orchestrator -amm"
+    },
+    {
+      "number": "4.3.1.5.1.5.2.1",
+      "text": "A read that names several tables may say which of them decides its route (route_by), and the rest are read beside them. A route_by the read does not name is refused by name, and with none the route is as in (4). WHY: a test run that made its own copy of cairn_nodes routed a join of a live leaf into testing, where the leaf is not, and the read raised UndefinedTable (2026-12-03). CC's decision (ticket 78a0424b63a9). - akienasus_cc_0"
+    },
+    {
+      "number": "4.3.1.5.1.5.2.2",
+      "text": "A trees read that joins a leaf to the shared tables is routed by the leaf, because a leaf and its nodes are written in one act. WHY: a scratch leaf earlier in a run made the shared tables the run's own, and find then read a live leaf in testing (2026-12-03). CC's decision (ticket cf1536959653). - akienasus_cc_0"
+    },
+    {
+      "number": "4.3.1.5.1.5.2.3",
+      "text": "The tester's pre-seal sweep reaps the TESTING database too: with no test id it opens one session in testing context beside its live one, and drops only scratch tables whose minter is dead. It is the runner setting the context (2), never a live session reading testing rows, so (5) holds: no testing row enters what the system believes. WHY: the seal ran in the tester with no test id and swept live only, so dead proofs' tables stood in TESTING across every seal (2026-12-07). CC's decision (ticket 198ce98c5998). - akienasus_cc_0"
+    },
+    {
+      "number": "9.4.2",
+      "text": "tester"
+    },
+    {
+      "number": "9.4.2.3",
+      "text": "INTENTION:"
+    },
+    {
+      "number": "9.4.2.3.3",
+      "text": "Seals: one current validation per proof, beside the proof. A seal holds while the code it measured is unchanged."
+    },
+    {
+      "number": "9.4.2.3.3.1",
+      "text": "A seal is host independent: one record per proof, whichever box asks. Seals are made by one sealing machine in the cairn device, and there is only ever one cairn (until a laptop dies and a backup takes over), so there is one sealer. A box that is not cairn's home asks the sealer instead of writing its own seal."
+    },
+    {
+      "number": "9.4.2.3.6",
+      "text": "Test runs are transient (30 days, 4.3.2); seals are records of truth (git)."
+    },
+    {
+      "number": "19.6",
+      "text": "RULE 1, ENCAPSULATION: every component talks to every other only through that component's public interface: a device's is the bus plus any client tool it publishes; a machine's or tool's is what its entry declares. Nothing outside a device reaches into its code, skills included. A ticket builds inside its own component, and its proofs measure only that component. WHY: it limits a change to the component that made it."
+    }
+  ],
+  "conflicts": [],
+  "open_questions": [
+    {
+      "n": 176,
+      "number": "4.3.1.5.1.5.2",
+      "section": "4.3.1.5.1.5.2",
+      "text": "does seq mean a snapshot of live as it stood at the run's start, or a sequence number live rows carry? (a857e2262839)"
+    }
+  ],
+  "unresolved": [
+    "Law 7",
+    "Law 8"
+  ],
+  "questions_opened": [],
+  "questions_already_open": [
+    "open-87016fa69be6"
+  ],
+  "questions_already_answered": [],
+  "misquoted": []
+}
