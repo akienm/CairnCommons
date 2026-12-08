@@ -1,0 +1,64 @@
+{
+  "id": "e8e60d7e7325",
+  "title": "artifactgate asks the door whether a record stands, not the working copy's hash",
+  "owning_intention": "bin/intention+why.json",
+  "intention": "bin/cmd/artifactgate's PostToolUse pass names a record only when artifact.stands_at says it does not stand at the journal's last sha_after, so git's CRLF checkout rendering of a journaled record is never named as a write around the door.",
+  "why": "Measured 2026-12-08 on akienlivingroom (core.autocrlf=true): the commons machine's pull --rebase --autostash popped an uncommitted ticket back CRLF, and the hook named it a write around the door while artifact.stands_at answered True for the same bytes. It misfires every time the commons pull runs on Windows.",
+  "traces_to": "Law 7: a record of truth is judged by its true bytes; a diagnostic that names a non-event is noise a reader learns to ignore.",
+  "how": "Replace the working-copy hash comparison at bin/cmd/artifactgate unjournaled (line 187) and _still_unjournaled (line 214) with door.stands_at(root, rel, door.last_sha(entries, rel)). Red-first proof over scratch roots with core.autocrlf=true, modelled on bin/proofs/test_a_bash_write_around_the_door_is_named_after_it_runs.py.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a record written through the door and re-rendered CRLF in a core.autocrlf=true root is not named by the PostToolUse hook, and _still_unjournaled returns [] for it",
+      "writes_to": [
+        "bin/cmd/artifactgate",
+        "bin/proofs/test_a_crlf_rendered_record_is_not_named_around_the_door.py"
+      ],
+      "reads": [
+        "bin/cmd/artifactgate",
+        "cairn/tools/artifact/artifact.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the same record with its content changed, LF or CRLF, is still named by the hook",
+      "writes_to": [
+        "bin/proofs/test_a_crlf_rendered_record_is_not_named_around_the_door.py"
+      ],
+      "reads": [
+        "bin/proofs/test_a_bash_write_around_the_door_is_named_after_it_runs.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "fix at the door: never flip core.autocrlf, never renormalize by hand",
+    "both sites ask door.stands_at; no second CRLF rule in bin",
+    "run only through bin/cairn test, never the whole suite on Windows"
+  ],
+  "bounds": {
+    "in": [
+      "bin/cmd/artifactgate",
+      "bin/proofs/test_a_crlf_rendered_record_is_not_named_around_the_door.py"
+    ],
+    "out": [
+      "every other component",
+      "cairn/tools/artifact/"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-08",
+      "saw": "the PostToolUse hook named tickets/e6930d1fd92b-*.json after a commons autostash pop rendered it CRLF; artifact.stands_at(commons, rel, last_sha) was True",
+      "how": "the hook's stderr in the akienlivingroom_cc_0 session, then stands_at called from the venv python"
+    },
+    {
+      "when": "2026-12-08",
+      "saw": "af444251c762's census of working-copy hashers did not reach bin/cmd; the only two left are bin/cmd/artifactgate:187 and :214",
+      "how": "grep -rn '_sha(.*read_bytes' bin/cmd cairn"
+    }
+  ]
+}
