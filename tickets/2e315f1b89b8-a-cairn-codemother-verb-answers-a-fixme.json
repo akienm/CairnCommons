@@ -1,0 +1,69 @@
+{
+  "id": "2e315f1b89b8",
+  "title": "a cairn codemother verb answers a FIXME",
+  "owning_intention": "cairn/devices/codemother/intention+why.json",
+  "intention": "`cairn codemother answer <ticket> <n> \"<text>\"` asks CodeMother on her bus to answer fixme entry n through build_inspector.answer_fixme and land the state file through the commons machine, so no caller outside CodeMother imports answer_fixme.",
+  "why": "Measured 2026-12-09 on akienlivingroom: answering 016e15f25c8b's FIXME 1 had no public route; clearance's message says 'answer each with a FIXME <n> decision', a shaped ticket cannot carry decisions, and the only writer is build_inspector.answer_fixme, so CC imported it from a scratch script (RULE 1: nothing outside a device reaches into its code).",
+  "traces_to": "RULE 1 (encapsulation: a device is reached through its bus) and Law 6 (the owner gates the write).",
+  "how": "Add an `answer` verb to CodeMother's shim and a matching command in her instance bin; the handler calls answer_fixme and commits the state file with the commons machine. Update clearance's FIXME message to name the command. Red-first proof: the verb answers a scratch ticket's FIXME and the gate passes; a blank text or bad n is refused with nothing written.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "`cairn codemother answer <id> <n> <text>` writes the answer onto fixme entry n and the FIXME gate passes, with no caller outside CodeMother importing answer_fixme",
+      "writes_to": [
+        "cairn/devices/codemother/shim.py",
+        "cairn/devices/codemother/0/bin/codemother",
+        "cairn/devices/codemother/proofs/test_a_fixme_is_answered_by_a_codemother_verb.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a blank text, an n outside 1..N or a ticket with no fixme list is refused by the verb, naming the lack, and nothing is written",
+      "writes_to": [
+        "cairn/devices/codemother/proofs/test_a_fixme_is_answered_by_a_codemother_verb.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "clearance's kick-back message names the command",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/clearance.py",
+        "cairn/devices/codemother/proofs/test_a_fixme_is_answered_by_a_codemother_verb.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "answer_fixme stays the one writer; the verb wraps it, never reimplements it"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/shim.py",
+      "cairn/devices/codemother/0/bin/codemother",
+      "cairn/devices/codemother/machines/clearance/clearance.py",
+      "cairn/devices/codemother/proofs/test_a_fixme_is_answered_by_a_codemother_verb.py"
+    ],
+    "out": [
+      "cairn/devices/codemother/machines/build_inspector/inspector.py (answer_fixme unchanged)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "no caller of answer_fixme outside inspector.py and its proofs; `cairn codemother` lists no answer verb; CC answered 016e15f25c8b FIXME 1 by importing it from a scratch script",
+      "how": "grep -rln answer_fixme --include=*.py; bin/cairn codemother (verb list)"
+    }
+  ]
+}
