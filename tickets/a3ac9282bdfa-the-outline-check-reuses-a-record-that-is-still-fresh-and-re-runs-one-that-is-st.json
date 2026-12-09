@@ -4,18 +4,33 @@
   "intention": "cairn outlinecheck <ticket> reuses its newest ran:true record when that record still stands for what it read, and re-runs the check when it does not. A record stands iff the outline's bytes hash to its outline_sha256 AND the ticket's plan fields (tickets/_charter+why.json#plan_fields) equal those of the git revision of the ticket whose bytes hash to its ticket_sha256; if no such revision exists it does not stand. A change to the ticket's state (its cursor) alone never makes a record stale. --force re-runs regardless.",
   "why": "akienasus, idea 2026-11-13-an-outline-check-only-stands-for-the (commons 94b96196), measured 2026-11-13 on akiendelllinux: the BUILDME lane accepted any ran:true record, so ac71d984ebda crossed BUILDME on a check taken before outline commits 66c17d5a6 and 198f4ef24; 64db27776707, 266d, 17d5, 207c and ee4e were all stale. The opposite failure: the integrator's walk re-ran outlinecheck every time and each re-run opened new questions (2a20 gained open-c64761fc30c3, citing 9.4.2.3.7.1, a line added after its first check). The rule lives only in the integrator's scratch script /tmp/akienasus_ocfresh.py on the Dell; it belongs in the machine. The machine's D2 says the outline is 'read on every run, never cached': this does not cache the outline, it hashes it on every call and reuses a RECORD only while the hash still matches.",
   "traces_to": "Law 3 (a check is a measurement of what it read; a stale one is a claim about documents that have since changed), Law 8 (a hollow green gets leaned on) and Law 1 (a settled answer is not re-derived).",
-  "how": "Add fresh(ticket, record, root) -> (bool, reason) and fresh_standing(ticket, root): the newest ran:true record, kept only if fresh. check(ticket, reader, root, force=False) returns the fresh standing record with its existing question ids (via _open_what_stands, which is idempotent: it never opens a question twice) without calling the reader; otherwise it runs as today. The CLI gains --force. The plan fields come from <commons>/tickets/_charter+why.json#plan_fields, never a hand list; when the ticket's revisions cannot be read (no git, no matching revision) the record is stale. Spelled again in the sieve (RULE 1: the sieve reads records and cannot import this machine), so the two predicates carry a cross-reference.",
+  "how": "Add fresh(ticket, record, root) -> (bool, reason) and fresh_standing(ticket, root): the newest ran:true record, kept only if fresh. check(ticket, reader, root, force=False) returns the fresh standing record with the question ids the record itself names, without calling the reader and without calling _open_what_stands; otherwise it runs as today. The CLI gains --force. The plan fields come from <commons>/tickets/_charter+why.json#plan_fields, never a hand list; when the ticket's revisions cannot be read (no git, no matching revision) the record is stale. Spelled again in the sieve (RULE 1: the sieve reads records and cannot import this machine), so the two predicates carry a cross-reference.",
   "bounds": {
     "in": [
       "cairn/devices/codemother/machines/outline_check/outline_check.py",
       "cairn/devices/codemother/machines/outline_check/proofs/test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py",
-      "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_opens_a_question_per_conflict.py"
+      "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_finds_the_same_conflict_every_read.py",
+      "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_opens_a_question_per_conflict.py",
+      "cairn/devices/codemother/machines/outline_check/validations/test_a_kept_conflict_quotes_the_ticket.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_an_answered_conflict_is_not_reopened.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_an_open_question_opens_only_on_a_line_the_ticket_touches.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_an_outline_check_record_lands_through_the_commons_machine.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_an_outline_edit_elsewhere_leaves_a_check_fresh.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_outline_06_names_the_command_that_gives_the_next_q.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_outline_check_takes_its_spawn_flags_from_the_helper.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_the_joined_outline_shows_every_open_question.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_finds_the_same_conflict_every_read.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_opens_a_question_per_conflict.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_reads_the_requirements_folder.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_reuses_a_hand_opened_question.json",
+      "cairn/devices/codemother/machines/outline_check/validations/test_the_reader_meta_keeps_its_usage.json"
     ],
     "out": [
       "every other component",
-      "the build_inspector sieve buildme_rides_the_outline_check (its own ticket, after 93fa3e3a6199 moves the package)",
-      "the integrator's scratch script (/tmp/akienasus_ocfresh.py), which this replaces",
-      "the outline's own text and the question door"
+      "the build_inspector sieve buildme_rides_the_outline_check (its own ticket, cbf1d333984f)",
+      "the outline's own text and the question door",
+      "the reader and its prompt"
     ]
   },
   "measured": [
@@ -28,66 +43,68 @@
       "when": "2026-11-13",
       "saw": "Built and cross-checked against the live corpus on akiendell (404 tickets with outline_checks records): 13 fresh, 384 stale because the outline changed, 5 stale because the plan changed, 2 stale because the ticket version it read is not in git. Named cases agree with the Dell: ac71d984ebda, 17d570c10390 and 266d39d56d06 stale (outline changed); 207c4074b3d5 stale (plan changed: falsifier, decisions, chart); ee4e874a2d61 stale (version not in git); 2a208067d036 fresh. 64db27776707 reads fresh here, stale on the Dell: its record on this box is newer than the last outline change. Scale to expect: re-running every stale check is about 384 reader calls.",
       "how": "census over <commons>/outline_checks with outline_check.fresh() on branch a3ac9282bdfa-build (a scratch script, read-only)"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "Over 1721 outline_checks records (1050 tickets): 108 groups of records taken on identical input (same ticket, ticket_sha256 and outline_sha256), and in 40 of them the conflict set differs between records; of the 89 such groups whose records all made 3 reads, 3 differ in the open [Q#n] they bound. Every read was claude-haiku-4-5. So a re-run on unchanged input is a re-roll, not a re-check: a stored verdict beats it, and a clean re-run cannot withdraw a conflict an earlier run on the same input named. Rebased onto main (4801 commits): run() keeps --number-open/--next-qnum and gains --force; fresh() hashes outline_bytes(outline_dir()); the proof counts reader calls in units of UNION (3 reads per check).",
+      "how": "python over CairnCommons/outline_checks/*.json grouped by (ticket, ticket_sha256, outline_sha256), comparing conflict-number sets and open_questions n sets; then the rebase in a worktree, its proofs through bin/cairn test: new proof 2/2 green, the machine's other proofs green"
     }
   ],
   "id": "a3ac9282bdfa",
   "writes_to": [
-    "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_opens_a_question_per_conflict.py"
+    "cairn/devices/codemother/machines/outline_check/outline_check.py",
+    "cairn/devices/codemother/machines/outline_check/proofs/test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py",
+    "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_finds_the_same_conflict_every_read.py",
+    "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_opens_a_question_per_conflict.py",
+    "cairn/devices/codemother/machines/outline_check/validations/test_a_kept_conflict_quotes_the_ticket.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_an_answered_conflict_is_not_reopened.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_an_open_question_opens_only_on_a_line_the_ticket_touches.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_an_outline_check_record_lands_through_the_commons_machine.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_an_outline_edit_elsewhere_leaves_a_check_fresh.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_outline_06_names_the_command_that_gives_the_next_q.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_outline_check_takes_its_spawn_flags_from_the_helper.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_the_joined_outline_shows_every_open_question.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_finds_the_same_conflict_every_read.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_opens_a_question_per_conflict.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_reads_the_requirements_folder.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_the_outline_check_reuses_a_hand_opened_question.json",
+    "cairn/devices/codemother/machines/outline_check/validations/test_the_reader_meta_keeps_its_usage.json"
   ],
   "outcomes": [
     {
       "n": 1,
-      "claim": "with a ran:true record whose outline_sha256 equals the outline's hash now and whose ticket plan fields equal those of the revision it read, check() returns that record and its question ids, calls the reader zero times and writes no new record; a change to the ticket's state only (its cursor) leaves it fresh",
-      "writes_to": [],
-      "reads": [],
+      "claim": "with a ran:true record whose outline_sha256 equals the outline's hash now and whose ticket plan fields equal those of the revision it read, check() returns that record and the question ids it names, calls the reader zero times and writes no new record; a change to the ticket's state only (its cursor) leaves it fresh",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/proofs/test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py",
+        "cairn/devices/codemother/machines/outline_check/outline_check.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py"
+      ],
       "after": []
     },
     {
       "n": 2,
-      "claim": "when the outline's bytes changed, or a plan field of the ticket changed, or no git revision of the ticket hashes to ticket_sha256, check() calls the reader and writes a new record; --force re-runs a fresh one",
-      "writes_to": [],
-      "reads": [],
-      "after": []
-    },
-    {
-      "n": 3,
-      "text": "fresh() and fresh_standing() in outline_check.py, plan fields read from the ticket charter; stale when the read revision cannot be found (ee4e's case).",
+      "claim": "when the outline's bytes changed, or a plan field of the ticket changed, or no git revision of the ticket hashes to ticket_sha256, check() calls the reader and writes a new record; force=True (CLI --force) re-runs a fresh one, and the machine's own proofs that read one ticket more than once ask for it",
       "writes_to": [
-        "cairn/devices/codemother/machines/outline_check/outline_check.py"
+        "cairn/devices/codemother/machines/outline_check/proofs/test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py",
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_opens_a_question_per_conflict.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_finds_the_same_conflict_every_read.py"
       ],
       "reads": [
-        "cairn/devices/codemother/machines/outline_check/outline_check.py"
-      ],
-      "after": []
-    },
-    {
-      "n": 4,
-      "text": "check() reuses a fresh standing record unless force=True; the CLI gets --force; reuse returns the record's existing question ids through the idempotent _open_what_stands.",
-      "writes_to": [
-        "cairn/devices/codemother/machines/outline_check/outline_check.py"
-      ],
-      "reads": [],
-      "after": []
-    },
-    {
-      "n": 5,
-      "text": "one proof over a scratch commons (a git repo) and a scratch outline, with a counting fake reader; one tooth per clause; red first.",
-      "writes_to": [
-        "cairn/devices/codemother/machines/outline_check/proofs/test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py"
-      ],
-      "reads": [],
-      "after": []
-    },
-    {
-      "n": 6,
-      "text": "the machine's existing proof follows the new default, in the same component: its tooth 3 (a rerun) and tooth 7 (a second reader's verdict) ask for a re-run with force / --force, because a fresh record is now reused; its fixtures write LF (they were CRLF on Windows and its ticket fixture failed rewrite_ticket); its journal tooth compares the path as posix. Reuse returns the record's OWN question ids and never calls _open_what_stands, which knows only questions still open and would open a new one for a conflict answered since.",
-      "writes_to": [
-        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_opens_a_question_per_conflict.py"
-      ],
-      "reads": [
-        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_opens_a_question_per_conflict.py"
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_opens_a_question_per_conflict.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_finds_the_same_conflict_every_read.py"
       ],
       "after": []
     }
+  ],
+  "constraints": [
+    "plan fields are read from the ticket charter's plan_fields, never a hand-kept list; a ticket revision that cannot be found in git reads stale (ee4e's case)",
+    "a reuse returns the record's OWN question ids and never calls _open_what_stands, which knows only questions still open and would open a new one for a conflict answered since",
+    "the existing per-conflict proof's rerun teeth and the live-reader proof's N reads ask for force; its fixtures write LF",
+    "proofs run only through bin/cairn test; every tooth runs over a scratch commons and a scratch outline with a counting stub reader, except the live-reader proof, which is unchanged but for force"
   ]
 }
