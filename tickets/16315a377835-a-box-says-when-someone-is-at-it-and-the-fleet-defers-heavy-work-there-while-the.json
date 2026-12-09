@@ -1,0 +1,60 @@
+{
+  "id": "16315a377835",
+  "title": "a box says when someone is at it, and the fleet defers heavy work there while they are",
+  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
+  "intention": "A box answers whether someone is at it, from what Windows itself measures (a full-screen notification state, seconds since the last input), through a tool the system device publishes and a `cairn presence` verb, so the fleet defers heavy work on a box while someone is watching or typing there.",
+  "why": "Akien 2026-12-08 evening on akienlivingroom: popups over the video they watch about every night, and he named the options: move out of python, time blocks per machine, or read what Chrome is doing to detect a human. Ruled with CC the same evening ('sounds good to me. make it so'): the windows are fixed at the spawn (sibling ticket), and presence is a second layer read from what Windows itself measures, not from Chrome's CPU and not from a clock. Load-bearing assumption: on Windows SHQueryUserNotificationState (shell32) returns QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_BUSY while a full-screen video plays (browser or player), and GetLastInputInfo gives seconds since the last keyboard or mouse input; both are readable from a background process in the user's session. The builder confirms both by reading them on akienlivingroom with a video full-screen and without. Measured: cairn/devices/cairn/machines/sleep_cycle/idle.py senses activity from CC transcripts and /dev/pts atime only, so on Windows a human watching a video registers as no activity.",
+  "traces_to": "CP4 via Akien's ask 2026-12-08: the house's own use of its boxes comes before the fleet's work on them.",
+  "how": "A Haiku builder needs: (a) a new tool cairn/devices/system_rackmount/tools/presence/presence.py with present(idle_threshold_s=300) -> dict via ctypes (shell32.SHQueryUserNotificationState, user32.GetLastInputInfo + kernel32.GetTickCount64), its charter intention+why.json with public_interface naming the module, published_by_device so callers outside the device may import it; (b) a verb bin/cmd/presence (python shebang) printing the JSON; (c) proof cairn/devices/system_rackmount/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py stubbing the two Windows calls, plus one live tooth that reads without asserting a value; (d) the orchestrator reads `cairn presence` over ssh before dispatch (its own change, out of this ticket). Run only via bin/cairn test, never a whole suite on Windows. Everything is named.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "present() answers full_screen while the notification state is full-screen or busy, input within the threshold, not present otherwise, and unread off Windows, each branch driven by a stubbed reading",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/presence/presence.py",
+        "cairn/devices/system_rackmount/tools/presence/intention+why.json",
+        "cairn/devices/system_rackmount/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/tools/host/host.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "`cairn presence` prints present()'s answer as JSON and exits 0",
+      "writes_to": [
+        "bin/cmd/presence",
+        "cairn/devices/system_rackmount/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "presence is host data the system device owns; callers outside it import only the published tool",
+    "not Chrome CPU and not a clock (Akien ruled 2026-12-08)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/system_rackmount/tools/presence/presence.py",
+      "cairn/devices/system_rackmount/tools/presence/intention+why.json",
+      "cairn/devices/system_rackmount/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py",
+      "bin/cmd/presence"
+    ],
+    "out": [
+      "the orchestrator's dispatch read (its own change)",
+      "cairn/devices/cairn/machines/sleep_cycle/idle.py (its owner's follow-up)",
+      "Linux presence"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-08",
+      "saw": "sleep_cycle/idle.py reads activity from CC transcripts and /dev/pts only, so a video on Windows reads as no activity; no ticket took 'pausing the box's work while Akien is at it' after 364704f371dd put it out of scope",
+      "how": "read of cairn/devices/cairn/machines/sleep_cycle/idle.py and grep of CairnCommons/tickets"
+    }
+  ]
+}

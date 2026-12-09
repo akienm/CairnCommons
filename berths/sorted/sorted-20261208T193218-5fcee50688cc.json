@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Akien 2026-12-08 evening on akienlivingroom: popups over the video they watch about every night, and he named the options: move out of python, time blocks per machine, or read what Chrome is doing to detect a human. Ruled with CC the same evening ('sounds good to me. make it so'): the windows are fixed at the spawn (sibling ticket), and presence is a second layer read from what Windows itself measures, not from Chrome's CPU and not from a clock. Load-bearing assumption: on Windows SHQueryUserNotificationState (shell32) returns QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_BUSY while a full-screen video plays (browser or player), and GetLastInputInfo gives seconds since the last keyboard or mouse input; both are readable from a background process in the user's session. The builder confirms both by reading them on akienlivingroom with a video full-screen and without. Measured: cairn/devices/cairn/machines/sleep_cycle/idle.py senses activity from CC transcripts and /dev/pts atime only, so on Windows a human watching a video registers as no activity.",
+    "builder_check": "A Haiku builder needs: (a) a new tool cairn/devices/system_rackmount/tools/presence/presence.py with present(idle_threshold_s=300) -> dict via ctypes (shell32.SHQueryUserNotificationState, user32.GetLastInputInfo + kernel32.GetTickCount64), its charter intention+why.json with public_interface naming the module, published_by_device so callers outside the device may import it; (b) a verb bin/cmd/presence (python shebang) printing the JSON; (c) proof cairn/devices/system_rackmount/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py stubbing the two Windows calls, plus one live tooth that reads without asserting a value; (d) the orchestrator reads `cairn presence` over ssh before dispatch (its own change, out of this ticket). Run only via bin/cairn test, never a whole suite on Windows. Everything is named.",
+    "children": "none, because the presence tool, its proof and bin/cmd/presence are the whole change; the orchestrator's dispatch read is its own change",
+    "collision_check": "9b6b392ebcfe's sleep trigger is kept; whether idle.py reads this as a source is a follow-up for its owner, not this ticket. Builder dispatch order (orchestrator memory, STANDING 11-28) is kept: presence only skips a box at dispatch time. Law 6: the reading is host data the system device owns and serves (system_rackmount charter: 'the system device OWNS the host-resource data it serves predicates on'), so the reader berths there as a published tool.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: on Windows present() returns {present: true, why: 'full_screen'} while a full-screen window holds the notification state, and {present: true, why: 'input', idle_s: n} within the threshold of input, else {present: false}; a stubbed shell32/user32 reading drives each branch in the proof; off Windows it returns {present: null, why: 'unread'}. `cairn presence` prints that answer as JSON and exits 0. Horizon: the seal at PROVEME, then one evening on akienlivingroom where the orchestrator reads present: true during a video and dispatches nothing heavy there.",
+    "gates_bound": "code-seam: proved by the tester (red-first: the tool does not exist; sealed at PROVEME, hollow over present()) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept: 9b6b392ebcfe (PROVED, idle-detection-trigger) senses idleness for sleep cycles from CC transcripts and terminals and is blind to a video on Windows; 364704f371dd named 'pausing the box's work while Akien is at it' as out of its scope, and no ticket took it. Linux presence (X11/Wayland idle, a full-screen window) is out: this ticket reads Windows and answers 'unread' elsewhere, which leans to present per idle.py's safe direction.",
+    "node_class": "code-seam",
+    "questions": "none, because Akien ruled the approach in this session 2026-12-08 and the ownership stands in cairn/devices/system_rackmount/intention+why.json",
+    "task_or_ticket": "ticket",
+    "title": "a box says when someone is at it, and the fleet defers heavy work there while they are",
+    "watchme": "none, because its consumer, the orchestrator's dispatch, reads `cairn presence` before each build on a box; a wrong reading shows as work started under a video, reported through the troubles lane cairn/devices/trouble",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Presence on Windows comes from what the shell already measures (full-screen notification state, last input), not Chrome CPU or a clock; the fleet skips a box while someone is at it."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "1533f72e265c",
+  "skill": "sorted",
+  "title": "a box says when someone is at it, and the fleet defers heavy work there while they are",
+  "trace_id": "7b066dd0e3d7",
+  "when": "2026-12-08T19:32:18.637654"
+}
