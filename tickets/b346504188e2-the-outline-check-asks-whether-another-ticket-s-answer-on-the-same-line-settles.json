@@ -2,14 +2,14 @@
   "id": "b346504188e2",
   "title": "the outline check asks whether another ticket's answer on the same line settles a new conflict before opening one",
   "owning_intention": "cairn/devices/codemother/machines/outline_check/intention+why.json",
-  "intention": "A conflict the outline check finds on an outline line that a question from another ticket has already answered is put to the reader with that answer: if the answer settles it, the conflict still becomes a question on this ticket, opened and answered in the same act by citing the earlier answer, so it holds nothing; if not, the question opens and stands, quoting the earlier answer.",
+  "intention": "A conflict the outline check finds on an outline line that a question from another ticket has already answered is put to the reader with that answer, and the question it opens carries the earlier id, its answer and the reader's judgement of whether that answer settles this ticket, so its answerer confirms rather than re-derives.",
   "why": "Measured 2026-12-09: outline 1.3.7.1.1 was misread as a conflict on five sibling deletion tickets (ec61405732ab, 3475b5294fbe, 2e6398999ad2, 1790107f2d08, f9513954f1c1), opening open-195091ee0cff, open-a8ecfaa92f14, open-fe3858f5dcfe, open-d3e12a3fdb5e and open-f8049b30b2a2, each answered by the same measurement (cairn:///cairn/devices/cairn/requirements/01-the-rungs.md), and each stopped its land chain. a0648e1d1477 reuses an answer only from the same ticket (Q.for_ticket in _open_what_stands), so it never fired. A blind match on the line alone would be wrong: 'ticket X stands' does not settle ticket Y, and a ticket that really contradicts the line must still open a question.",
   "traces_to": "Law 1 (a misread answered once is not re-derived on every sibling ticket) and Law 7 (a real conflict still opens, loud, carrying the earlier answer)",
-  "how": "In cairn/devices/codemother/machines/outline_check/outline_check.py _open_what_stands, after the same-ticket already()/answered() lookups miss, find resolved questions with source outline_check from ANY ticket whose question text carries the same line marker (the quoted outline line, f'\"{c[\"text\"]}\"'), newest answered_at first. If one exists, re-ask the reader once (the _requote pattern: a new prompt file settles.md beside requote.md and a schema {settled: bool, why: str}) with the outline line, this ticket's ticket_says, the earlier question and its answer. settled true: open the question on this ticket and answer it in the same act through the question tool's answer (words citing the earlier id, its answer and the reader's why; spawned none), list it in questions_opened and {number, qid, earlier, why} in a new record list settled_by_other_ticket. Every conflict still becomes a question (outline 9.3.5.1.3); an answered one holds nothing. settled false, or the re-ask fails the schema twice: open the question as today, its text naming the earlier id and quoting its answer. Red-first proof over the neighbouring proofs' scratch World with a stub reader.",
+  "how": "In cairn/devices/codemother/machines/outline_check/outline_check.py _open_what_stands, after the same-ticket already()/answered() lookups miss, find resolved questions with source outline_check from ANY other ticket whose question text carries the same line marker (the quoted outline line, f'\"{c[\"text\"]}\"'), newest answered_at first, read through the question tool's record listing. If one exists, re-ask the reader once (the _requote pattern: a new prompt file settles.md beside requote.md, schema {settled: boolean, why: string}, READS attempts) with the outline line, this ticket's ticket_says, the earlier question and its answer. Either way the question opens as today (outline 9.3.5.1.3: every conflict becomes a question; 17.19 and 7.4.2: only its answerer answers it): its text names the earlier id, quotes its answer, and states the reader's judgement (settled true or false, and why); the record lists {number, qid, earlier, settled, why} in a new list prior_answers, initialised [] in check(). A re-ask that fails the schema twice opens the question naming the earlier id and saying no judgement was read. The check answers nothing. Red-first proof over the neighbouring proofs' scratch World with a stub reader.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "a conflict on line L, where another ticket's resolved outline_check question quotes L and the reader answers settled true, opens one question on this ticket that is already answered, its answer citing the earlier id; the record's questions_opened and settled_by_other_ticket name it and the earlier id, and no question on this ticket stands open",
+      "claim": "a conflict on line L, where another ticket's resolved outline_check question quotes L, re-asks the reader once and opens one question whose text names the earlier id, quotes its answer and states the reader's settled judgement and why; the record's prior_answers carries {number, qid, earlier, settled, why}",
       "writes_to": [
         "cairn/devices/codemother/machines/outline_check/outline_check.py",
         "cairn/devices/codemother/machines/outline_check/settles.md",
@@ -22,7 +22,7 @@
     },
     {
       "n": 2,
-      "claim": "the same conflict where the reader answers settled false opens one question whose text names the earlier id and quotes its answer",
+      "claim": "a conflict on a line no resolved question from any ticket quotes opens a question as before, the reader is not re-asked, and prior_answers is empty",
       "writes_to": [
         "cairn/devices/codemother/machines/outline_check/outline_check.py",
         "cairn/devices/codemother/machines/outline_check/settles.md",
@@ -35,7 +35,7 @@
     },
     {
       "n": 3,
-      "claim": "a conflict on a line no resolved question from any ticket quotes opens a question as before and the reader is not re-asked",
+      "claim": "a re-ask that fails the schema twice still opens the question, naming the earlier id and saying no judgement was read",
       "writes_to": [
         "cairn/devices/codemother/machines/outline_check/outline_check.py",
         "cairn/devices/codemother/machines/outline_check/settles.md",
@@ -48,7 +48,7 @@
     },
     {
       "n": 4,
-      "claim": "a re-ask that fails the schema twice opens the question (never settles silently), naming the earlier id",
+      "claim": "a same-ticket answered question still settles its conflict without a re-ask (a0648e1d1477 unchanged)",
       "writes_to": [
         "cairn/devices/codemother/machines/outline_check/outline_check.py",
         "cairn/devices/codemother/machines/outline_check/settles.md",
@@ -61,7 +61,7 @@
     },
     {
       "n": 5,
-      "claim": "a same-ticket answered question still settles its conflict without a re-ask (a0648e1d1477 unchanged)",
+      "claim": "the check answers nothing: the question opened in clause 1 stands unresolved whether the reader judged settled true or false",
       "writes_to": [
         "cairn/devices/codemother/machines/outline_check/outline_check.py",
         "cairn/devices/codemother/machines/outline_check/settles.md",
