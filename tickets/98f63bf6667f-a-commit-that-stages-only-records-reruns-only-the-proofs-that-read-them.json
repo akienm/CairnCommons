@@ -1,0 +1,65 @@
+{
+  "id": "98f63bf6667f",
+  "title": "a commit that stages only records reruns only the proofs that read them",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "When a commit stages a component's history.json or state.json (or the journal), the tester's pre-commit reseal reruns only those of the owner's proofs whose sealed closure names the staged record; any other staged file keeps today's owner rule.",
+  "why": "Measured 2026-12-08 on akienlivingroom, read-only: a crossing commit stages only history.json and state.json, yet proofs_touching makes it rerun every proof its owner holds. tools/base: 131 owned, 75 with stale seals that would run at that commit; bin: 48 owned, 14 stale. Over all 1075 census rows, only 2 sealed closures name any record file (cairn/tools/base/proofs/test_transitions.py via SCANS '**/history.json'; press_office/proofs/test_concept_piece_voyage.py via press_office/state.json). c140dfc35d09 lays this hook on Windows boxes, where a whole-suite-sized run is forbidden, and every Linux crossing commit pays the same cost today.",
+  "traces_to": "Law 1: the resolver is spent on the novel; rerunning proofs a commit cannot have moved re-derives the settled. Narrows inside Akien's owner-only reruns (2026-10-05, reseal.py proofs_touching).",
+  "how": "In cairn/devices/tester/reseal.py proofs_touching, a staged file named history.json, state.json or .artifact-journal.jsonl contributes its owner's proofs only where that proof's latest sealed closure (validation_store read_validations + closure_of) names the file. Red-first proof over the live census, read-only.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "staging cairn/tools/base/history.json and cairn/tools/base/state.json (a tools/base crossing commit) yields exactly the tools/base proofs whose sealed closure names one of them (today: test_transitions only), and staging bin/history.json and bin/state.json yields 0 proofs",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_a_records_only_commit_reruns_only_the_proofs_that_read_them.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/tools/base/proofs/test_transitions.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "staging a code file of the same component (cairn/tools/base/transitions.py) still yields every proof its owner holds, as today",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_records_only_commit_reruns_only_the_proofs_that_read_them.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the proof calls proofs_touching only; it runs no proof and writes no seal (the tester slot holds the land, one tester reseal at a time)",
+    "runs only through bin/cairn test; never a whole suite on Windows",
+    "a76fac6b650a's fresh-proof rule and 38dc3a0f93b1's ownerless-home rule are untouched"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/proofs/test_a_records_only_commit_reruns_only_the_proofs_that_read_them.py",
+      "cairn/devices/tester/validations/test_a_records_only_commit_reruns_only_the_proofs_that_read_them.json"
+    ],
+    "out": [
+      "every other component",
+      "cairn/machines/ticket/ticket.py (crossing commits stay path-limited)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-08",
+      "saw": "tools/base records reach 131 proofs (75 stale, would run); bin records 48 (14 stale); journal only 0",
+      "how": "read-only script over reseal.census + proofs_touching + standing, akienlivingroom"
+    },
+    {
+      "when": "2026-12-08",
+      "saw": "2 of 1075 sealed closures name a record file: test_transitions (96 history.json, tools/base's and bin's among them) and test_concept_piece_voyage (press_office/state.json)",
+      "how": "read-only script over validation_store.read_validations + closure_of for every census row, akienlivingroom"
+    }
+  ]
+}
