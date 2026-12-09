@@ -1,0 +1,55 @@
+{
+  "id": "10e514a6990b",
+  "title": "artifact.remove journals before it unlinks",
+  "owning_intention": "cairn/tools/artifact/intention+why.json",
+  "intention": "cairn.tools.artifact.artifact.remove never leaves a record deleted with no journal row: when the journal append fails, the file still stands at its journaled bytes and the refusal is raised.",
+  "why": "Measured 2026-12-09 on akienlivingroom: remove() read the bytes, unlinked the file, then appended the journal entry; the append's os.replace raised PermissionError WinError 5 (the journal was held open, most likely by the PostToolUse hook reading it), so the e8878cb2865d ticket log was gone with no journal row. It was restored by hand to its journaled sha 4f4bc9adb215.",
+  "traces_to": "Law 7 (a record of truth is permanent: a failed door call must not leave a record half-changed).",
+  "how": "Reorder remove(): journal first, then unlink; if the unlink fails after the journal row landed, put the journal back (or raise with both facts loud). Red-first proof: a scratch root whose journal replace is made to fail; after remove() raises, the record still exists at its journaled sha and the journal has no remove row.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "when the journal append fails, remove() raises and the record still stands at its journaled sha, with no remove row in the journal",
+      "writes_to": [
+        "cairn/tools/artifact/artifact.py",
+        "cairn/tools/artifact/proofs/test_remove_journals_before_it_unlinks.py"
+      ],
+      "reads": [
+        "cairn/tools/artifact/artifact.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a remove that succeeds still journals sha_after absent and leaves no file, as before",
+      "writes_to": [
+        "cairn/tools/artifact/proofs/test_remove_journals_before_it_unlinks.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the journal stays append-only; a failed remove leaves the journal byte-identical"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/artifact/artifact.py",
+      "cairn/tools/artifact/proofs/test_remove_journals_before_it_unlinks.py"
+    ],
+    "out": [
+      "write() and rename() beyond what remove's order needs",
+      "the PostToolUse hook that read the journal",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "PermissionError WinError 5 on os.replace of ..artifact-journal.jsonl.fa3f7e42.tmp -> .artifact-journal.jsonl inside remove(); the e8878cb2865d log was unlinked with no journal row",
+      "how": "a background run of a scratch script calling artifact.remove then write on akienlivingroom; traceback artifact.py:1109 -> _append -> _append_many:618"
+    }
+  ]
+}
