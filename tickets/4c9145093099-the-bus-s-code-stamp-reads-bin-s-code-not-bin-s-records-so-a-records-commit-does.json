@@ -1,0 +1,62 @@
+{
+  "id": "4c9145093099",
+  "title": "the bus's code stamp reads bin's code, not bin's records, so a records commit does not end the bus",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "The bus's code_stamp moves when code the bus or launcher runs changes (a .py under cairn/, a .py or extensionless script under bin/) and never when a record under bin/ changes (history.json, state.json, intention+why.json, validations/*.json), so a crossing or seal on bin does not end the live bus.",
+  "why": "Measured 2026-12-09 on akienlivingroom: server.py:132 code_stamp counts every regular file under bin/. Five bus misses tonight. Two follow records-only commits on bin: 904c1da0f+877acc74f -> stop 07:01:42Z pid 34648, whose stamp 1796799610.93 is bin/validations/test_no_bin_proof_spawns_a_bare_bash.json's mtime (a hollow seal); a7832e2dc+64a13140c -> stop 07:02:38Z pid 20700, and the next ask (sail.py cross 3154f87c6199) hit ConnectionError. The newest file behind code_stamp at ece5c71f7 is bin/state.json. Three follow real code commits (d3fac5264 05:20:52Z, 1f5c33c51 06:19:33Z, 215307e1b 06:23:51Z; and f1d189d1b 06:42:43Z, aa39c199d 06:50:01Z during c140dfc35d09): those exits are correct, and their lost first ask stays in the trouble bus-exits-stale-by-its-code-and-loses-notifications.",
+  "traces_to": "Ticket 503a3f419f29 (the live bus is stale only by its code) and Law 3 (a stamp that counts records measures the wrong thing).",
+  "how": "In code_stamp, under bin/ count only *.py and extensionless files, and skip bin/validations; keep cairn/'s .py filter. Red-first proof builds a scratch root and calls code_stamp(root=...) with os.utime: a touched record leaves the stamp unchanged, a touched script moves it. No live bus, no subprocess.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "over a scratch root, touching bin/history.json, bin/state.json, bin/intention+why.json and bin/validations/x.json leaves code_stamp unchanged",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_the_code_stamp_ignores_bins_records.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "over the same root, touching bin/cairn.py, an extensionless script under bin/cmd, and a .py under cairn/ each moves code_stamp",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_the_code_stamp_ignores_bins_records.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the proof calls code_stamp over a scratch root only; it starts no bus and touches no live file",
+    "the client's 15s spawn window (cairn/tools/bus_client/remote.py:64) is out: the true-stale misses stay with the trouble",
+    "proofs run only through bin/cairn test"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/server.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_the_code_stamp_ignores_bins_records.py"
+    ],
+    "out": [
+      "cairn/tools/bus_client/remote.py (the spawn window)",
+      "the drain (tickets 503a3f419f29, ffc5f97a4382)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "the 07:01:42Z stop's stamp 1796799610.93 equals bin/validations/test_no_bin_proof_spawns_a_bare_bash.json's mtime; newest file behind code_stamp at ece5c71f7 is bin/state.json (1796800244.51)",
+      "how": "os.walk over cairn/ (.py) and bin/ (all files) with the same filter as code_stamp, sorted by mtime; ~/.cairn/logs/bus.log stop lines"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "five bus misses: two after records-only commits on bin (stops 07:01:42Z, 07:02:38Z), three-plus after code commits (05:20:52Z, 06:19:33Z, 06:23:51Z, 06:42:43Z, 06:50:01Z)",
+      "how": "bus.log stop lines against git log --format='%h %cI' and git show --name-only per commit; trouble emissions in ~/.cairn/logs/cc/0/ 20261209.062601, .065217, .071116"
+    }
+  ]
+}

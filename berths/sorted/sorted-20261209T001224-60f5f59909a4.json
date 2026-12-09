@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-09 on akienlivingroom at main ece5c71f7: cairn/devices/cairn/machines/bus/server.py:132 code_stamp counts every regular file under bin/ ('bin holds extensionless python scripts too, so every regular file there counts'), so bin/history.json, bin/state.json and bin/validations/*.json move it. Newest file behind code_stamp now: bin/state.json (1796800244.51). The stop at 07:01:42Z carried stamp 1796799610.93, which is bin/validations/test_no_bin_proof_spawns_a_bare_bash.json's mtime (3154f87c6199's hollow seal, a records write). Load-bearing assumption: a non-code file in bin/ never changes what the bus runs; the builder confirms no bus or launcher code imports or execs a .json under bin.",
+    "builder_check": "A Haiku builder needs: (a) in server.py code_stamp, under bin/ count only files that are code: *.py, and extensionless files (scripts), never *.json/*.jsonl/*.md, and skip bin/validations and bin/proofs's validations entirely; keep the cairn/ .py filter; (b) a red-first proof at cairn/devices/cairn/machines/bus/proofs/ calling code_stamp(root=<scratch dir>) with a built bin/ and cairn/ tree and os.utime to set mtimes, no live bus, no subprocess; (c) run through bin/cairn test only, and note the bus re-execs itself when this lands. Everything else is named.",
+    "children": "none, because one filter in code_stamp is the whole change; the client spawn window stays with the trouble",
+    "collision_check": "Ticket 503a3f419f29 (PROVED) made the bus stale only by its code and end itself once drained; this narrows what counts as code, it does not change the drain. ffc5f97a4382 (PROVED) governs what a drain strands; untouched. 1bfbc0832d8c measures the bus's code, not the tree's growth (a latency tooth), the same distinction in another place.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: over a scratch root, touching bin/history.json, bin/state.json, bin/intention+why.json and bin/validations/x.json leaves code_stamp unchanged; touching bin/cairn.py, an extensionless script under bin/cmd, and a .py under cairn/ moves it. Reverting the filter reds tooth 1. Horizon: the seal at PROVEME, then a bin crossing on a live box with no bus stop in bus.log.",
+    "gates_bound": "code-seam: proved by the tester (red-first: a touched bin/state.json moves code_stamp at main; sealed at PROVEME, hollow over server.py) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Five misses tonight, in two kinds. Three follow real code commits (d3fac5264, 1f5c33c51, 215307e1b, plus f1d189d1b and aa39c199d during c140): a stale exit there is correct, and the miss is the client's first ask not reaching a successor inside _START_WAIT_S (cairn/tools/bus_client/remote.py:64, 15s); that half stays in the trouble bus-exits-stale-by-its-code-and-loses-notifications and is out of this ticket. Two follow records-only commits on bin (904c1da0f+877acc74f -> stop 07:01:42Z; a7832e2dc+64a13140c -> stop 07:02:38Z): those are false stales and this ticket ends them. Not swept: whether cairn/ holds non-.py code the bus runs (it filters to .py already).",
+    "node_class": "code-seam",
+    "questions": "none, because ticket 503a3f419f29 already settled that the bus is stale only by its code",
+    "task_or_ticket": "ticket",
+    "title": "the bus's code stamp reads bin's code, not bin's records, so a records commit does not end the bus",
+    "watchme": "none, because ~/.cairn/logs/bus.log records every stop with its stamp and code_stamp, and the trouble bus-exits-stale-by-its-code-and-loses-notifications collects the misses",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The bus restarts whenever bin's records change (history, state, validations), because it counts every file in bin/ as code. Two of tonight's five bus misses were those false restarts."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "f0aacfd8fe38",
+  "skill": "sorted",
+  "title": "the bus's code stamp reads bin's code, not bin's records, so a records commit does not end the bus",
+  "trace_id": "343d1d1a1329",
+  "when": "2026-12-09T00:12:24.442327"
+}
