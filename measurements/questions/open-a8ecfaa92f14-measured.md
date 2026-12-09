@@ -1,0 +1,4 @@
+2026-12-08 akiendelllinux, measured by akienasus_cc_0 — answer to open-a8ecfaa92f14 (ticket 3475b5294fbe vs outline 1.3.7.1.1)
+Measured: outline 1.3.7.1.1 (cairn/devices/cairn/requirements/01-the-rungs.md) reads "A standing proof that a thing stays gone is history kept as code" as the reason such a proof should NOT stand: "Nothing checks afterwards."
+Measured: ticket 3475b5294fbe's intention is "learning_block stops holding a whole-tree scan gone with a standing tooth, as outline 1.3.7.1.1 says". It deletes the stays-gone guard tooth and keeps the fixture tooth, which measures behaviour, not absence.
+Call: the ticket stands; no contradiction. The check read "history kept as code" as a requirement to keep such proofs; the outline names it as the defect the deletion removes. Same shape as ec61405732ab (xOD), which crossed PROVED at f02ed2433 with no conflict.
