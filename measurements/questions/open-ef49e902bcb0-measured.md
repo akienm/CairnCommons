@@ -1,0 +1,5 @@
+2026-12-08 akiendelllinux, measured by akienasus_cc_0 — answer to open-ef49e902bcb0 (ticket 8bf70373f63d vs outline 1.3.7.1.1.1)
+Measured: cairn/devices/codemother/machines/retire/retire.py:34-43 at 2f396acd2: needles() returns the repo path and, under cairn/ or skills/, the dotted module. It holds no stem of any length.
+Measured: the outline's own selection is textual: "the proofs of the files that name the target". Which files name the target is decided by reading text; whether a named proof is a caller is decided by running it. The ticket keeps that split.
+Measured: outcome 5 (no stem needle under 8 characters) removes nothing that runs today, because today no stem is a needle. The stem needle is an addition (outcome 1), and its floor only limits how far the addition reaches.
+Call: the ticket stands; no contradiction. The 8-character floor is CC's mechanism (it keeps stems like "config" from pulling in every proof that mentions one), carried as a hypothesis its outcome 5 tooth measures. Every proof the floor leaves out was left out before 8bf7 as well.
