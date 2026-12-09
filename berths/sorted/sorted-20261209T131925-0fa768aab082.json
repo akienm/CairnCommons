@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: (1) a GUI-subsystem exe passes its inherited pipe handles to a CREATE_NO_WINDOW child. Measured passing 2026-12-09 on akienlivingroom: csc /target:winexe probe -> C:/Program Files/Git/bin/bash.exe, rc 7, stdout b'out-line\ngot:hello\n', stderr b'err-line\n'. (2) The pop-up comes from a console-subsystem bash.exe started by a console-less parent. The proof's bare-vs-shim window count measures this, so it is not assumed. (3) Claude Code honours CLAUDE_CODE_GIT_BASH_PATH for the Bash tool, per code.claude.com/docs/en/setup.md#set-up-on-windows. That is checked after the proof is green, when the env is applied; hooks using it is unmeasured and gets measured then.",
+    "builder_check": "A Haiku builder needs these, and the ticket carries them: (a) compile with C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe -target:winexe, never install a toolchain; (b) write C# paths as verbatim strings, because the Bash-tool heredoc collapses doubled backslashes (measured 12-09); (c) the real bash path defaults to C:/Program Files/Git/bin/bash.exe, overridable by env CAIRN_WINDOWLESS_BASH_REAL; (d) the log berths at ~/.cairn/devices/system_rackmount/0/tools/windowless_bash/0/commands.log, one JSON line per command; (e) the window count uses SetWinEventHook(EVENT_OBJECT_SHOW) out of context, with a message pump on its own thread, counting top-level windows of class ConsoleWindowClass or CASCADIA_HOSTING_WINDOW_CLASS, because a pop-up lives milliseconds and a poll would miss it; (f) the driver runs console-less (DETACHED_PROCESS) so it reproduces the harness; (g) the proof is Windows-only and runs only through bin/cairn test.",
+    "children": "none, because the shim, its build and its proof are one component at cairn/devices/system_rackmount; applying the env is a host change done with Akien after the green proof",
+    "collision_check": "cairn/tools/windowless_spawn (and its per-component tickets such as 0156856b1fae) give cairn's own Popen sites CREATE_NO_WINDOW. They cannot reach the shell Claude Code itself spawns; that is this ticket's job. It is a distinction, not a collision. Ticket 8e0b88aca65e names console spawners (a diagnostic) and does not gate this. CLAUDE.md's standing approval covers hook registrations only, so the env change waits for Akien.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: over N=5 Bash-tool-shaped commands run from a console-less driver, the bare bash.exe shows >=1 console window per command and the shim shows 0; exit codes and stdout/stderr bytes match both ways; a hollow revert of windowless_bash.cs to a console-subsystem build (or deleting the CREATE_NO_WINDOW flag) reds the window tooth. Horizon: the seal at PROVEME on Windows, then a day of Bash-tool use with the env applied and no pop-up reported by Akien.",
+    "gates_bound": "code-seam: proved by the tester (red-first window count, hollow by reverting windowless_bash.cs) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept: the command line is passed raw (GetCommandLineW minus argv0, never re-quoted), so quoting survives; cwd and env are inherited, never rebuilt; the exit code is the child's; tree kill via a KILL_ON_JOB_CLOSE Job Object. Not swept: a bash child that itself opens a new console (start, cmd /c start) still pops, by design; nothing can hide a deliberate new console. The settings.json env change is out of this ticket: it is a host change applied after the green proof, with Akien in this session.",
+    "node_class": "code-seam",
+    "questions": "none, because Akien agreed the design with the orchestrator 2026-12-09 and the remaining choices are measured in the proof (see ticket 8e0b88aca65e for the spawner naming beside it)",
+    "task_or_ticket": "ticket",
+    "title": "Claude Code's Bash tool opens no console window on a Windows box, through a windowless bash.exe shim",
+    "watchme": "none, because the shim's own log ~/.cairn/devices/system_rackmount/0/tools/windowless_bash/0/commands.log records every command, and ticket 8e0b88aca65e names any console spawner that still opens",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The fix for console pop-ups from my shell is a tiny windowless bash.exe built with Windows' own C# compiler; nothing gets installed."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "064c71f16774",
+  "skill": "sorted",
+  "title": "Claude Code's Bash tool opens no console window on a Windows box, through a windowless bash.exe shim",
+  "trace_id": "074867151534",
+  "when": "2026-12-09T13:19:25.626490"
+}

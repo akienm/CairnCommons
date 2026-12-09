@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: (a) a minimized always-open console running my calls (Akien's first idea): needs a broker and a protocol, and is far larger; (b) Python wrapper: python.exe is console-subsystem, so it would pop itself; (c) Go -H windowsgui: needs a toolchain install. The in-box csc.exe winexe is the smallest and installs nothing.",
+      "hidden_assumption": "That the Bash tool's console window comes from bash.exe being console-subsystem started without CREATE_NO_WINDOW, and not from a child that allocates its own console (e.g. a GUI-detached python or cmd start). The proof's bare-vs-shim count tests this. Also that Claude Code honours CLAUDE_CODE_GIT_BASH_PATH per its docs; whether hooks use it is unmeasured.",
+      "prior_art": "Consulted the congruency lab: cairn/tools/windowless_spawn gives cairn's own Popen sites CREATE_NO_WINDOW flags (tickets 0156856b1fae and its per-component siblings). It cannot reach Claude Code's own Bash tool spawn, which the harness makes. Ticket 8e0b88aca65e names console spawners; it is a diagnostic beside this, not a fix. No prior shim.",
+      "real_collision": "None exclusive: windowless_spawn owns cairn's own spawns, this owns the shell the harness spawns; distinction recorded. CLAUDE.md's standing approval covers hook registrations in settings.json only; the env change is a config change that waits for the proof and for Akien in this session."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, over N Bash-tool-shaped commands through the shim, zero console windows are created while the bare bash.exe creates at least one per command, and exit codes and stdout/stderr bytes are identical both ways. Wrong if the GUI exe cannot pass the pipes (measured passing 12-09: rc 7, out and err intact), or if Claude Code ignores CLAUDE_CODE_GIT_BASH_PATH for the Bash tool.",
+    "from_idea": "none, because it came as an orchestrator relay of Akien's 2026-12-09 agreement, beside the cast ticket 8e0b88aca65e that names console spawners on Windows boxes",
+    "how": "A GUI-subsystem bash.exe compiled with the in-box csc.exe (/target:winexe) at cairn/devices/system_rackmount/tools/windowless_bash/. It runs C:/Program Files/Git/bin/bash.exe via CreateProcessW with STARTF_USESTDHANDLES, inherited handles and CREATE_NO_WINDOW, passing the raw command line tail, cwd, env and stdin unchanged. It assigns the child to a KILL_ON_JOB_CLOSE Job Object, returns the child's exit code, and appends one log line per command to ~/.cairn/devices/system_rackmount/0/tools/windowless_bash/0/. A proof counts new console windows across N Bash-tool-shaped commands, shim vs bare. settings.json env CLAUDE_CODE_GIT_BASH_PATH points at it only after the proof is green.",
+    "shape": "new track",
+    "task_or_ticket": "ticket",
+    "traces_to": "CP4 (the system serves us: Akien's video is interrupted by every call) and Law 3 (the pop-up count is measured, not assumed); the sibling aim of cairn/tools/windowless_spawn, which covers cairn's own spawns, not Claude Code's shell",
+    "what": "Claude Code's Bash tool on a Windows box opens no console window, because its bash.exe is a windowless shim that runs the real Git Bash hidden and is otherwise invisible to the caller."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The in-box C# compiler (csc.exe v4) builds a GUI-subsystem exe that passes stdin, stdout, stderr and the exit code through to Git Bash under CREATE_NO_WINDOW (measured 12-09), so the windowless shell shim needs no toolchain install."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "d81c65c598f0",
+  "skill": "intent",
+  "title": "Claude Code's Bash tool on a Windows box opens no console window, because its bash.exe is a windowless shim that runs th",
+  "trace_id": "29e06207700d",
+  "when": "2026-12-09T13:18:45.260396"
+}

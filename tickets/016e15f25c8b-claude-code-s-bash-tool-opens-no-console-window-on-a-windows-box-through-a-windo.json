@@ -1,0 +1,109 @@
+{
+  "id": "016e15f25c8b",
+  "title": "Claude Code's Bash tool opens no console window on a Windows box, through a windowless bash.exe shim",
+  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
+  "intention": "On a Windows box, Claude Code's Bash tool runs through a GUI-subsystem bash.exe held by the system device. It starts the real Git Bash hidden (CREATE_NO_WINDOW) inside a kill-on-close Job Object and is otherwise invisible to its caller: the same args, cwd, env, stdin, stdout, stderr and exit code. It logs one line per command. So no command opens a console window.",
+  "why": "Akien, 2026-12-08 on akienlivingroom: 'every one of those git calls is launching another window'; every shell call pops a console over his evening video. Agreed with the orchestrator 2026-12-09 ~13:45 PST. Measured 2026-12-09: a csc.exe /target:winexe probe passed inherited pipes through to Git Bash under CREATE_NO_WINDOW (rc 7, stdout and stderr intact), so a windowless shim is not blind, and csc.exe v4.0.30319 is in-box.",
+  "traces_to": "CP4 (the system serves us) and Law 3 (the pop-up count is measured); the sibling of cairn/tools/windowless_spawn, which covers cairn's own spawns, not the harness's shell.",
+  "how": "windowless_bash.cs (C#, P/Invoke CreateProcessW with STARTF_USESTDHANDLES, inherited handles, CREATE_NO_WINDOW|CREATE_SUSPENDED, AssignProcessToJobObject with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, ResumeThread, wait, GetExitCodeProcess, one JSON log line). windowless_bash.py: build(out_dir) compiles it with the in-box csc.exe -target:winexe to bash.exe, and log_path(). A red-first Windows proof drives N Bash-tool-shaped commands from a console-less parent, through the bare bash.exe and through the shim, counting console windows shown via SetWinEventHook.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "build() compiles windowless_bash.cs with the in-box csc.exe into a bash.exe whose PE subsystem is GUI (2)",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.cs",
+        "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.py",
+        "cairn/devices/system_rackmount/tools/windowless_bash/intention+why.json",
+        "cairn/devices/system_rackmount/tools/windowless_bash/proofs/test_the_windowless_bash_opens_no_console.py"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/intention+why.json"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "over N Bash-tool-shaped commands (quoted args, a cwd, an env var, stdin, stdout and stderr writes, nonzero exits), the shim's exit codes and stdout/stderr bytes equal the bare Git Bash's",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.cs",
+        "cairn/devices/system_rackmount/tools/windowless_bash/proofs/test_the_windowless_bash_opens_no_console.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "run from a console-less parent, the bare Git Bash shows at least one console window over the N commands and the shim shows none",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.cs",
+        "cairn/devices/system_rackmount/tools/windowless_bash/proofs/test_the_windowless_bash_opens_no_console.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "killing the shim kills its whole tree: a grandchild sleep started under it is gone once the shim is terminated",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.cs",
+        "cairn/devices/system_rackmount/tools/windowless_bash/proofs/test_the_windowless_bash_opens_no_console.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 5,
+      "claim": "each command appends one JSON line (time, args, exit code, duration) to the log named by the CAIRN_WINDOWLESS_BASH_LOG override or the default instance path",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.cs",
+        "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.py",
+        "cairn/devices/system_rackmount/tools/windowless_bash/proofs/test_the_windowless_bash_opens_no_console.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "compile only with the in-box csc.exe; install no toolchain",
+    "the command line is passed raw (GetCommandLineW minus argv0), never re-quoted",
+    "settings.json is not touched by this ticket: CLAUDE_CODE_GIT_BASH_PATH is applied after the green proof, with Akien in the session",
+    "the proof is Windows-only, builds into a scratch dir, and runs only through bin/cairn test"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.cs",
+      "cairn/devices/system_rackmount/tools/windowless_bash/windowless_bash.py",
+      "cairn/devices/system_rackmount/tools/windowless_bash/intention+why.json",
+      "cairn/devices/system_rackmount/tools/windowless_bash/proofs/test_the_windowless_bash_opens_no_console.py",
+      "cairn/devices/system_rackmount/tools/windowless_bash/validations/test_the_windowless_bash_opens_no_console.json",
+      "cairn/devices/system_rackmount/tools/windowless_bash/__init__.py",
+      "cairn/devices/system_rackmount/tools/windowless_bash/proofs/__init__.py"
+    ],
+    "out": [
+      "~/.claude/settings.json and .claude/settings.json (the env apply)",
+      "cairn/tools/windowless_spawn",
+      "ticket 8e0b88aca65e's spawner naming",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "a csc.exe -target:winexe probe running C:/Program Files/Git/bin/bash.exe via CreateProcessW (STARTF_USESTDHANDLES, inherit, CREATE_NO_WINDOW) returned rc 7 with stdout b'out-line\ngot:hello\n' and stderr b'err-line\n' from stdin b'hello\n'",
+      "how": "subprocess.run([probe.exe], input=b'hello\n', capture_output=True) from the cairn venv python on akienlivingroom"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "csc.exe v2.0.50727, v3.5 and v4.0.30319 present under C:/Windows/Microsoft.NET/Framework64; no go, gcc or dotnet on PATH",
+      "how": "ls and which on akienlivingroom"
+    }
+  ]
+}
