@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-09 at main a390a379c: cairn/devices/recovery/machines/install_inspector/inspector.py:24 CHECKS lists install, ensure_journal_merge_driver, ensure_skill_links, ensure_dev_extra, check_spawn_interpreter and not ensure_hooks. Ticket c140dfc35d09 (PROVEME) kept the inspector out of its bounds, so installer.py:_checks (line 647-649) appends ensure_hooks where the list lacks it. Load-bearing assumption: every reader of the gate goes through installer._checks today (grep finds only installer.py:643 and :698 importing the inspector outside proofs), so the gap is that inspect()/installed() called with the default list measure a box with no hooks as installed, and the shim is a second place the list lives.",
+    "builder_check": "A Haiku builder needs: (a) add the string 'cairn.devices.recovery.machines.installer.installer:ensure_hooks' to CHECKS in inspector.py after ensure_journal_merge_driver; (b) delete the c140 shim in installer._checks (the comment and the two lines that append ensure_hooks); (c) a red-first proof at cairn/devices/recovery/machines/install_inspector/proofs/ asserting the row is in CHECKS and that installer._checks() has exactly one ensure_hooks entry, run through bin/cairn test only; it must not call ensure_hooks against the live repos. Also re-run the c140 proof (installer) to keep its seal standing. Everything else is named.",
+    "children": "none, because one list row and one deleted shim are the whole change",
+    "collision_check": "c140dfc35d09 placed the shim in installer._checks only because the inspector was out of its bounds; this ticket removes that shim, it does not contradict c140. Outline 6.6.3.1.1 routes host changes through Recovery, and the inspector is Recovery's gate, so the row belongs there. Not distinct from any open ticket found (grep ensure_hooks over CairnCommons/tickets finds only c140).",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: inspector.CHECKS (the default list, no argument) names 'cairn.devices.recovery.machines.installer.installer:ensure_hooks', and installer._checks() returns that list without appending anything of its own (the shim deleted). Reverting the CHECKS row reds the proof. Horizon: the seal at PROVEME.",
+    "gates_bound": "code-seam: proved by the tester (red-first: the default CHECKS lacks ensure_hooks; sealed at PROVEME, hollow over inspector.py) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept: the inspector's own proof test_the_install_gate_refuses_a_lack.py passes its checks in explicitly, so it never reads the default list; the c140 proof calls ensure_hooks directly. Nothing reads the default CHECKS for a hooks row. Not swept: whether ensure_hooks belongs before or after ensure_journal_merge_driver in order; it has no ordering need (each step is idempotent and independent), so it goes after it.",
+    "node_class": "code-seam",
+    "questions": "none, because outline 6.6.3.1.1 at cairn/devices/cairn/requirements/06-recovery-device.md already routes host changes through Recovery",
+    "task_or_ticket": "ticket",
+    "title": "the install inspector's CHECKS names ensure_hooks, so the install gate reds a box without its pre-commit hooks",
+    "watchme": "none, because its proof under cairn/devices/recovery/machines/install_inspector/proofs/ is the whole of its correctness",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The install gate's own list doesn't name the new hooks step; c140 reached it through a shim in the installer. This fixit moves it into the list and deletes the shim."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "cc1471adea85",
+  "skill": "sorted",
+  "title": "the install inspector's CHECKS names ensure_hooks, so the install gate reds a box without its pre-commit hooks",
+  "trace_id": "62481f298775",
+  "when": "2026-12-08T23:53:40.870623"
+}
