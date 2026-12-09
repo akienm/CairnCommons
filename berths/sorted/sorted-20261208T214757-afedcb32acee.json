@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-08 on akienlivingroom (Windows): `git config core.hooksPath` is unset and .git/hooks in both C:/automation/local/cairn and C:/automation/local/CairnCommons holds only *.sample files; `bin/cairn test --reseal-verify` prints 'RED ... no hook at C:\\automation\\local\\cairn\\.git\\hooks\\pre-commit \u2014 run `cairn test --reseal-install`'. The journal is staged into a pathspec commit only by that hook (cairn/tools/artifact/artifact.py check_staged -> _stage_journal_for_the_commit), and cairn/machines/ticket/ticket.py:105 commit_crossing_records names only history.json and state.json. So every crossing commit made on this box lacked its journal lines: 12 of the last 40 'crossing records:' commits on main carry no .artifact-journal.jsonl, all 12 made 2026-12-08 15:28-21:32 on akienlivingroom (d14c4d56cbea, 7fe59fea247e, cda2dec497f1), each followed by a hand-made 'journal lines for the ... crossing records' commit (the orchestrator counts n=11 across the fleet). Load-bearing assumption: the hooks are absent on this box because nothing lays them, not because they were removed: cairn/devices/recovery/machines/installer/installer.py lays the journal merge driver (ensure_journal_merge_driver, line 266) and nothing installs a hook; the builder confirms with grep on installer.py and by reading a Linux box's .git/hooks (how they got there).",
+    "builder_check": "A Haiku builder needs: (a) in cairn/devices/recovery/machines/installer/installer.py, one ensure_hooks step beside ensure_journal_merge_driver that calls the two tracked installers (`cairn test --reseal-install` for the cairn checkout, `cairn artifact install-hook <commons root>` for CairnCommons) through their own entry points, never copies hook bytes itself, and is idempotent; (b) before installing on a Windows box, measure what the tester's pre-commit hook runs per commit (read cairn/devices/tester/hooks/pre-commit and reseal.py): if it would run more than the proofs of the staged components, stop and report, because a whole suite on Windows is forbidden; (c) the proof runs in a scratch clone pair through bin/cairn test only, and on this box the step is run once by hand after PROVEME. Everything else is named.",
+    "children": "none, because one installer step over two existing tracked installers is the whole change",
+    "collision_check": "Outline 6.6.3.1.1: changing what the host is goes through Recovery, and a git hook is host config, so the installer (Recovery's machine) is the right writer, not the ticket machine. CLAUDE.md's standing approval covers .claude/settings.json hook registrations only, not git hooks, so this lands at its own BUILDME like any code. b6225d5c77ef names the installer command its red line prints; whichever lands second makes that line name this step. commit_crossing_records stays path-limited (79875eb17ac2): the journal is the hook's to stage (380b2d99901d), not added to the crossing's pathspec.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: on a scratch clone pair whose .git/hooks holds only samples, the installer's hook step leaves cairn's pre-commit as the tester's tracked hook and CairnCommons's as the artifact tool's, byte for byte what `cairn test --reseal-install` and `cairn artifact install-hook <root>` write; run twice it changes nothing; `cairn test --reseal-verify` then reads green. And on that scratch pair, a crossing commit through commit_crossing_records carries the journal lines of the two records it commits. Reverting the installer step reds both teeth. Horizon: the seal at PROVEME, then the next crossing made on akienlivingroom carries its journal with no hand commit.",
+    "gates_bound": "code-seam: proved by the tester (red-first: the scratch pair with sample-only hooks reads red under --reseal-verify; sealed at PROVEME, hollow over installer.py) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept: b6225d5c77ef (TICKETME) DETECTS a missing or drifted hook at session open and names the installer command, it lays nothing, so it is the red to this ticket's fix and neither replaces the other. db1475029939 (PROVED) commits the ticket's commons state file at a crossing and does not touch the house journal. 380b2d99901d (PROVED) decides WHICH journal lines a commit carries, given that the hook runs. Also missing on this box with no hook: the artifact check itself (a record changed around its door commits unrefused here) and the tester's reseal door; both are the same fix. Not swept: whether the tester's reseal hook runs proofs at commit time on Windows in a way that breaks 'never a whole suite on Windows' \u2014 that is builder_check (b).",
+    "node_class": "code-seam",
+    "questions": "none, because outline 6.6.3.1.1 at cairn/devices/cairn/requirements/06-recovery-device.md already routes host changes through Recovery",
+    "task_or_ticket": "ticket",
+    "title": "the installer lays the cairn and commons pre-commit hooks on every box, so a crossing commit carries its journal lines",
+    "watchme": "none, because cairn/devices/tester/reseal.py (`cairn test --reseal-verify`) already reds a box with no hook, and ticket b6225d5c77ef puts that red in front of every session open",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "On akienlivingroom neither repo has its git hooks installed, so the artifact check never runs there and every crossing commit leaves its journal lines behind (12 of the last 40). Nothing lays the hooks; the installer will."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "2f29777e20b8",
+  "skill": "sorted",
+  "title": "the installer lays the cairn and commons pre-commit hooks on every box, so a crossing commit carries its journal lines",
+  "trace_id": "e6aafae84003",
+  "when": "2026-12-08T21:47:57.979674"
+}

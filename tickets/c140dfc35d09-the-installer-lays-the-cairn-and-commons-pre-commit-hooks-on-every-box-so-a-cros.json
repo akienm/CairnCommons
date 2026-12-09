@@ -1,0 +1,74 @@
+{
+  "id": "c140dfc35d09",
+  "title": "the installer lays the cairn and commons pre-commit hooks on every box, so a crossing commit carries its journal lines",
+  "owning_intention": "cairn/devices/recovery/machines/installer/intention+why.json",
+  "intention": "Recovery's installer lays each repo's tracked pre-commit hook on every box it installs (the tester's in the cairn checkout, the artifact tool's in CairnCommons), through those hooks' own installers, idempotently, so the artifact check runs at every commit there and a crossing commit carries the journal lines of the records it commits.",
+  "why": "Measured 2026-12-08 on akienlivingroom: neither repo has a hook (.git/hooks holds only *.sample, core.hooksPath unset; `cairn test --reseal-verify` reads RED 'no hook at ...\\.git\\hooks\\pre-commit'). The journal reaches a pathspec commit only through that hook (artifact.py check_staged), so 12 of the last 40 'crossing records:' commits on main, all from this box on 2026-12-08, left .artifact-journal.jsonl dirty and each needed a hand commit after it; the orchestrator counts n=11 such hand commits across the fleet. Nothing lays the hooks: installer.py lays the journal merge driver and no hook.",
+  "traces_to": "Law 4 (the record check is physics only where the hook is installed) and outline 6.6.3.1.1 (changing what the host is goes through Recovery).",
+  "how": "Add ensure_hooks beside ensure_journal_merge_driver in installer.py: it calls `cairn test --reseal-install` for the cairn checkout and `cairn artifact install-hook <commons root>` for CairnCommons through their own entry points, never writing hook bytes itself, and changes nothing on a second run. Red-first proof in a scratch clone pair whose hooks are samples only.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "on a scratch cairn and commons pair whose .git/hooks hold only samples, ensure_hooks leaves each pre-commit hook byte-for-byte what its tracked installer writes, a second run changes nothing, and `cairn test --reseal-verify` over the scratch cairn reads green",
+      "writes_to": [
+        "cairn/devices/recovery/machines/installer/installer.py",
+        "cairn/devices/recovery/machines/installer/proofs/test_the_installer_lays_both_repos_hooks.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/machines/installer/installer.py",
+        "cairn/devices/tester/hooks/pre-commit",
+        "cairn/tools/artifact/hooks/pre-commit"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "in that hooked scratch pair, a crossing committed through commit_crossing_records carries the journal lines of the history.json and state.json it commits, leaving .artifact-journal.jsonl clean",
+      "writes_to": [
+        "cairn/devices/recovery/machines/installer/proofs/test_the_installer_lays_both_repos_hooks.py"
+      ],
+      "reads": [
+        "cairn/machines/ticket/ticket.py",
+        "cairn/tools/artifact/artifact.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the step calls the tracked installers; it never copies or writes hook bytes itself",
+    "commit_crossing_records stays path-limited (ticket 79875eb17ac2): the journal is the hook's to stage (ticket 380b2d99901d)",
+    "before installing on a Windows box, read cairn/devices/tester/hooks/pre-commit and reseal.py: if the tester's hook would run more than the staged components' proofs per commit, stop and report (never a whole suite on Windows)",
+    "proofs run only through bin/cairn test; the live boxes get the step by hand after PROVEME"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/recovery/machines/installer/installer.py",
+      "cairn/devices/recovery/machines/installer/proofs/test_the_installer_lays_both_repos_hooks.py"
+    ],
+    "out": [
+      "cairn/machines/ticket/ticket.py (stays path-limited)",
+      "the hooks' own bytes (cairn/devices/tester/hooks/pre-commit, cairn/tools/artifact/hooks/pre-commit)",
+      "the session-open detector (ticket b6225d5c77ef)",
+      "core.autocrlf and any renormalization"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-08",
+      "saw": "no hook in either repo on akienlivingroom; reseal-verify RED",
+      "how": "git config core.hooksPath; ls .git/hooks; bin/cairn test --reseal-verify"
+    },
+    {
+      "when": "2026-12-08",
+      "saw": "12 of the last 40 'crossing records:' commits carry no .artifact-journal.jsonl, all made on akienlivingroom 15:28-21:32",
+      "how": "git log --grep 'crossing records' -n 40, git show --stat per commit"
+    },
+    {
+      "when": "2026-12-08",
+      "saw": "installer.py lays the journal merge driver (ensure_journal_merge_driver, line 266) and installs no hook",
+      "how": "grep install-hook|reseal-install|hooksPath over installer.py"
+    }
+  ]
+}
