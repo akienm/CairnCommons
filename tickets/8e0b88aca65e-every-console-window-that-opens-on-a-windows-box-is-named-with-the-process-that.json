@@ -2,10 +2,10 @@
   "id": "8e0b88aca65e",
   "title": "every console window that opens on a Windows box is named with the process that opened it",
   "owning_intention": "cairn/tools/windowless_spawn/intention+why.json",
-  "intention": "On Windows, console_windows() names every visible console window with the process chain that opened it, and the heartbeat raises one trouble per newly seen window, so the next popup over a video names its spawner instead of being guessed at.",
+  "intention": "On Windows, console_windows() names every visible console window with the process chain that opened it, and the system device (system_rackmount), on its own pulse, raises one trouble per newly seen window, so the next popup over a video names its spawner instead of being guessed at.",
   "why": "Measured 2026-12-08 evening on akienlivingroom (the media box): Akien, 'we're trying to watch videos ... and all these windows popping up over the video we're trying to watch'. The windows' owners were not recorded. 30+ tickets have put Cairn's Python spawns on cairn/tools/windowless_spawn and are PROVED, and the static scan (364704f371dd) reads source, not the desktop, so the spawner tonight is unmeasured. Open fix tickets for known residue stand: e9bda7d08e39 (superclaude's ground-loop spawn, the same complaint on this box 2026-11-16, still TICKETME) and 96cf285e299b (pythonw for background children, TICKETME). Load-bearing assumption: a visible console on Windows is a top-level window of class ConsoleWindowClass (or a Windows Terminal window hosting a console) whose owning conhost/OpenConsole process has a parent chain naming the spawner; the builder confirms by reading one spawned on purpose.",
   "traces_to": "Law 3 and Law 10: the popups' source is unmeasured, and an unbuilt instrument is a coarse measurement to sharpen, not an unknowable.",
-  "how": "A Haiku builder needs: (a) cairn/tools/windowless_spawn/windowless_spawn.py gains console_windows() -> list of {hwnd, title, pid, ancestry:[(pid, image)]}, via ctypes EnumWindows + GetClassNameW + GetWindowThreadProcessId and a Toolhelp32 snapshot for parents; [] off nt; (b) the heartbeat pulse (cairn/devices/cairn/machines/ground_loop/heartbeat.py) calls it each beat and raises one trouble per newly seen hwnd through the trouble device's door, naming the chain; (c) proof spawns with CREATE_NEW_CONSOLE to force a window, reads it, kills it; run only via bin/cairn test on Windows, never a whole suite, and not while Akien is watching on akienlivingroom. Everything is named.",
+  "how": "A Haiku builder needs: (a) cairn/tools/windowless_spawn/windowless_spawn.py gains console_windows() -> list of {hwnd, title, pid, ancestry:[(pid, image)]}, via ctypes EnumWindows + GetClassNameW + GetWindowThreadProcessId and a Toolhelp32 snapshot for parents; [] off nt; (b) the system device's pulse (cairn/devices/system_rackmount/rackmount.py, the device that owns host readings) calls it on each of its pulses; the ground loop is NOT touched (outline 5.6.3 and 5.6.4.5: it does no checks and grows no probes) and raises one trouble per newly seen hwnd through the trouble device's door, naming the chain; (c) proof spawns with CREATE_NEW_CONSOLE to force a window, reads it, kills it; run only via bin/cairn test on Windows, never a whole suite, and not while Akien is watching on akienlivingroom. Everything is named.",
   "outcomes": [
     {
       "n": 1,
@@ -21,13 +21,13 @@
     },
     {
       "n": 2,
-      "claim": "the heartbeat's pulse raises one trouble per newly seen console window, naming its process chain, and none for a window already raised",
+      "claim": "the system device's pulse raises one trouble per newly seen console window, naming its process chain, and none for a window already raised; the ground loop is unchanged",
       "writes_to": [
-        "cairn/devices/cairn/machines/ground_loop/heartbeat.py",
-        "cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_raises_a_trouble_per_console_window.py"
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_the_system_device_names_each_console_window.py"
       ],
       "reads": [
-        "cairn/devices/cairn/machines/ground_loop/heartbeat.py"
+        "cairn/devices/system_rackmount/rackmount.py"
       ],
       "after": [
         1
@@ -35,19 +35,20 @@
     }
   ],
   "constraints": [
-    "console_windows writes nothing (the tool holds no state, Law 6); the heartbeat, its holder, raises the trouble",
+    "console_windows writes nothing (the tool holds no state, Law 6); the system device, which owns host readings, holds the seen-set and raises the trouble",
     "run proofs only via bin/cairn test, never a whole suite on Windows, never while Akien is watching on akienlivingroom"
   ],
   "bounds": {
     "in": [
       "cairn/tools/windowless_spawn/windowless_spawn.py",
-      "cairn/devices/cairn/machines/ground_loop/heartbeat.py",
       "cairn/tools/windowless_spawn/proofs/test_a_console_window_is_named_with_its_spawner.py",
-      "cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_raises_a_trouble_per_console_window.py"
+      "cairn/devices/system_rackmount/rackmount.py",
+      "cairn/devices/system_rackmount/proofs/test_the_system_device_names_each_console_window.py"
     ],
     "out": [
       "every spawner the recorder names (each gets its own fixit, or e9bda7d08e39 / 96cf285e299b)",
-      "every other component"
+      "every other component",
+      "cairn/devices/cairn/machines/ground_loop/ (outline 5.6.3, 5.6.4.5)"
     ]
   },
   "measured": [
@@ -55,6 +56,11 @@
       "when": "2026-12-08",
       "saw": "Akien: windows popping up over the video they watch about every night on akienlivingroom; no record of which process opened them",
       "how": "Akien in this session; grep of CairnCommons/tickets for console/windowless shows 30+ PROVED helper tickets and e9bda7d08e39 (same complaint 2026-11-16) still TICKETME"
+    },
+    {
+      "when": "2026-12-08",
+      "saw": "the outline check opened open-9a99963fc705 (5.6.4.5) and open-40bfdf9c6e74 (5.6.3): the ground loop does no checks and must never grow probes; the outline stands",
+      "how": "bin/cairn outlinecheck 8e0b88aca65e"
     }
   ]
 }
