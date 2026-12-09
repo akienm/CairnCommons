@@ -1,0 +1,27 @@
+{
+  "id": "host-windows-box-runs-wsl2-ubuntu",
+  "date": "2026-12-09",
+  "owner": "CC — CC gates writes to this intention; the host features are the box's, enabled from an elevated shell.",
+  "intention": "A Windows box in the fleet runs WSL2 with an Ubuntu distribution, so cairn's Linux-only parts (bwrap's tester seal, the verdict, /proc readers) have a Linux beside the Windows checkout instead of a second machine.",
+  "why": "Measured 2026-12-09 on akienlivingroom: the in-box wsl.exe stub (10.0.26100.8737) refuses every `wsl --install` form with 'not installed' (rc 1) while Microsoft-Windows-Subsystem-Linux and VirtualMachinePlatform are Disabled; enabling both by dism.exe returns rc 3010 (reboot required). Akien's answer to open-8a96d636af0e set the direction; the orchestrator relayed the order.",
+  "traces_to": "Law 8 (a Windows box cannot take the tester's seal or run a verdict without a Linux, so its proofs cannot be sealed there) and the host-seam class's reason to exist: the intentions folder is the seed a bare box regrows from.",
+  "node_class": "host-seam",
+  "ticket": "none yet — cast-only (orchestrator order 2026-12-09): the recipe is completed after the reboot, then a ticket builds and seals it",
+  "cost": "Hyper-V's VirtualMachinePlatform runs beneath Windows once enabled; one reboot to enable. Not yet measured: disk and memory the distro takes.",
+  "apply": {
+    "note": "INCOMPLETE — rows 1-2 are measured on akienlivingroom; rows 3-5 are the ordered next steps, not yet run. No MSI download, no bare `wsl --install` (it picks a release for us).",
+    "1_features": "dism /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart  (elevated; rc 3010 = reboot required)",
+    "2_vmp": "dism /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart  (elevated; rc 3010)",
+    "3_reboot": "shutdown /r /t 60  (daytime only on akienlivingroom)",
+    "4_update": "wsl --update, then wsl --list --online",
+    "5_distro": "wsl --install -d Ubuntu-26.04 if offered; otherwise the release the orchestrator picks"
+  },
+  "verify": {
+    "command": "wsl -l -v  (names an Ubuntu distro at VERSION 2) && wsl -e uname -a",
+    "note": "Not yet run green on any box; the seal expires as the host drifts."
+  },
+  "measured": [
+    {"when": "2026-12-09", "saw": "akienlivingroom 13:36-13:42 PST: elevated shell True; `wsl --list --online` and `wsl --install -d Ubuntu-26.04` [--no-launch] and `wsl --install --no-distribution` each exit 1 in <1s with 'The Windows Subsystem for Linux is not installed'; wsl.exe 10.0.26100.8737 (in-box stub); dism get-featureinfo: Microsoft-Windows-Subsystem-Linux Disabled, VirtualMachinePlatform Disabled; Get-WindowsOptionalFeature fails 'Class not registered' while dism.exe works; dism enable-feature for both returned 'The operation completed successfully.' rc 3010", "how": "commands run verbatim from an elevated PowerShell on akienlivingroom; record kept at ~/.akien/temp/016e15f25c8b/wsl_measurement_1.md"}
+  ],
+  "gated_by": ["Akien", "CC"]
+}
