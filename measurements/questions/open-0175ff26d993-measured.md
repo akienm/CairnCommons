@@ -1,0 +1,5 @@
+2026-12-08 akienlivingroom, measured by akienlivingroom_cc_0 — answer to open-0175ff26d993 (ticket 16315a377835 vs outline 6.6.3.3)
+Measured: cairn/devices/cairn/requirements/06-recovery-device.md 6.6.3.3 reads "It owns app probes related to the hardware and network." and 6.6.3.1 "Recovery owns the OS and hardware Cairn runs on." Presence reads OS/hardware state (seconds since last input, the shell's full-screen notification state).
+Measured: cairn/devices/recovery/tools/ exists (house_root), so a Recovery-held tool has a berth; presence is a pure read called on demand and needs no pulse, so nothing Recovery has not built yet stands in the way.
+Measured: presence still reads the OS family through the system device's published host tool (cairn/devices/system_rackmount/tools/host/host.py), which RULE 1 permits.
+Call: the outline stands. The ticket was amended through the artifact door: the presence tool berths at cairn/devices/recovery/tools/presence/, owning_intention cairn/devices/recovery/intention+why.json. `cairn presence` (bin/cmd/presence) is unchanged.
