@@ -1,0 +1,53 @@
+{
+  "id": "fe631f48f506",
+  "title": "the idle tooth starts its clock before the bus's idle clock, so a correct exit never reads early",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "The idle tooth measures the bus's lifetime from a moment at or before the bus's idle clock starts, so a bus that honours N never reads as leaving early.",
+  "why": "Measured 2026-12-09: test_a_scratch_bus_with_nothing_open_ends_itself read red 2 of 5 runs over the 4c9145093099 build and 0 of 4 over main (then 3 of 3 green on each side); each red was 'the bus exited 2.00s after it answered, before N=2.0', lived 1.997 against a strict >= 2.0. The tooth's clock 'at' is the first 50ms poll of _answering that sees <home>/bus.sock; server.py creates that link and only then starts _Idle().since, so 'at' can fall up to 50ms after the bus's idle clock starts and a bus that exits exactly N after its own clock reads short.",
+  "traces_to": "Law 8 (a false red is a hollow result a peer must re-run rather than read) and ticket c234aae2c0b9.",
+  "how": "_answering in cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py returns the moment of the last poll that did not see bus.sock; a second tooth serves N/2 and expects the lived >= N assert to red. Red-first by the mutation tooth; clause 1 by 10 consecutive green runs.",
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py",
+      "cairn/devices/cairn/machines/bus/validations/test_a_scratch_bus_with_no_caller_ends_itself.json"
+    ],
+    "out": [
+      "cairn/devices/cairn/machines/bus/server.py (the bus's idle exit is unchanged)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "test_a_scratch_bus_with_nothing_open_ends_itself read red 2 of 5 runs over the 4c9145093099 build and 0 of 4 over main (then 3 of 3 green on each side); each red was 'the bus exited 2.00s after it answered, before N=2.0', lived 1.997 against a strict >= 2.0. The tooth's clock 'at' is the first 50ms poll of _answering that sees <home>/bus.sock; server.py creates that link and only then starts _Idle().since, so 'at' can fall up to 50ms after the bus's idle clock starts and a bus that exits exactly N after its own clock reads short",
+      "how": "bin/cairn test --exec pytest of cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py in worktree ~/.akien/temp/x4c91 on akiendelllinux, 5 runs over the build and 4 over main; _answering read at cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py:133, link-then-_Idle order read at cairn/devices/cairn/machines/bus/server.py serve() (symlink_to, then server.idle = stop.idle = _Idle())"
+    }
+  ],
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "_answering returns the monotonic moment of the last poll that did NOT see bus.sock (a lower bound on the bus's idle clock start), so lived >= N holds for every bus that honours N, and test_a_scratch_bus_with_nothing_open_ends_itself reads green on 10 consecutive runs through bin/cairn test",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_scratch_bus_with_no_caller_ends_itself.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py",
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the tooth still reds when the bus leaves before N: a scratch bus served with CAIRN_BUS_IDLE_S at N/2 while the tooth asserts N reds lived >= N by name",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_scratch_bus_with_no_caller_ends_itself.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py"
+      ],
+      "after": []
+    }
+  ]
+}
