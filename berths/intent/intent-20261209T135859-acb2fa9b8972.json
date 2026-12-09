@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: (a) `.artifact-journal.jsonl text eol=lf` in CairnCommons/.gitattributes: a second layer, but Akien's ruling is that the CRLF fix goes in the door, and the door must stand on a checkout made before the attribute; (b) flip core.autocrlf: forbidden by standing order; (c) batch the cat-file calls with --batch: still N reads where 0 are needed. Folding \\r\\n at the comparison is the smallest fix.",
+      "hidden_assumption": "That every journal line is pure JSON with no meaningful \\r inside it, so folding a trailing \\r\\n loses nothing: json.dumps escapes \\r inside strings, so a raw CR can only be the checkout's rendering. Also that hash-object is the only route by which CR reached HEAD (measured: c68cde7c8's blob differed from the working file by 13 lines, so the hash-object branch ran).",
+      "prior_art": "Ticket 380b2d99901d built _journal_for_the_commit (the path-limited journal) and measured it on Linux only. The CRLF door work (ticket for 'a record of truth verifies against its committed bytes', stands_at, CairnCommons/.gitattributes line 11) folds a CRLF rendering for record verification, not for the journal-for-the-commit comparison. No prior fix for this path.",
+      "real_collision": "None. 380b2d99901d's contract (stage only the lines of records the commit carries) is kept: this changes how lines compare, not which lines are kept."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, over a CRLF checkout of an N-line journal, the journal for the commit spawns 0 git cat-file, finishes well under a second, carries no CR byte, and equals what the slow path produced minus CR; reverting the fold reds the spawn and CR teeth. Wrong if the hang is not the per-line spawn (measured: the same hook ran 4s once HEAD and the working file matched byte for byte).",
+    "from_idea": "none, because it is a regression measured 2026-12-09 on akienlivingroom in the commons pre-commit hook that ticket c140dfc35d09 laid that morning; the orchestrator ordered it cast as a ticket",
+    "how": "In cairn/tools/artifact/artifact.py, _journal_for_the_commit compares each working journal line with HEAD's line with a trailing \\r\\n folded to \\n (the same CRLF-render rule stands_at uses), so an unchanged line costs no git spawn. The blob it builds is LF, and _stage_journal_for_the_commit stages LF bytes, so hash-object --stdin (which bypasses autocrlf's clean filter) never writes CR into the committed journal. A red-first proof runs a scratch git repo under core.autocrlf=true with an N-line journal checked out CRLF.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (a record of truth stays exactly its committed bytes: c68cde7c8 carried 13,678 CR bytes) and CP4 (a 10-12 minute pre-commit hung a door's commit and every commons write on a Windows box)",
+    "what": "On a Windows checkout, the commons pre-commit hook stages its journal in about a second and with LF bytes, the same as on Linux, because the door reads a CRLF checkout of the journal as its committed lines."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "On a Windows box the commons pre-commit hook took 10-12 minutes per commit: the working journal is CRLF, HEAD's is LF, so all 13,691 lines missed the equality test and each spawned a git cat-file. Linux takes 1.155s."
+    },
+    {
+      "stratum": "code",
+      "text": "The same hook committed the journal with CR bytes (c68cde7c8, 13,678 CR), because its hash-object --stdin skips autocrlf's clean filter. Caught before push; the door commit was redone with an LF journal as acfac19a3."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "418dc83b64dc",
+  "skill": "intent",
+  "title": "On a Windows checkout, the commons pre-commit hook stages its journal in about a second and with LF bytes, the same as o",
+  "trace_id": "206cd13690ff",
+  "when": "2026-12-09T13:58:59.319694"
+}

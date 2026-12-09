@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: (1) the hang is the per-line git cat-file in _journal_for_the_commit (artifact.py:1220). Measured 2026-12-09 on akienlivingroom: working journal 13,691 lines all CRLF, HEAD 0 CR, so no line equals HEAD's; the hook ran 10m41s and 12m00s. Once HEAD and the working file matched byte for byte, the same hook ran 4s. (2) CR reached HEAD through hash-object --stdin, which skips the clean filter. Measured: c68cde7c8 carried 13,678 CR bytes; the working file minus CR equalled the index blob exactly. (3) json.dumps escapes \\r inside strings, so a raw CR in a journal line is only ever the checkout's rendering.",
+    "builder_check": "A Haiku builder needs these, and the ticket carries them: (a) the fold is line.rstrip('\\r\\n') + '\\n' compared against HEAD's line folded the same way, and the line kept in the output is the folded (LF) one; (b) _stage_journal_for_the_commit compares the LF blob with the working bytes folded the same way before choosing plain add, else hash-object of LF bytes; (c) the proof makes its own scratch git repo with core.autocrlf=true set locally (never global), roots() pointed at it the way test_a_commits_journal_names_only_the_records_it_carries.py does; (d) the spawn count wraps subprocess.run and counts argv containing 'cat-file'; (e) the proof runs only through bin/cairn test and must pass on Linux too (there, autocrlf=true in a scratch repo still renders CRLF on checkout).",
+    "children": "none, because both faults live in two adjacent functions of cairn/tools/artifact/artifact.py with one proof",
+    "collision_check": "380b2d99901d (stage only the lines of carried records) is kept: this changes equality, not selection. The CRLF door ruling (Akien: 'CRLF fix = the door') says the fix belongs in the door, not git config, which is where this puts it. The standing order not to flip autocrlf or renormalize is kept. No collision.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: in a scratch repo under core.autocrlf=true, a journal of N=200 lines committed LF and checked out CRLF, with one record changed and journaled, makes _journal_for_the_commit spawn 0 git cat-file for unchanged lines, finish under 1s, and return bytes with no CR that equal the slow path's output minus CR; the commit made through the hook carries 0 CR bytes in its journal blob. A hollow revert of the fold reds the spawn-count tooth and the CR tooth. Horizon: the next commons commit on akienlivingroom runs its hook in seconds.",
+    "gates_bound": "code-seam: proved by the tester (red-first, hollow by reverting the fold) and feeds back to origin on failure through FIXME (Laws 3 + 8).",
+    "missing_check": "Swept: the kept-line contract of 380b2d99901d is unchanged (only the comparison folds CR); the staged blob is LF whichever branch stages it; a working file that is already LF behaves as today. verify_journal measured 1.01s with 0 spawns on the same box, so it is not a second hot spot; _journal_for_the_commit alone measured 1062.77s and 13,232 git spawns (read-only run, concurrent with a hook commit).",
+    "node_class": "code-seam",
+    "questions": "none, because the placement is settled by the CRLF-in-the-door ruling recorded on ticket c140dfc35d09 and the function contract stands in ticket 380b2d99901d at cairn/tools/artifact/artifact.py",
+    "task_or_ticket": "ticket",
+    "title": "a commit's journal reads a CRLF checkout at its committed lines, so the Windows hook is fast and commits LF",
+    "watchme": "none, because the hook's wall time is printed to every committer by cairn/tools/artifact/hooks/pre-commit, and the proof is the whole of its correctness (tickets c140dfc35d09 and 380b2d99901d name the hook and the function)",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The 10-minute commons commits on Windows and a CRLF journal commit share one cause: the journal-for-the-commit compares raw bytes against HEAD. One fold in the door fixes both."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "86fd12065d0f",
+  "skill": "sorted",
+  "title": "a commit's journal reads a CRLF checkout at its committed lines, so the Windows hook is fast and commits LF",
+  "trace_id": "946d5c96cbe0",
+  "when": "2026-12-09T13:59:59.254534"
+}

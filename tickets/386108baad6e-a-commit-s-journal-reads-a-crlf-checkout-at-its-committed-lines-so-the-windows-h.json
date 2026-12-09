@@ -1,0 +1,87 @@
+{
+  "id": "386108baad6e",
+  "title": "a commit's journal reads a CRLF checkout at its committed lines, so the Windows hook is fast and commits LF",
+  "owning_intention": "cairn/tools/artifact/intention+why.json",
+  "intention": "The journal-for-the-commit (_journal_for_the_commit and _stage_journal_for_the_commit) reads a working journal whose lines carry a CRLF checkout rendering as the committed lines they are: an unchanged line costs no git spawn, and the blob it stages is LF.",
+  "why": "Measured 2026-12-09 on akienlivingroom: the commons pre-commit hook ran 10m41s and 12m00s per commit against 1.155s on akiendelllinux, because the working .artifact-journal.jsonl (13,691 lines) was CRLF under core.autocrlf=true and HEAD's was LF, so no line passed the byte-equality test and each spawned git cat-file (13,232 spawns, 1062.77s in a read-only run). The same hook committed c68cde7c8 with 13,678 CR bytes in the journal, because hash-object --stdin skips the clean filter; caught before push and redone as acfac19a3. Akien's ruling: the CRLF fix goes in the door, not git config.",
+  "traces_to": "Law 7 (a record of truth stays exactly its committed bytes) and CP4 (a 10-12 minute commit stalls every commons write on a Windows box)",
+  "how": "In _journal_for_the_commit, fold a trailing \r\n to \n on each working line before comparing with HEAD's line, and keep the folded line. In _stage_journal_for_the_commit, compare the LF blob with the folded working bytes to choose plain add, else hash-object LF bytes. A red-first proof builds a scratch git repo with core.autocrlf=true set locally, commits an N=200-line journal LF, checks it out CRLF, changes one record, and measures cat-file spawns, wall time and CR bytes.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "over a CRLF checkout of an N-line journal with one changed record, _journal_for_the_commit spawns 0 git cat-file and finishes under 1s",
+      "writes_to": [
+        "cairn/tools/artifact/artifact.py",
+        "cairn/tools/artifact/proofs/test_a_crlf_checkout_stages_its_journal_lf_without_a_spawn_per_line.py"
+      ],
+      "reads": [
+        "cairn/tools/artifact/artifact.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the journal bytes it returns carry no CR and equal the slow path's output with CR removed",
+      "writes_to": [
+        "cairn/tools/artifact/artifact.py",
+        "cairn/tools/artifact/proofs/test_a_crlf_checkout_stages_its_journal_lf_without_a_spawn_per_line.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a commit made through the hook stages a journal blob with 0 CR bytes even when the working copy is CRLF",
+      "writes_to": [
+        "cairn/tools/artifact/artifact.py",
+        "cairn/tools/artifact/proofs/test_a_crlf_checkout_stages_its_journal_lf_without_a_spawn_per_line.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the fold lives in the door (artifact.py), never in git config: do not flip core.autocrlf or renormalize",
+    "380b2d99901d's selection (only the lines of records the commit carries) is unchanged",
+    "the proof sets core.autocrlf=true in its scratch repo's local config only, and runs only through bin/cairn test; it must pass on Linux too"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/artifact/artifact.py",
+      "cairn/tools/artifact/proofs/test_a_crlf_checkout_stages_its_journal_lf_without_a_spawn_per_line.py",
+      "cairn/tools/artifact/validations/test_a_crlf_checkout_stages_its_journal_lf_without_a_spawn_per_line.json"
+    ],
+    "out": [
+      "CairnCommons/.gitattributes",
+      "git config on any box",
+      "verify_journal (measured 1.01s, 0 spawns)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "commons pre-commit hook wall 10m41s and 12m00s on akienlivingroom; 4s once HEAD and working journal matched byte for byte",
+      "how": "timed git commit of open-570e721912f6's door commit, by hand"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "_journal_for_the_commit 1062.77s, 13,232 git spawns, output != working file; verify_journal 1.01s, 0 spawns",
+      "how": "read-only script wrapping subprocess.run over CairnCommons on akienlivingroom"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "python -m cairn.tools.artifact check <commons> 1.155s wall with nothing staged",
+      "how": "orchestrator on akiendelllinux"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "c68cde7c8 journal blob carried 13,678 CR bytes; every earlier commit 0",
+      "how": "git show <rev>:.artifact-journal.jsonl | tr -cd '\r' | wc -c"
+    }
+  ]
+}
