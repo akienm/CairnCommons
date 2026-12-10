@@ -1,0 +1,37 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "parse the id from the bus's words; already done (8e3f61a0d25b) and blind when no words come",
+      "hidden_assumption": "that every caller of RemoteBus.request passes kwargs the bus accepts; envelope_id is new, so an older bus refuses it \u2014 the builder checks the bus version or lands after 05c2040ca4fe",
+      "prior_art": "8e3f61a0d25b, de8daab5ae1f",
+      "real_collision": "none"
+    },
+    "exit": "routed_forward",
+    "falsifier": {
+      "clauses": [
+        "a remote request sends a 32-hex envelope_id in its kwargs, and a caller-given one unchanged",
+        "a transport failure mid-wait (socket timeout, reset, closed socket) raises carrying the sent id as envelope_id, a timeout still a TimeoutError"
+      ]
+    },
+    "from_idea": "none, because it is split from cast ticket de8daab5ae1f (outcome 2), whose measured rows name cairn/tools/bus_client/remote.py",
+    "how": "In cairn/tools/bus_client/remote.py RemoteBus.request mints uuid4().hex unless the caller gave envelope_id, sends it in kwargs, and wraps the exchange: an OSError/ConnectionError/TimeoutError raised by the wire carries envelope_id set to the minted id (a TimeoutError stays a TimeoutError). Built after 05c2040ca4fe lands. One proof over a stubbed exchange.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (a reading that landed is never read as silence)",
+    "what": "RemoteBus.request mints a 32-hex envelope id, sends it to bus.request, and any transport failure mid-wait (the socket's timeout, a reset, a closed socket) raises carrying that id as envelope_id."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "The client half of de8daab5ae1f's outcome 2, after 05c2040ca4fe"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "2b4cf647de00",
+  "skill": "intent",
+  "title": "RemoteBus.request mints a 32-hex envelope id, sends it to bus.request, and any transport failure mid-wait (the socket's",
+  "trace_id": "6550779eb3fb",
+  "when": "2026-12-10T10:27:26.250378"
+}

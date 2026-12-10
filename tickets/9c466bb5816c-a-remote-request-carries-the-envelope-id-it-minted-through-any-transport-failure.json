@@ -1,0 +1,69 @@
+{
+  "id": "9c466bb5816c",
+  "title": "a remote request carries the envelope id it minted through any transport failure",
+  "owning_intention": "cairn/tools/bus_client/intention+why.json",
+  "intention": "RemoteBus.request mints a 32-hex envelope id, sends it to bus.request, and any transport failure mid-wait (the socket's timeout, a reset, a closed socket) raises carrying that id as envelope_id.",
+  "why": "Measured 2026-12-10: the client cannot carry its request's id because the bus minted it (bus.py:546); 05c2040ca4fe lets the asker mint it. Split from de8daab5ae1f outcome 2, parent 3ce80846870f.",
+  "traces_to": "Law 7 (a reading that landed is never read as silence)",
+  "how": "In cairn/tools/bus_client/remote.py RemoteBus.request mints uuid4().hex unless the caller gave envelope_id, sends it in kwargs, and wraps the exchange: an OSError/ConnectionError/TimeoutError raised by the wire carries envelope_id set to the minted id (a TimeoutError stays a TimeoutError). Built after 05c2040ca4fe lands. One proof over a stubbed exchange.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a remote request sends a 32-hex envelope_id in its kwargs, and a caller-given one unchanged",
+      "writes_to": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/proofs/test_a_remote_request_carries_the_id_it_minted.py",
+        "cairn/tools/bus_client/validations/test_a_remote_request_carries_the_id_it_minted.json"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a transport failure mid-wait (socket timeout, reset, closed socket) raises carrying the sent id as envelope_id, a timeout still a TimeoutError",
+      "writes_to": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/proofs/test_a_remote_request_carries_the_id_it_minted.py",
+        "cairn/tools/bus_client/validations/test_a_remote_request_carries_the_id_it_minted.json"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "runs after 05c2040ca4fe is PROVED",
+    "a timeout stays a TimeoutError (11d79defab3b)",
+    "the proof stubs the wire and measures only bus_client (RULE 1)"
+  ],
+  "writes_to": [
+    "cairn/tools/bus_client/proofs/test_a_remote_request_carries_the_id_it_minted.py",
+    "cairn/tools/bus_client/remote.py",
+    "cairn/tools/bus_client/validations/test_a_remote_request_carries_the_id_it_minted.json"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/bus_client/proofs/test_a_remote_request_carries_the_id_it_minted.py",
+      "cairn/tools/bus_client/remote.py",
+      "cairn/tools/bus_client/validations/test_a_remote_request_carries_the_id_it_minted.json"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-10",
+      "saw": "the envelope id is minted only in the bus process: bus.request does eid = uuid.uuid4().hex (bus.py:546) and takes no id from its caller; server.py:597 passes a call's kwargs straight to the bus method. So RemoteBus never knows the id of the request it sent, and a transport failure other than the bus's own TimeoutError (a reset, a closed socket) can carry no id; de8daab5ae1f's outcome 2 was unbuildable inside bus_client and was split out at the orchestrator's word",
+      "how": "cairn/devices/cairn/machines/bus/bus.py:523-616 request; cairn/devices/cairn/machines/bus/server.py:597; cairn/tools/bus_client/remote.py:625-660 RemoteBus._call"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "a3ac9282bdfa's verdict berthed green at 17:02:01 while its asker raised a bare TimeoutError('timed out') with envelope_id None and settled on nothing at 17:51:56",
+      "how": "a3ac gate_dialog log; cairn/tools/bus_client/remote.py:656; cairn/machines/ticket/ticket.py _settled"
+    }
+  ]
+}
