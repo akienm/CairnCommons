@@ -1,0 +1,124 @@
+{
+  "ticket": "de8daab5ae1f",
+  "at": "2026-12-10T17:38:01+00:00",
+  "ran": true,
+  "model": "claude-haiku-4-5-20251001",
+  "reads": 3,
+  "meta": [
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.2218521,
+      "duration_ms": 151033,
+      "is_error": false,
+      "session_id": "05b78ec8-d398-4a76-b276-438efa27cb2a",
+      "duration_api_ms": 148596,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 68359,
+        "output_tokens": 16850,
+        "thinking_tokens": 16336
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.1958581,
+      "duration_ms": 101855,
+      "is_error": false,
+      "session_id": "c0c16212-31b3-4b07-92fb-462bb3727d49",
+      "duration_api_ms": 99378,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 68362,
+        "output_tokens": 11650,
+        "thinking_tokens": 11511
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.2000441,
+      "duration_ms": 107229,
+      "is_error": false,
+      "session_id": "c9f27f1e-eb5e-4def-b982-be5dfba4821c",
+      "duration_api_ms": 104767,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8751,
+        "cache_creation_input_tokens": 68360,
+        "output_tokens": 12488,
+        "thinking_tokens": 12047
+      }
+    }
+  ],
+  "outline_path": "/home/akien/dev/src/cairn/cairn/devices/cairn/requirements",
+  "outline_sha256": "9fa80dd463306b03b698d92423768893f69d4c43cdd8f22140b97818ed808701",
+  "ticket_sha256": "2b3a4fbbe8ae0de965f8a0a05a95399d50bc42f557c2796aa76ee7390d729822",
+  "touches": [
+    {
+      "number": "5.5.3.9",
+      "text": "A shim waking its device never takes more than 60 s. A sync caller waits at most 60 s for the wake, then gets \"not now\" back; a wake that misses 60 s is a trouble. 600 s is the limit for an inference call to come back, not for a wake."
+    },
+    {
+      "number": "17.3",
+      "text": "bus_client: gets a process onto the bus (reach a device, or connect). Its connect is a wake attempt (5.3.5.1). USERS: every process that speaks."
+    },
+    {
+      "number": "19.6",
+      "text": "RULE 1, ENCAPSULATION: every component talks to every other only through that component's public interface: a device's is the bus plus any client tool it publishes; a machine's or tool's is what its entry declares. Nothing outside a device reaches into its code, skills included. A ticket builds inside its own component, and its proofs measure only that component. WHY: it limits a change to the component that made it."
+    },
+    {
+      "number": "5.5.3.3",
+      "text": "Two kinds of request: Send, asynchronous, like sending an email; and Show/Get, synchronous, like requesting a web page."
+    },
+    {
+      "number": "5.5.3.11",
+      "text": "Transport: as fast as we can make it, settled by measuring on this box, not by choosing. Inside a Linux box the bus is our own small broker on Unix sockets, routing by name (measured 50 µs a round trip, against 110 for Postgres NOTIFY and 250 for NATS). Between boxes, and on Windows (Python there has no AF_UNIX), it is TCP, speaking TLS with pinned certificate fingerprints checked both ways; cairn install makes each box's certificate. WHY TLS: no tunnel, nothing extra to set up."
+    },
+    {
+      "number": "9.4.2.3.4",
+      "text": "A timed-out run is its own outcome, not red."
+    },
+    {
+      "number": "5.5.3",
+      "text": "INTENTION:"
+    },
+    {
+      "number": "5.3.5",
+      "text": "There is no central supervisor. Each part starts what it needs by trying to use it: sending a message starts the bus if it is down, a message arriving wakes its shim, the shim wakes its device. Many very small supervisors, each one detect-and-start. WHY: a supervisor is one more thing to keep up, and the system must come up from any part that is touched."
+    },
+    {
+      "number": "5.3.5.4",
+      "text": "A wake waits until the part answers, at most 60 s (5.5.3.9). Repeated failures back off, then file a trouble (5.8.3.2.2), so a crash loop cannot spin."
+    }
+  ],
+  "conflicts": [
+    {
+      "number": "5.5.3.9",
+      "text": "A shim waking its device never takes more than 60 s. A sync caller waits at most 60 s for the wake, then gets \"not now\" back; a wake that misses 60 s is a trouble. 600 s is the limit for an inference call to come back, not for a wake.",
+      "ticket_says": "RemoteBus._call passes exchange a socket timeout of the request's own timeout (kwargs timeout, for a call of request) plus a margin, falling back to _TIMEOUT_S for requests that carry none. ... _TIMEOUT_S=900",
+      "why": "5.5.3.9 states '600 s is the limit for an inference call to come back, not for a wake.' The ticket's fallback of 900s (_TIMEOUT_S) would exceed the outlined 600s limit if an inference call fails to specify its own timeout and receives the fallback, violating the stated maximum."
+    },
+    {
+      "number": "5.3.5.4",
+      "text": "A wake waits until the part answers, at most 60 s (5.5.3.9). Repeated failures back off, then file a trouble (5.8.3.2.2), so a crash loop cannot spin.",
+      "ticket_says": "RemoteBus._call passes exchange a socket timeout of the request's own timeout (kwargs timeout, for a call of request) plus a margin, falling back to _TIMEOUT_S for requests that carry none. ... _TIMEOUT_S=900",
+      "why": "5.3.5.4 requires 'A wake waits until the part answers, at most 60 s'. The ticket's fallback of 900s would exceed this 60-second maximum if a wake request does not specify its own timeout and receives the fallback, directly contradicting the stated bound."
+    }
+  ],
+  "open_questions": [],
+  "unresolved": [],
+  "questions_opened": [
+    "open-e92bf8e2dc31",
+    "open-0c34648b2d27"
+  ],
+  "questions_already_open": [],
+  "questions_already_answered": [],
+  "misquoted": []
+}
