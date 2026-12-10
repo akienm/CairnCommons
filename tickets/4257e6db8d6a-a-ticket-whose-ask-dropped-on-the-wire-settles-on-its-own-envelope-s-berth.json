@@ -5,7 +5,7 @@
   "intention": "When a gate ask fails on the wire, the ticket settles on the berth its own envelope asked for, by the id the bus client carried.",
   "why": "Measured 2026-12-09 on a3ac9282bdfa: its verdict ran green and berthed at 17:02:01, and the asker logged 'timed out' at 17:51:56 and settled on nothing. The client socket's 900 s default fired before the request's 3600 s bound, raised a bare TimeoutError('timed out') with no envelope id, and _settled, matching only its own envelope's berth, had no id to match. Parent 3ce80846870f.",
   "traces_to": "Law 7 (a reading that landed is never read as silence); Law 3 (the green measurement is kept, not re-taken)",
-  "how": "In cairn/machines/ticket/ticket.py queueme catches the transport failure (TimeoutError and the connection errors), reads the envelope_id the bus client carries (child de8daab5ae1f) and hands it to _settled as asked. The proof stubs the participant: its request raises carrying an id while a scratch state lands a berth with that <stage>_request; queueme answers passed. A second berth naming another request still settles nothing.",
+  "how": "In cairn/machines/ticket/ticket.py queueme catches the transport failure (TimeoutError and the connection errors), reads the envelope_id the bus client carries (9c466bb5816c) and hands it to _settled as asked. The proof stubs the participant: its request raises carrying an id while a scratch state lands a berth with that <stage>_request; queueme answers passed. A second berth naming another request still settles nothing.",
   "outcomes": [
     {
       "n": 1,
@@ -24,7 +24,7 @@
   ],
   "constraints": [
     "the settle matches only its own envelope's berth (c3a97b5e1f08 stands): the fix supplies the id, it never loosens the match",
-    "runs after de8daab5ae1f: it reads the id that child carries",
+    "runs after 9c466bb5816c (PROVED 2026-12-10, 9efd8635b): it reads the id that child carries on any transport failure, which de8daab5ae1f alone never did for a dropped socket",
     "the proof stubs the participant and measures only the ticket machine (RULE 1)"
   ],
   "writes_to": [
@@ -39,7 +39,7 @@
       "cairn/machines/ticket/validations/test_a_dropped_socket_still_settles_on_its_own_berth.json"
     ],
     "out": [
-      "cairn/tools/bus_client (child de8daab5ae1f)",
+      "cairn/tools/bus_client (9c466bb5816c)",
       "every other component"
     ]
   },
@@ -53,6 +53,11 @@
       "when": "2026-12-09",
       "saw": "envelope_id came back None, not a different id: RemoteBus._call calls exchange(request, home) with the socket's default 900 s (_TIMEOUT_S), not the request's 3600 s, so at ~16:51:5x the client socket raised the bare TimeoutError 'timed out' (the logged reply text) before the bus's own 'no reply to envelope <eid>' could; the remote.py:656 parse over 'timed out' yields None. _settled then read for STAGE_BUDGET_S 3600 s (to 17:51:56) and passed over the green berth that landed at 17:02:01 because asked=None never equals verdict_request e332f36f90be4d3a831bf852b3d82263. The fix belongs at the wire (the socket bound follows the request's timeout, or the client names its own envelope id) more than in _settled's match",
       "how": "cairn/tools/bus_client/remote.py:67 _TIMEOUT_S=900, :627 exchange without timeout, :249 settimeout, :656 regex run over 'timed out' -> None; bus.py:609-613 is the only raiser of the id-bearing words; ticket.py:43 STAGE_BUDGET_S=3600 and :330 match; a3ac log gate_dialog 17:51:55 reply {'error': 'timed out'}"
+    },
+    {
+      "when": "2026-12-10",
+      "saw": "queueme catches TimeoutError only (ticket.py:270); the id a dropped socket needs is minted by the client only since 9c466bb5816c",
+      "how": "read cairn/machines/ticket/ticket.py queueme and cairn/tools/bus_client/remote.py RemoteBus.request at 9efd8635b"
     }
   ]
 }
