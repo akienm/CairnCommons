@@ -1,19 +1,19 @@
 {
   "id": "16315a377835",
   "title": "a box says when someone is at it, and the fleet defers heavy work there while they are",
-  "owning_intention": "cairn/tools/presence/intention+why.json",
-  "intention": "A box answers whether someone is at it, from what Windows itself measures (a full-screen notification state, seconds since the last input), through a general tool in cairn/tools/ (outline 17.26: the fleet uses it, so it berths in the general collection; Law 6: a stateless tool has users, not an owner) and a `cairn presence` verb, so the fleet defers heavy work on a box while someone is watching or typing there.",
+  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
+  "intention": "The system device (system_rackmount) knows whether someone is at its box, as a probe it evaluates on its heartbeat (outline 6.6.3.8), and a device that cares subscribes and is poked when presence changes (the 6.6.3.2 pattern: the reading stays on the device). What Windows itself measures (SHQueryUserNotificationState for full-screen or busy, GetLastInputInfo for seconds since the last input) is read by a tool underneath, cairn/devices/system_rackmount/tools/presence/, which only the system device and Recovery use (6.6.3.8). There is no bare `cairn presence` verb to read over ssh.",
   "why": "Akien 2026-12-08 evening on akienlivingroom: popups over the video they watch about every night, and he named the options: move out of python, time blocks per machine, or read what Chrome is doing to detect a human. Ruled with CC the same evening ('sounds good to me. make it so'): the windows are fixed at the spawn (sibling ticket), and presence is a second layer read from what Windows itself measures, not from Chrome's CPU and not from a clock. Load-bearing assumption: on Windows SHQueryUserNotificationState (shell32) returns QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_BUSY while a full-screen video plays (browser or player), and GetLastInputInfo gives seconds since the last keyboard or mouse input; both are readable from a background process in the user's session. The builder confirms both by reading them on akienlivingroom with a video full-screen and without. Measured: cairn/devices/cairn/machines/sleep_cycle/idle.py senses activity from CC transcripts and /dev/pts atime only, so on Windows a human watching a video registers as no activity.",
-  "traces_to": "CP4 via Akien's ask 2026-12-08: the house's own use of its boxes comes before the fleet's work on them.",
-  "how": "A Haiku builder needs: (a) a new tool cairn/tools/presence/presence.py with present(idle_threshold_s=300) -> dict via ctypes (shell32.SHQueryUserNotificationState, user32.GetLastInputInfo + kernel32.GetTickCount64), its charter intention+why.json with public_interface naming the module; (b) a verb bin/cmd/presence (python shebang) printing the JSON; (c) proof cairn/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py stubbing the two Windows calls, plus one live tooth that reads without asserting a value; (d) the orchestrator reads `cairn presence` over ssh before dispatch (its own change, out of this ticket). Run only via bin/cairn test, never a whole suite on Windows. Everything is named.",
+  "traces_to": "CP4 via Akien's ask 2026-12-08: the house's own use of its boxes comes before the fleet's work on them; outline 6.6.3.8 and 6.6.3.2 for the shape (Akien said yes to the reshape, relayed by the orchestrator 2026-12-09).",
+  "how": "A Haiku builder needs: (a) a tool at cairn/devices/system_rackmount/tools/presence/presence.py with read(idle_threshold_s=300) -> dict via ctypes (shell32.SHQueryUserNotificationState; user32.GetLastInputInfo with kernel32.GetTickCount64), answering full_screen / input_within_threshold / present, and unread off Windows; its charter cairn/devices/system_rackmount/tools/presence/intention+why.json names the system device and Recovery as its only users. (b) a `presence` item in SystemRackmount.ADVERTISED (cairn/devices/system_rackmount/rackmount.py:118) with doors subscribe and ask, sampled by the device's sampler on each heartbeat pulse; a presence subscription pokes its address when the reading CHANGES (present to absent or back), not every pulse while it holds: this is the first consumer of the edge-triggering the module docstring (cairn/devices/system_rackmount/rackmount.py:43) defers to a real need. (c) proofs: cairn/devices/system_rackmount/tools/presence/proofs/test_the_presence_tool_reads_what_windows_measures.py stubs the two Windows calls (plus one live tooth that reads without asserting a value); cairn/devices/system_rackmount/proofs/test_a_subscriber_is_poked_when_presence_changes.py drives the device with a stub sampler and counts pokes across a change. Run only via bin/cairn test, never a whole suite on Windows.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "present() answers full_screen while the notification state is full-screen or busy, input within the threshold, not present otherwise, and unread off Windows, each branch driven by a stubbed reading",
+      "claim": "the presence tool answers full_screen while the notification state is full-screen or busy, input within the threshold, not present otherwise, and unread off Windows, each branch driven by a stubbed reading",
       "writes_to": [
-        "cairn/tools/presence/presence.py",
-        "cairn/tools/presence/intention+why.json",
-        "cairn/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py"
+        "cairn/devices/system_rackmount/tools/presence/presence.py",
+        "cairn/devices/system_rackmount/tools/presence/intention+why.json",
+        "cairn/devices/system_rackmount/tools/presence/proofs/test_the_presence_tool_reads_what_windows_measures.py"
       ],
       "reads": [
         "cairn/devices/system_rackmount/tools/host/host.py"
@@ -22,29 +22,48 @@
     },
     {
       "n": 2,
-      "claim": "`cairn presence` prints present()'s answer as JSON and exits 0",
+      "claim": "the system device advertises a presence probe; a subscriber is poked once when presence changes and not on pulses where it does not, and ask answers the current state as a bool",
       "writes_to": [
-        "bin/cmd/presence",
-        "cairn/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py"
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/intention+why.json",
+        "cairn/devices/system_rackmount/proofs/test_a_subscriber_is_poked_when_presence_changes.py"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/rackmount.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "no bin/cmd/presence verb exists, and no code outside the system device and Recovery imports the presence tool",
+      "writes_to": [
+        "cairn/devices/system_rackmount/proofs/test_a_subscriber_is_poked_when_presence_changes.py"
       ],
       "reads": [],
       "after": [
-        1
+        2
       ]
     }
   ],
   "constraints": [
-    "presence is a stateless general tool (outline 17.26); callers import it as they import any tool in cairn/tools/, never a device (outline 2.3.7)",
+    "the presence reading stays on the system device; askers subscribe and are poked (6.6.3.2), never read it over ssh",
+    "the Windows code lives in the tool under the system device, used only by it and Recovery (6.6.3.8)",
     "not Chrome CPU and not a clock (Akien ruled 2026-12-08)"
   ],
   "bounds": {
     "in": [
-      "cairn/tools/presence/presence.py",
-      "cairn/tools/presence/intention+why.json",
-      "cairn/tools/presence/proofs/test_a_box_says_when_someone_is_at_it.py",
-      "bin/cmd/presence"
+      "cairn/devices/system_rackmount/tools/presence/presence.py",
+      "cairn/devices/system_rackmount/tools/presence/intention+why.json",
+      "cairn/devices/system_rackmount/tools/presence/proofs/test_the_presence_tool_reads_what_windows_measures.py",
+      "cairn/devices/system_rackmount/rackmount.py",
+      "cairn/devices/system_rackmount/intention+why.json",
+      "cairn/devices/system_rackmount/proofs/test_a_subscriber_is_poked_when_presence_changes.py"
     ],
     "out": [
+      "cross-box delivery of the presence poke",
+      "'who do I have available': a rack answers who is on its host and home cairn compiles the list (Akien's direction, not yet ticketed)",
       "the orchestrator's dispatch read (its own change)",
       "cairn/devices/cairn/machines/sleep_cycle/idle.py (its owner's follow-up)",
       "Linux presence"
@@ -55,6 +74,11 @@
       "when": "2026-12-08",
       "saw": "sleep_cycle/idle.py reads activity from CC transcripts and /dev/pts only, so a video on Windows reads as no activity; no ticket took 'pausing the box's work while Akien is at it' after 364704f371dd put it out of scope",
       "how": "read of cairn/devices/cairn/machines/sleep_cycle/idle.py and grep of CairnCommons/tickets"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "Akien said yes to reshaping this ticket (relayed by the orchestrator): presence is a system-device probe on the heartbeat (6.6.3.8), askers subscribe and are poked (6.6.3.2), no bare cairn presence over ssh; the system device already serves subscribe/ask probes with level-triggered pokes",
+      "how": "the orchestrator's message 2026-12-09; read of cairn/devices/system_rackmount/rackmount.py:40-47,114-135 and outline 06-recovery-device.md 6.6.3.2, 6.6.3.8"
     }
   ]
 }
