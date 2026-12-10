@@ -1,0 +1,48 @@
+{
+  "id": "0ef1c37afd86",
+  "title": "the tcp proof copies the tree without carrying its group",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "test_the_bus_speaks_tcp copies the repo into its scratch trees without carrying file ownership or group, so a tree whose files belong to a group the proof's sandbox cannot set still copies.",
+  "why": "Measured 2026-12-10: 05c2040ca4fe's build reseal (a1ede642a) sealed this proof red at rung 3, 'rsync error: some files/attrs were not transferred (code 23)', after thousands of 'chgrp ... failed: Invalid argument (22)'. Every file under ~/dev/src/cairn belongs to group cairn (gid 1003, setgid trees) since 2026-12-09 14:30:19; the proof's last green seal was 2026-12-09 09:21:04 (5df926ce9). The sandbox the tester runs proofs in cannot set gid 1003, so rsync -a's group copy fails and check=True raises. Latent until a reseal ran it.",
+  "traces_to": "Law 8 (a proof measures what it claims, on every box); Law 9 (a red is fixed, not explained)",
+  "how": "In cairn/devices/cairn/machines/bus/proofs/test_the_bus_speaks_tcp.py _trees() the rsync of cairn/ and bin/ into tree-now runs with -rlpt instead of -a (recursive, links, perms, times; no -g, no -o), keeping --exclude __pycache__. The code stamp reads file contents and the bound reads timing, so neither depends on group or owner. Only the proof changes.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "with every repo file owned by a group the proof's sandbox cannot set, the tree copy completes and the proof's teeth run to their own verdicts",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_the_bus_speaks_tcp.py",
+        "cairn/devices/cairn/machines/bus/validations/test_the_bus_speaks_tcp.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/proofs/test_the_bus_speaks_tcp.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "only the proof changes; bus.py and server.py are untouched",
+    "the copied trees keep their contents, permissions and times; only owner and group are no longer carried"
+  ],
+  "writes_to": [
+    "cairn/devices/cairn/machines/bus/proofs/test_the_bus_speaks_tcp.py",
+    "cairn/devices/cairn/machines/bus/validations/test_the_bus_speaks_tcp.json"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/proofs/test_the_bus_speaks_tcp.py",
+      "cairn/devices/cairn/machines/bus/validations/test_the_bus_speaks_tcp.json"
+    ],
+    "out": [
+      "every other component",
+      "cairn/devices/cairn/machines/bus/bus.py"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-10",
+      "saw": "a1ede642a resealed cairn/devices/cairn/machines/bus/validations/test_the_bus_speaks_tcp.json red at rung 3: rsync code 23 after 'chgrp ... failed: Invalid argument (22)'; find cairn bin -group cairn counts 5090 of 5090; the trees' ctime is 2026-12-09 14:30:19, after the last green seal 2026-12-09T09:21:04",
+      "how": "the a1ede642a commit's reseal log; find ~/dev/src/cairn/cairn ~/dev/src/cairn/bin ! -group cairn | wc -l; stat -c '%G %z'; git show 5df926ce9:cairn/devices/cairn/machines/bus/validations/test_the_bus_speaks_tcp.json"
+    }
+  ]
+}
