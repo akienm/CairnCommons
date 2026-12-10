@@ -1,0 +1,94 @@
+{
+  "id": "05c2040ca4fe",
+  "title": "bus.request takes the envelope id its asker minted",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "bus.request accepts an optional caller-minted 32-hex envelope id and uses it as the request's envelope id, refusing a malformed id or one the bus already holds, so an asker can know its own request's id before any reply.",
+  "why": "Measured 2026-12-10: the id is minted only at bus.py:546, so a remote asker cannot carry its request's id through a reset or closed socket. Split from de8daab5ae1f outcome 2, parent 3ce80846870f.",
+  "traces_to": "Law 7 (a reading that landed is never read as silence); Law 6 (the asker names its own request)",
+  "how": "In cairn/devices/cairn/machines/bus/bus.py request() gains envelope_id: str | None = None. None mints uuid4().hex as today. A given id must match ^[0-9a-f]{32}$ and be unknown to the ring, the asked set and the store (read(reply_to) or an id lookup); else ValueError naming the id and the lack, nothing posted. The TimeoutError words and exc.envelope_id stay as they are. server.py needs no change: it passes kwargs through (:597). One proof over an in-process scratch bus.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a request given a well-formed caller-minted id posts under exactly that id: its reply's reply_to and a timeout's envelope_id both equal it",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_request_carries_the_envelope_id_its_asker_minted.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_request_carries_the_envelope_id_its_asker_minted.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a request given a malformed id (not 32 lowercase hex) is refused with ValueError naming the id, and nothing is posted",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_request_carries_the_envelope_id_its_asker_minted.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_request_carries_the_envelope_id_its_asker_minted.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "a request given an id the bus already holds is refused with ValueError naming the id, and nothing is posted",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_request_carries_the_envelope_id_its_asker_minted.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_request_carries_the_envelope_id_its_asker_minted.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 4,
+      "claim": "a request given no id mints one as before (32 hex, distinct per request)",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_request_carries_the_envelope_id_its_asker_minted.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_request_carries_the_envelope_id_its_asker_minted.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "the id-bearing TimeoutError words (5b1d0e7c2a94) and exc.envelope_id stay as they are",
+    "the proof runs on a scratch bus and measures only the bus machine (RULE 1); never the live bus"
+  ],
+  "writes_to": [
+    "cairn/devices/cairn/machines/bus/bus.py",
+    "cairn/devices/cairn/machines/bus/proofs/test_a_request_carries_the_envelope_id_its_asker_minted.py",
+    "cairn/devices/cairn/machines/bus/validations/test_a_request_carries_the_envelope_id_its_asker_minted.json"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/bus.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_request_carries_the_envelope_id_its_asker_minted.py",
+      "cairn/devices/cairn/machines/bus/validations/test_a_request_carries_the_envelope_id_its_asker_minted.json"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-10",
+      "saw": "the envelope id is minted only in the bus process: bus.request does eid = uuid.uuid4().hex (bus.py:546) and takes no id from its caller; server.py:597 passes a call's kwargs straight to the bus method. So RemoteBus never knows the id of the request it sent, and a transport failure other than the bus's own TimeoutError (a reset, a closed socket) can carry no id; de8daab5ae1f's outcome 2 was unbuildable inside bus_client and was split out at the orchestrator's word",
+      "how": "cairn/devices/cairn/machines/bus/bus.py:523-616 request; cairn/devices/cairn/machines/bus/server.py:597; cairn/tools/bus_client/remote.py:625-660 RemoteBus._call"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "a3ac9282bdfa's verdict berthed green at 17:02:01 while its asker raised a bare TimeoutError('timed out') with envelope_id None and settled on nothing at 17:51:56",
+      "how": "a3ac gate_dialog log; cairn/tools/bus_client/remote.py:656; cairn/machines/ticket/ticket.py _settled"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "have the bus announce the id on accept before the wait; rejected: it needs a two-line wire and a reset between accept and announce still loses it",
+      "hidden_assumption": "that a 32-hex id from uuid4 on the asker's box collides with nothing; the duplicate refusal covers a reused one",
+      "prior_art": "5b1d0e7c2a94 names the whole id in the TimeoutError; this lets the asker hold it before",
+      "real_collision": "none: c3a97b5e1f08's own-envelope match is what this serves"
+    },
+    "exit": "routed_forward",
+    "falsifier": {
+      "clauses": [
+        "a request given a well-formed caller-minted id posts under exactly that id: its reply's reply_to and a timeout's envelope_id both equal it",
+        "a request given a malformed id (not 32 lowercase hex) is refused with ValueError naming the id, and nothing is posted",
+        "a request given an id the bus already holds is refused with ValueError naming the id, and nothing is posted",
+        "a request given no id mints one as before (32 hex, distinct per request)"
+      ]
+    },
+    "from_idea": "none, because it is split from cast ticket de8daab5ae1f (outcome 2), whose measured rows name cairn/devices/cairn/machines/bus/bus.py",
+    "how": "In cairn/devices/cairn/machines/bus/bus.py request() gains envelope_id: str | None = None. None mints uuid4().hex as today. A given id must match ^[0-9a-f]{32}$ and be unknown to the ring, the asked set and the store (read(reply_to) or an id lookup); else ValueError naming the id and the lack, nothing posted. The TimeoutError words and exc.envelope_id stay as they are. server.py needs no change: it passes kwargs through (:597). One proof over an in-process scratch bus.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (a reading that landed is never read as silence); Law 6 (the asker names its own request)",
+    "what": "bus.request accepts an optional caller-minted 32-hex envelope id and uses it as the request's envelope id, refusing a malformed id or one the bus already holds, so an asker can know its own request's id before any reply."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "Split from de8daab5ae1f at the orchestrator's word (2026-12-10); waits on pace"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "65655283d8f4",
+  "skill": "intent",
+  "title": "bus.request accepts an optional caller-minted 32-hex envelope id and uses it as the request's envelope id, refusing a ma",
+  "trace_id": "80aab5ca8316",
+  "when": "2026-12-10T10:22:10.760548"
+}
