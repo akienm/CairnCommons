@@ -1,0 +1,78 @@
+{
+  "id": "de8daab5ae1f",
+  "title": "the bus client waits a request's own timeout and carries its sent envelope id on any transport failure",
+  "owning_intention": "cairn/tools/bus_client/intention+why.json",
+  "intention": "A bus request waits its own timeout, not the client socket's 900 s default, and any transport failure the client raises carries the envelope id it sent.",
+  "why": "Measured 2026-12-09 on a3ac9282bdfa: its verdict ran green and berthed at 17:02:01, and the asker logged 'timed out' at 17:51:56 and settled on nothing. The client socket's 900 s default fired before the request's 3600 s bound, raised a bare TimeoutError('timed out') with no envelope id, and _settled, matching only its own envelope's berth, had no id to match. Parent 3ce80846870f.",
+  "traces_to": "Law 7 (a reading that landed is never read as silence); Law 3 (the green measurement is kept, not re-taken)",
+  "how": "In cairn/tools/bus_client/remote.py RemoteBus._call passes the request's timeout to exchange (today the default _TIMEOUT_S 900 s, :67/:627). The client knows the envelope id it sent (minted client-side, or named by the bus on accept) and raises TimeoutError/ConnectionError carrying it as envelope_id; the :656 parse stays only as a fallback for words from an older bus. Two proofs in bus_client over a stub bus: a reply past a shrunk socket default inside the request's bound arrives; a socket closed mid-wait raises carrying the sent id.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a request whose own timeout is past the socket default waits its own timeout: a stubbed reply slower than a shrunk socket default but inside the request's bound arrives as a reply, never as the bare TimeoutError 'timed out'",
+      "writes_to": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/proofs/test_a_slow_reply_inside_the_requests_bound_arrives.py",
+        "cairn/tools/bus_client/validations/test_a_slow_reply_inside_the_requests_bound_arrives.json"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the client keeps the envelope id it sent: any transport failure mid-wait (the socket's own timeout, a reset, a closed socket) raises carrying that id as envelope_id, never None and never parsed from error words",
+      "writes_to": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/proofs/test_a_transport_failure_carries_the_sent_envelope_id.py",
+        "cairn/tools/bus_client/validations/test_a_transport_failure_carries_the_sent_envelope_id.json"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/proofs/test_a_remote_timeout_carries_its_envelope_id.py",
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the proofs stub the bus and measure only bus_client (RULE 1); they never touch the live bus",
+    "a timeout stays a TimeoutError (11d79defab3b): callers that wait on their record past it still see one"
+  ],
+  "writes_to": [
+    "cairn/tools/bus_client/proofs/test_a_slow_reply_inside_the_requests_bound_arrives.py",
+    "cairn/tools/bus_client/proofs/test_a_transport_failure_carries_the_sent_envelope_id.py",
+    "cairn/tools/bus_client/remote.py",
+    "cairn/tools/bus_client/validations/test_a_slow_reply_inside_the_requests_bound_arrives.json",
+    "cairn/tools/bus_client/validations/test_a_transport_failure_carries_the_sent_envelope_id.json"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/bus_client/proofs/test_a_slow_reply_inside_the_requests_bound_arrives.py",
+      "cairn/tools/bus_client/proofs/test_a_transport_failure_carries_the_sent_envelope_id.py",
+      "cairn/tools/bus_client/remote.py",
+      "cairn/tools/bus_client/validations/test_a_slow_reply_inside_the_requests_bound_arrives.json",
+      "cairn/tools/bus_client/validations/test_a_transport_failure_carries_the_sent_envelope_id.json"
+    ],
+    "out": [
+      "cairn/devices/cairn/machines/bus (its id-bearing timeout words stay as they are)",
+      "cairn/machines/ticket (child 4257e6db8d6a)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "a3ac9282bdfa's second verdict: released 16:36:42, instruments ran 16:37:09-17:01:54 (25 s, 1485 s, 25 s, all exit 0), the gate berthed the green packet onto the ticket at 17:02:01 (commons 4d928b212, chart_claim verdict_berth + verdict_request e332f36f...), yet the asker logged 'timed out' at 17:51:56: ~2,995 s after a green berth landed, neither the bus reply nor the ticket's own settle (_settled matches only when the timed-out envelope_id equals verdict_request) answered it. A verdict that ran green but replied late is read as silence, and a re-ask re-runs every instrument: the gate's _run never reuses a berth for the same build",
+      "how": "verdict-20261209T170154-f876789a493f.json observed_runs; CairnCommons git log on the a3ac state (5db482f05 16:36:48, 4d928b212 17:02:01, 821b836e4 17:51:56); cairn/machines/ticket/ticket.py _settled :318-332; chart_gate/gate.py _run :288-332"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "envelope_id came back None, not a different id: RemoteBus._call calls exchange(request, home) with the socket's default 900 s (_TIMEOUT_S), not the request's 3600 s, so at ~16:51:5x the client socket raised the bare TimeoutError 'timed out' (the logged reply text) before the bus's own 'no reply to envelope <eid>' could; the remote.py:656 parse over 'timed out' yields None. _settled then read for STAGE_BUDGET_S 3600 s (to 17:51:56) and passed over the green berth that landed at 17:02:01 because asked=None never equals verdict_request e332f36f90be4d3a831bf852b3d82263. The fix belongs at the wire (the socket bound follows the request's timeout, or the client names its own envelope id) more than in _settled's match",
+      "how": "cairn/tools/bus_client/remote.py:67 _TIMEOUT_S=900, :627 exchange without timeout, :249 settimeout, :656 regex run over 'timed out' -> None; bus.py:609-613 is the only raiser of the id-bearing words; ticket.py:43 STAGE_BUDGET_S=3600 and :330 match; a3ac log gate_dialog 17:51:55 reply {'error': 'timed out'}"
+    }
+  ]
+}

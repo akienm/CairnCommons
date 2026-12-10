@@ -1,0 +1,37 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "match _settled on a green berth's presence; rejected: it reopens c3a97b5e1f08 (an earlier ask's berth settling a later ask)",
+      "hidden_assumption": "that every verdict ask crosses RemoteBus; an in-process bus already sets envelope_id on its own TimeoutError (bus.py:613)",
+      "prior_art": "8e3f61a0d25b and 5b1d0e7c2a94 carry the id through the bus's words; this closes the path where the words never come (a socket bound, a reset)",
+      "real_collision": "none: c3a97b5e1f08's own-envelope match is kept as a constraint"
+    },
+    "exit": "routed_forward",
+    "falsifier": {
+      "clauses": [
+        "a request whose own timeout is past the socket default waits its own timeout: a stubbed reply slower than a shrunk socket default but inside the request's bound arrives as a reply, never as the bare TimeoutError 'timed out'",
+        "the client keeps the envelope id it sent: any transport failure mid-wait (the socket's own timeout, a reset, a closed socket) raises carrying that id as envelope_id, never None and never parsed from error words"
+      ]
+    },
+    "from_idea": "none, because it is split from cast ticket 3ce80846870f, whose measured rows name cairn/tools/bus_client/remote.py",
+    "how": "In cairn/tools/bus_client/remote.py RemoteBus._call passes the request's timeout to exchange (today the default _TIMEOUT_S 900 s, :67/:627). The client knows the envelope id it sent (minted client-side, or named by the bus on accept) and raises TimeoutError/ConnectionError carrying it as envelope_id; the :656 parse stays only as a fallback for words from an older bus. Two proofs in bus_client over a stub bus: a reply past a shrunk socket default inside the request's bound arrives; a socket closed mid-wait raises carrying the sent id.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (a reading that landed is never read as silence); Law 3 (the green measurement is kept, not re-taken)",
+    "what": "A bus request waits its own timeout, not the client socket's 900 s default, and any transport failure the client raises carries the envelope id it sent."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "Split from 3ce80846870f by RULE 1 at the orchestrator's word; the first half of the wire fix"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "66e1e1c2571e",
+  "skill": "intent",
+  "title": "A bus request waits its own timeout, not the client socket's 900 s default, and any transport failure the client raises",
+  "trace_id": "ba06a2a6dfc6",
+  "when": "2026-12-09T18:04:07.656608"
+}
