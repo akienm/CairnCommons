@@ -1,0 +1,86 @@
+{
+  "id": "3ce80846870f",
+  "title": "a verdict whose instrument produced no reading refuses and never fails the ticket",
+  "owning_intention": "cairn/devices/codemother/machines/verdict/intention+why.json",
+  "intention": "A verdict whose instrument produced no reading, because it timed out or its command cannot parse or run, refuses and leaves the ticket at PROVEME instead of failing it into FIXME; and a command that does not parse is refused at the chart, before any verdict.",
+  "why": "Measured 2026-12-09, twice. a3ac9282bdfa went from PROVEME to FIXME (cairn ef0f839ee) on 'TIMEOUT, not disagreement': its live-reader proof ran 611 s against the 600 s default, and sealed green in 1516 s at the land reseal. 386108baad6e went from PROVEME to FIXME on 'the re-run disagrees with the report' when its criterion instrument read 'bin/cairn test <proof> --seal (fold in place) after the hollow run over the reverted artifact.py': bash -c exited 2 on a syntax error at '(', and the verdict read that exit as a disagreement. Neither was a reading of the claim. verdict.py raises InstrumentNotRun only when the first lack is every_instrument_ran (:777-779), so chart_gate/gate.py:308 catches neither and :272 calls ticket.failed. Outline 9.4.2.3.4: 'A timed-out run is its own outcome, not red'; 9.4.11.1 names a timeout the same family as a run that never started.",
+  "traces_to": "Law 7 (the refusal stays loud and named, a record of truth is not falsified by a FIXME that measured nothing); outline 9.4.2.3.4 and 9.4.11.1",
+  "how": "In cairn/devices/codemother/machines/verdict/verdict.py, extract_command also runs `bash -n -c <command>` and answers None for a command that does not parse, so the chart's validate stage (cairn/devices/codemother/machines/validate/validate.py _runnable_record, which asks extract_command) refuses a prose instrument at the chart. The refusals raised for every_instrument_carries_a_runnable_command and every_instrument_finished_inside_its_bound join the not-run family (InstrumentNotRun or a subclass naming which), so cairn/devices/codemother/machines/chart_gate/gate.py's except at :308 answers passed=False and never reaches _fail (:272, ticket.failed). Each check keeps its own name and lack text. A red-first proof drives the verdict door and the chart gate over a scratch commons: one criterion sleeps past a 1 s bound, one carries a command that does not parse.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a verdict whose instrument produced no reading (it ran past its timeout_s, or its command does not parse or cannot start) refuses, naming which in its own lack, and the chart gate answers passed=False without ticket.failed, so the ticket stays at PROVEME with no fixme entry",
+      "writes_to": [
+        "cairn/devices/codemother/machines/verdict/verdict.py",
+        "cairn/devices/codemother/machines/chart_gate/gate.py",
+        "cairn/devices/codemother/machines/verdict/proofs/test_an_instrument_with_no_reading_refuses_and_never_fails.py",
+        "cairn/devices/codemother/machines/verdict/validations/test_an_instrument_with_no_reading_refuses_and_never_fails.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/verdict/verdict.py",
+        "cairn/devices/codemother/machines/chart_gate/gate.py",
+        "cairn/devices/codemother/machines/verdict/proofs/test_an_instrument_that_never_ran_refuses_and_never_fails.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a criterion whose instrument command does not parse under bash -n (386108baad6e's '... --seal (fold in place) after the hollow run ...') is refused at the chart's validate stage as every_criterion_instrument_runs_on_the_sealer, and a command that parses is admitted as today",
+      "writes_to": [
+        "cairn/devices/codemother/machines/verdict/verdict.py",
+        "cairn/devices/codemother/machines/verdict/proofs/test_an_instrument_with_no_reading_refuses_and_never_fails.py",
+        "cairn/devices/codemother/machines/verdict/validations/test_an_instrument_with_no_reading_refuses_and_never_fails.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/verdict/verdict.py",
+        "cairn/devices/codemother/machines/validate/validate.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "the timeout, the unrunnable command and the never-ran instrument stay three named checks with their own lacks: they send a builder to different work and are never merged",
+    "a disagreement (an instrument that finished with the wrong exit) still fails the ticket into FIXME exactly as today",
+    "the parse check is bash -n only: it never runs the command",
+    "the proof runs only through bin/cairn test, over a scratch commons with stub instruments; it never touches the live house"
+  ],
+  "writes_to": [
+    "cairn/devices/codemother/machines/verdict/verdict.py",
+    "cairn/devices/codemother/machines/chart_gate/gate.py",
+    "cairn/devices/codemother/machines/verdict/proofs/test_an_instrument_with_no_reading_refuses_and_never_fails.py",
+    "cairn/devices/codemother/machines/verdict/validations/test_an_instrument_with_no_reading_refuses_and_never_fails.json"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/verdict/verdict.py",
+      "cairn/devices/codemother/machines/chart_gate/gate.py",
+      "cairn/devices/codemother/machines/verdict/proofs/test_an_instrument_with_no_reading_refuses_and_never_fails.py",
+      "cairn/devices/codemother/machines/verdict/validations/test_an_instrument_with_no_reading_refuses_and_never_fails.json"
+    ],
+    "out": [
+      "cairn/devices/codemother/machines/validate (it asks extract_command as published)",
+      "the tester's exec door and its timeout handling",
+      "cairn/devices/cc (sail.py's own 890 s wait is a client bound, not a verdict outcome)",
+      "cairn/tools/bus_client (child de8daab5ae1f: the socket bound and the carried envelope id)",
+      "cairn/machines/ticket (child 4257e6db8d6a: queueme hands the carried id to _settled)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "a3ac9282bdfa failed at PROVEME into FIXME (cairn ef0f839ee) on 'TIMEOUT, not disagreement': the live-reader proof ran 611.356 s against a 600 s bound; the same proof sealed green in 1516 s at the land reseal. verdict.py raises InstrumentNotRun only when the first lack is every_instrument_ran (verdict.py:777-779); the timeout check precedes it and raises VerdictRefused, which chart_gate/gate.py:308 does not catch, so :272 _fail calls ticket.failed",
+      "how": "a3ac9282bdfa's .state.json fixme[1].missing and ~/.akien/temp/fpx/a3ac9282bdfa/verdict.log on akiendelllinux; read verdict.py:586-640 and :777-779, chart_gate/gate.py:268-276 and :295-316; outline 9.4.2.3.4 and 9.4.11.1 in cairn/devices/cairn/requirements/09-codemother-device.md"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "386108baad6e failed at PROVEME into FIXME 1 on 'the re-run disagrees with the report': its instrument 'bin/cairn test cairn/tools/artifact/proofs/test_a_crlf_checkout_stages_its_journal_lf_without_a_spawn_per_line.py --seal (fold in place) after the hollow run over the reverted artifact.py' exited 2 with 'bash: -c: syntax error near unexpected token (', and the chart's validate stage had admitted it",
+      "how": "386108baad6e's .state.json fixme[1].missing and its validate berth CairnCommons/berths/chart/validate-20261209T143057-c510d9cb4886.json, read on akiendelllinux 2026-12-09"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "The hypothesize door accepted 016e15f25c8b's hypotheses whose instruments named no runnable command (prose such as 'the proof reads the PE header bytes at e_lfanew+0x5C'). The verdict refused them later at 15:52 with 'carries no runnable command', which sent 016e to FIXME. With the instruments backticked, the re-berth passed both doors.",
+      "how": "016e15f25c8b's log, the verdict gate_dialog at 2026-12-09T15:52:04 (lacks: kind verdict); the hypothesize berth hypothesize-20261209T153435-ced42817d5dd.json, which was accepted before that"
+    }
+  ]
+}
