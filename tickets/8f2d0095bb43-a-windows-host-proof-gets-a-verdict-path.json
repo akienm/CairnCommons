@@ -1,30 +1,31 @@
 {
   "id": "8f2d0095bb43",
-  "title": "a Windows-host proof gets a verdict path",
-  "owning_intention": "cairn/devices/codemother/machines/verdict/intention+why.json",
-  "intention": "A proof that can run only on a Windows box (it drives Windows APIs) gets a verdict that runs its instrument on that box under the tester's seal, instead of reading NOT RUN for want of bwrap. CC's hypothesis: the verdict's sandbox runs inside the box's WSL2 Ubuntu (bwrap there) against the Windows checkout through /mnt/c, and the instrument it seals is the Windows python running the proof; the falsifiable alternative is a Windows-native isolation (a Job Object with a restricted token) the tester can seal.",
-  "why": "Measured 2026-12-09: ticket 016e15f25c8b (a windowless bash.exe) sits at PROVEME with no box able to run its verdict. Its proof drives SetWinEventHook and CreateProcessW, so on a Linux verifier it is host-bound, and on akienlivingroom the verdict has no bwrap: verdict.py:617-625 reads an exec refusal ('the command was not run', no bwrap) as NOT RUN. This is the consumer the WSL2 host-seam (CairnCommons/intentions-not-beside-code/host-windows-box-runs-wsl2-ubuntu.json, which names 'bwrap's tester seal, the verdict' as its reason) was missing: bwrap in WSL earns its keep only when a verdict on a Windows box uses it.",
-  "traces_to": "Law 8 (nothing enters proven-space without a proof; a proof no box can verdict never proves) and Law 3.",
-  "how": "Red-first: a proof that hands the verdict a criterion whose instrument is a Windows-only proof and reads NOT RUN today. Then try the hypothesis: from the Windows side, run the tester's sealed exec through `wsl -d Ubuntu-26.04 -- bwrap ...` with the Windows tree bound in, the instrument being the Windows venv python reached through WSL interop. If interop cannot cross the bwrap sandbox, record the kill and try a Job Object isolation the tester seals. The verdict's code chooses the route by host family from the system device, never by a flag.",
+  "title": "the system device publishes a clean room per platform, starting with Linux and Windows",
+  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
+  "intention": "The system device (system_rackmount) publishes one interface, \"run this clean, return the result and what it left behind\", backed per platform and hiding what differs by OS (outline 9.4.8.1.4.1): bwrap on Linux; on Windows a Job Object plus private scratch folders, and Windows Sandbox only where a clean registry is needed. What a run leaves behind (processes, files outside its scratch, registry keys on Windows) is snapshotted before and after, and anything left reds the run. The verdict asks the system device for a clean room instead of calling bwrap itself, so a Windows-API proof gets its verdict on Windows. Both Windows backings are CC's hypotheses to measure, not decisions: whether a Job Object plus scratch folders catches a run's debris, and whether Windows Sandbox exists on this edition and can be scripted, are unmeasured.",
+  "why": "The isolation is for debris, not containment (Akien, 9.4.8.1.4.1): every layer already takes care that nothing escapes, so a clean room's job is that a run leaves nothing behind. Measured 2026-12-09: ticket 016e15f25c8b (a windowless bash.exe) sits at PROVEME with no box able to run its verdict. Its proof drives SetWinEventHook and CreateProcessW, so it is host-bound on a Linux verifier, and on akienlivingroom the verdict has no bwrap: verdict.py reads that exec refusal as NOT RUN. Akien ruled 2026-12-09 (open-9a08d8716409, open-9297cc65b826: \"that all sounds good to me\") that each platform gets its own clean room on the system device, replacing WSL2 as the Windows home for Windows-API proofs; WSL2 stays for the Linux runs.",
+  "traces_to": "Law 8 (a proof no box can verdict never proves) and Law 3; outline 9.4.8.1.4.1 and 6.6.3.8.",
+  "how": "A Haiku builder needs: (a) a tool the system device publishes at cairn/devices/system_rackmount/tools/clean_room/clean_room.py (its charter cairn/devices/system_rackmount/tools/clean_room/intention+why.json names it published by the system device, so the verdict may import it under RULE 1) exposing run_clean(argv, *, scratch, env) -> {result, leftovers}; the backing is chosen by OS family from the system device (host tool), never a flag. (b) Linux: bwrap as the tester runs it today, with the process and file snapshot around it. (c) Windows hypothesis 1: a Job Object (CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE) with a private scratch folder as TEMP/TMP/cwd; snapshot processes and the files under the user profile before and after. (d) Windows hypothesis 2: Windows Sandbox (a .wsb config) only for a run that declares it needs a clean registry; first measure whether WindowsSandbox.exe exists on this edition (Windows 11 Pro 26100) and can be launched and awaited from a script; if not, record the kill and the clean room refuses a clean-registry run by name. (e) verdict.py asks the clean room for its instrument run; a run it cannot make clean still reads NOT RUN, loudly. Run only via bin/cairn test, never a whole suite on Windows.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "on a Windows box, the verdict runs a criterion whose instrument is a Windows-only proof and records it run (pass or fail), not NOT RUN",
+      "claim": "on Linux, run_clean runs a command under bwrap and returns its result and an empty leftovers list; a stand-in run that leaves a process or a file outside its scratch is red, naming what it left",
       "writes_to": [
-        "cairn/devices/codemother/machines/verdict/verdict.py",
-        "cairn/devices/codemother/machines/verdict/proofs/test_a_windows_host_proof_gets_a_verdict.py"
+        "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
+        "cairn/devices/system_rackmount/tools/clean_room/intention+why.json",
+        "cairn/devices/system_rackmount/tools/clean_room/proofs/test_a_clean_run_returns_its_result_and_its_leftovers.py"
       ],
       "reads": [
-        "cairn/devices/codemother/machines/verdict/verdict.py"
+        "cairn/devices/system_rackmount/tools/host/host.py"
       ],
       "after": []
     },
     {
       "n": 2,
-      "claim": "the instrument runs under an isolation the tester seals; a run whose seal cannot be confirmed still reads NOT RUN, loudly",
+      "claim": "on Windows, run_clean runs a command in a Job Object with private scratch folders and returns its result and leftovers; a run that leaves a process or a file outside scratch is red, naming it (hypothesis 1, measured on akienlivingroom)",
       "writes_to": [
-        "cairn/devices/codemother/machines/verdict/verdict.py",
-        "cairn/devices/codemother/machines/verdict/proofs/test_a_windows_host_proof_gets_a_verdict.py"
+        "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
+        "cairn/devices/system_rackmount/tools/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
       ],
       "reads": [],
       "after": [
@@ -33,28 +34,53 @@
     },
     {
       "n": 3,
-      "claim": "on a Linux box the same criterion reads host-bound NOT RUN, unchanged",
+      "claim": "a run that declares it needs a clean registry runs in Windows Sandbox where it exists and can be scripted, and a registry key it leaves reds it; where Sandbox is absent the clean room refuses that run by name (hypothesis 2, measured on akienlivingroom)",
       "writes_to": [
-        "cairn/devices/codemother/machines/verdict/proofs/test_a_windows_host_proof_gets_a_verdict.py"
+        "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
+        "cairn/devices/system_rackmount/tools/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
       ],
       "reads": [],
       "after": [
-        1
+        2
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "the verdict asks the system device's clean room for its instrument run: on akienlivingroom a criterion whose instrument is a Windows-only proof records run (pass or fail), not NOT RUN; on Linux the same criterion reads host-bound NOT RUN, unchanged",
+      "writes_to": [
+        "cairn/devices/codemother/machines/verdict/verdict.py",
+        "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_runs_its_instrument_in_the_system_devices_clean_room.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/verdict/verdict.py"
+      ],
+      "after": [
+        1,
+        2
       ]
     }
   ],
   "constraints": [
-    "the route is chosen by host family read from the system device, never a flag",
-    "no toolchain is installed by the build; WSL2 Ubuntu is the host-seam's, already measured green on akienlivingroom"
+    "one interface across platforms; the backing is chosen by OS family from the system device, never a flag",
+    "the isolation is for debris, not containment (9.4.8.1.4.1)",
+    "both Windows backings are hypotheses: each outcome records the measurement that confirms or kills it",
+    "no toolchain installed; enabling the Windows Sandbox feature is a host change and goes to Akien, never done by the build"
   ],
   "bounds": {
     "in": [
+      "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
+      "cairn/devices/system_rackmount/tools/clean_room/intention+why.json",
+      "cairn/devices/system_rackmount/tools/clean_room/proofs/test_a_clean_run_returns_its_result_and_its_leftovers.py",
+      "cairn/devices/system_rackmount/tools/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py",
       "cairn/devices/codemother/machines/verdict/verdict.py",
-      "cairn/devices/codemother/machines/verdict/proofs/test_a_windows_host_proof_gets_a_verdict.py"
+      "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_runs_its_instrument_in_the_system_devices_clean_room.py"
     ],
     "out": [
-      "the WSL2 install itself (host-windows-box-runs-wsl2-ubuntu.json)",
+      "WSL2 and the Linux runs it hosts (9.4.8.1.4 stands for them)",
+      "a phone's clean room",
+      "Recovery's use of the clean room",
       "the tester's seal format",
+      "enabling Windows features on any box",
       "every other component"
     ]
   },
@@ -68,6 +94,11 @@
       "when": "2026-12-09",
       "saw": "verdict.py treats an exec refusal for want of bwrap as NOT RUN (ticket 8a4914c8d4a1)",
       "how": "sed -n 600,640p cairn/devices/codemother/machines/verdict/verdict.py"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "Akien ruled the reshape (outline 9.4.8.1.4.1, open-9a08d8716409 and open-9297cc65b826 answered): a clean room per platform on the system device, Job Object plus scratch on Windows, Sandbox only for a clean registry; whether Sandbox exists on Windows 11 Pro 26100 and can be scripted is unmeasured",
+      "how": "the orchestrator's message 2026-12-09; cairn/devices/cairn/requirements/09-codemother-device.md 9.4.8.1.4.1"
     }
   ]
 }
