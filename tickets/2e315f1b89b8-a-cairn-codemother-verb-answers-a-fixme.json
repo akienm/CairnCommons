@@ -1,30 +1,32 @@
 {
   "id": "2e315f1b89b8",
-  "title": "a cairn codemother verb answers a FIXME",
+  "title": "a FIXME is answered by asking the FIXME gate",
   "owning_intention": "cairn/devices/codemother/intention+why.json",
-  "intention": "`cairn codemother answer <ticket> <n> \"<text>\"` asks CodeMother on her bus to answer fixme entry n through build_inspector.answer_fixme and land the state file through the commons machine, so no caller outside CodeMother imports answer_fixme.",
+  "intention": "Answering a FIXME is the ticket's own act (outline 9.6): the ticket asks CodeMother's FIXME gate at machines/fixme with queueme <fileref>, the fileref carrying the answer (fixme entry n and its text), the same shape as the chart stages and clearance. build_inspector.answer_fixme becomes that gate's body, so no caller outside CodeMother imports it and CodeMother gains no verb.",
   "why": "Measured 2026-12-09 on akienlivingroom: answering 016e15f25c8b's FIXME 1 had no public route; clearance's message says 'answer each with a FIXME <n> decision', a shaped ticket cannot carry decisions, and the only writer is build_inspector.answer_fixme, so CC imported it from a scratch script (RULE 1: nothing outside a device reaches into its code).",
   "traces_to": "RULE 1 (encapsulation: a device is reached through its bus) and Law 6 (the owner gates the write).",
-  "how": "Add an `answer` verb to CodeMother's shim and a matching command in her instance bin; the handler calls answer_fixme and commits the state file with the commons machine. Update clearance's FIXME message to name the command. Red-first proof: the verb answers a scratch ticket's FIXME and the gate passes; a blank text or bad n is refused with nothing written.",
+  "how": "Add machines/fixme as a gate machine answering queueme <fileref> (shape of chart_gate/gate.py and clearance/gate.py), registered beside them in shim.py's gate table; its body calls answer_fixme and lands the state file through the commons machine. Retire the two callers it replaces: inspector.py's --answer-fixme CLI (inspector.py:7136) and rehearsal.py's refusal that names it (rehearsal.py:1007), which then names the gate. Clearance's FIXME kick-back message names the gate. Red-first proof: asking the gate answers a scratch ticket's FIXME and the FIXME gate passes; a blank text or bad n is refused with nothing written.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "`cairn codemother answer <id> <n> <text>` writes the answer onto fixme entry n and the FIXME gate passes, with no caller outside CodeMother importing answer_fixme",
+      "claim": "a ticket asking machines/fixme with queueme <fileref> carrying fixme n and its text gets the answer written onto entry n through answer_fixme, and the FIXME gate passes; CodeMother's verb list is unchanged",
       "writes_to": [
+        "cairn/devices/codemother/machines/fixme/gate.py",
+        "cairn/devices/codemother/machines/fixme/intention+why.json",
         "cairn/devices/codemother/shim.py",
-        "cairn/devices/codemother/0/bin/codemother",
-        "cairn/devices/codemother/proofs/test_a_fixme_is_answered_by_a_codemother_verb.py"
+        "cairn/devices/codemother/machines/fixme/proofs/test_the_fixme_gate_is_asked_with_the_answer.py"
       ],
       "reads": [
-        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+        "cairn/devices/codemother/machines/build_inspector/inspector.py",
+        "cairn/devices/codemother/machines/chart_gate/gate.py"
       ],
       "after": []
     },
     {
       "n": 2,
-      "claim": "a blank text, an n outside 1..N or a ticket with no fixme list is refused by the verb, naming the lack, and nothing is written",
+      "claim": "a fileref with blank text, an n outside 1..N, or a ticket with no fixme list is refused by the gate, naming the lack, and nothing is written",
       "writes_to": [
-        "cairn/devices/codemother/proofs/test_a_fixme_is_answered_by_a_codemother_verb.py"
+        "cairn/devices/codemother/machines/fixme/proofs/test_the_fixme_gate_is_asked_with_the_answer.py"
       ],
       "reads": [],
       "after": [
@@ -33,10 +35,12 @@
     },
     {
       "n": 3,
-      "claim": "clearance's kick-back message names the command",
+      "claim": "inspector.py --answer-fixme is gone and rehearsal.py's outcomes-plan refusal and clearance's kick-back message name the FIXME gate instead",
       "writes_to": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py",
+        "cairn/machines/rehearsal/rehearsal.py",
         "cairn/devices/codemother/machines/clearance/clearance.py",
-        "cairn/devices/codemother/proofs/test_a_fixme_is_answered_by_a_codemother_verb.py"
+        "cairn/devices/codemother/machines/fixme/proofs/test_the_fixme_gate_is_asked_with_the_answer.py"
       ],
       "reads": [],
       "after": [
@@ -45,17 +49,21 @@
     }
   ],
   "constraints": [
-    "answer_fixme stays the one writer; the verb wraps it, never reimplements it"
+    "answer_fixme stays the one writer; the gate wraps it, never reimplements it",
+    "no new CodeMother verb (outline 9.6); the gate answers queueme like every other gate"
   ],
   "bounds": {
     "in": [
+      "cairn/devices/codemother/machines/fixme/gate.py",
+      "cairn/devices/codemother/machines/fixme/intention+why.json",
       "cairn/devices/codemother/shim.py",
-      "cairn/devices/codemother/0/bin/codemother",
-      "cairn/devices/codemother/machines/clearance/clearance.py",
-      "cairn/devices/codemother/proofs/test_a_fixme_is_answered_by_a_codemother_verb.py"
+      "cairn/devices/codemother/machines/fixme/proofs/test_the_fixme_gate_is_asked_with_the_answer.py",
+      "cairn/devices/codemother/machines/build_inspector/inspector.py",
+      "cairn/machines/rehearsal/rehearsal.py",
+      "cairn/devices/codemother/machines/clearance/clearance.py"
     ],
     "out": [
-      "cairn/devices/codemother/machines/build_inspector/inspector.py (answer_fixme unchanged)",
+      "answer_fixme's own logic and the crossing_fixme check",
       "every other component"
     ]
   },
@@ -64,6 +72,11 @@
       "when": "2026-12-09",
       "saw": "no caller of answer_fixme outside inspector.py and its proofs; `cairn codemother` lists no answer verb; CC answered 016e15f25c8b FIXME 1 by importing it from a scratch script",
       "how": "grep -rln answer_fixme --include=*.py; bin/cairn codemother (verb list)"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "outline check opened open-41342fe86eae: a codemother answer verb contradicts 9.6; the orchestrator ruled the gate shape (machines/fixme answers queueme <fileref>), retiring inspector.py --answer-fixme and rehearsal.py's call to it",
+      "how": "cairn outlinecheck 2e315f1b89b8 (CairnCommons/outline_checks/2e315f1b89b8-20261210T001051.json); grep -rn answer.fixme --include=*.py"
     }
   ]
 }
