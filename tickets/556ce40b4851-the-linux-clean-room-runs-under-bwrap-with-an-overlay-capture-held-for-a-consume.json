@@ -1,0 +1,75 @@
+{
+  "id": "556ce40b4851",
+  "title": "the Linux clean room runs under bwrap with an overlay capture, held for a consumer and an un-nested proof runner",
+  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
+  "intention": "The system device's clean room gets its Linux backing: run_clean under bwrap with $HOME and /tmp overlaid onto a capture dir, so what a run would leave outside its scratch is listed exactly and never lands (outline 9.4.8.1.4.1). The Linux half of 8f2d0095bb43, HELD: it is not built until both blockers clear.",
+  "why": "The isolation is for debris, not containment (Akien, 9.4.8.1.4.1). Measured 2026-12-11 (see measured): the bwrap overlay capture works outside the tester, but no proof run through bin/cairn test can build a bwrap, and nothing on Linux calls a clean room. Building it now would put a tooth in proven-space that the only legal runner can never run (the hollow-green shape) for a component nobody calls; the orchestrator ruled it cast and held 2026-12-11.",
+  "traces_to": "Law 8 (nothing enters proven-space without a proof a hollow build couldn't pass) and Law 3; outline 9.4.8.1.4.1.",
+  "how": "HELD — do not build until both blockers clear: (1) a Linux consumer of the clean room exists (today verdict.py runs instruments through the tester's sealed exec, 2c9eeab2da87); (2) the tester can hand a proof an un-nested exec, because inside bin/cairn test every nested bwrap is refused (measured 2026-12-11). Then: in cairn/devices/system_rackmount/tools/clean_room/clean_room.py, the linux backing runs bwrap --dev-bind / / --overlay-src $HOME --overlay <cap>/home/u <cap>/home/w $HOME (and the same for /tmp) --bind <scratch> <scratch> --chdir <scratch> --setenv CAIRN_CLEAN_ROOM <token> -- argv, with <cap> under /var/tmp (an overlay of / is refused, EINVAL); leftovers are every non-directory entry in each upper dir, mapped back to its real path, plus every live process whose /proc/<pid>/environ carries the token (then killed); the capture dir is removed after reading. The interface and charter land with the Windows sibling 213e2e4b7094.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "on Linux, run_clean runs a command under bwrap with $HOME and /tmp overlaid onto a capture dir and its scratch bound real, and returns its result and an empty leftovers list; a stand-in run that leaves a process (found by a run token in /proc/*/environ) or a file outside its scratch (found in the overlay's upper dir) is red, naming what it left",
+      "writes_to": [
+        "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
+        "cairn/devices/system_rackmount/tools/clean_room/intention+why.json",
+        "cairn/devices/system_rackmount/tools/clean_room/proofs/test_a_clean_run_returns_its_result_and_its_leftovers.py"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/tools/host/host.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "HELD: not built until a Linux consumer of the clean room exists AND the tester can hand a proof an un-nested exec",
+    "the isolation is for debris, not containment (9.4.8.1.4.1)",
+    "one interface across platforms (lands with 213e2e4b7094); the backing is chosen by OS family, never a flag",
+    "no host-bound bwrap tooth, and no before/after diff of $HOME as a fallback inside a seal (noisy: neighbour proofs' writes get blamed)"
+  ],
+  "writes_to": [
+    "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
+    "cairn/devices/system_rackmount/tools/clean_room/intention+why.json",
+    "cairn/devices/system_rackmount/tools/clean_room/proofs/test_a_clean_run_returns_its_result_and_its_leftovers.py"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
+      "cairn/devices/system_rackmount/tools/clean_room/intention+why.json",
+      "cairn/devices/system_rackmount/tools/clean_room/proofs/test_a_clean_run_returns_its_result_and_its_leftovers.py"
+    ],
+    "out": [
+      "the Windows backings and the verdict wiring (ticket 213e2e4b7094)",
+      "the tester's exec (its ticket waits for a consumer)",
+      "WSL2",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-09",
+      "saw": "016e15f25c8b at PROVEME; no box can run its verdict (Windows-API proof host-bound on Linux, no bwrap on akienlivingroom)",
+      "how": "cairn codemother show artifact 016e15f25c8b"
+    },
+    {
+      "when": "2026-12-09",
+      "saw": "Akien ruled a clean room per platform on the system device (outline 9.4.8.1.4.1): Job Object plus scratch on Windows, Sandbox only for a clean registry",
+      "how": "open-9a08d8716409 and open-9297cc65b826 answered; cairn/devices/cairn/requirements/09-codemother-device.md 9.4.8.1.4.1"
+    },
+    {
+      "when": "2026-12-11",
+      "saw": "(a) outside the tester, bwrap 0.11.1 overlays $HOME (and /tmp) with an upper dir on /var/tmp: a file the run wrote outside scratch landed in the upper dir and never in the real $HOME, while the scratch write was real; an overlay of / itself is refused (EINVAL, userxattr)",
+      "how": "bwrap --dev-bind / / --overlay-src $HOME --overlay /var/tmp/clr.N/u /var/tmp/clr.N/w $HOME --bind S S --chdir S sh -c 'echo hi > $HOME/.cleanroom_probe; echo x > inscratch' on akiendelllinux; find /var/tmp/clr.N/u"
+    },
+    {
+      "when": "2026-12-11",
+      "saw": "(b) inside bin/cairn test every nested bwrap is refused: 'No permissions to create a new namespace', uid_map 1000 1000 1, CAIRN_TESTER_INSTANCE_SEALED=1 — so a proof run the only legal way cannot build the bwrap this ticket is about",
+      "how": "a scratch probe proof run through bin/cairn test calling bwrap --dev-bind / / true and the same with --overlay-src/--tmp-overlay $HOME"
+    },
+    {
+      "when": "2026-12-11",
+      "saw": "(c) verdict.py runs every instrument through the tester's published sealed exec (2c9eeab2da87), and 8f2d0095bb43's outcome 4 leaves the Linux reading unchanged: the Linux clean room has no Linux consumer",
+      "how": "grep -n 'sealed exec' cairn/devices/codemother/machines/verdict/verdict.py (lines ~290-322)"
+    }
+  ]
+}
