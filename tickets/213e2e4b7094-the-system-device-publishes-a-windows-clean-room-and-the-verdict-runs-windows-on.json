@@ -3,9 +3,9 @@
   "title": "the system device publishes a Windows clean room and the verdict runs Windows-only instruments in it",
   "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
   "intention": "The system device (system_rackmount) publishes run_clean(argv, *, scratch, env) -> {result, leftovers} in tools/clean_room, backed on Windows by a Job Object plus private scratch folders (Windows Sandbox only for a run that needs a clean registry), and the verdict runs a Windows-only proof's instrument through it on akienlivingroom (outline 9.4.8.1.4.1). The Windows half of 8f2d0095bb43.",
-  "why": "The isolation is for debris, not containment (Akien, 9.4.8.1.4.1). Measured 2026-12-09: 016e15f25c8b (a windowless bash.exe) sits at PROVEME with no box able to run its verdict: its proof drives SetWinEventHook and CreateProcessW, host-bound on a Linux verifier, and on akienlivingroom the verdict has no bwrap. Split from 8f2d0095bb43 per platform on 2026-12-11; the Linux half is held (556ce40b4851).",
+  "why": "The isolation is for debris, not containment (Akien, 9.4.8.1.4.1). Measured 2026-12-09: 016e15f25c8b (a windowless bash.exe) sits at PROVEME with no box able to run its verdict: its proof drives SetWinEventHook and CreateProcessW, host-bound on a Linux verifier, and on akienlivingroom the verdict has no bwrap. Split from 8f2d0095bb43 per platform on 2026-12-11; the Linux half was dropped (556ce40b4851): Linux backing: no consumer yet; nested bwrap refused under the tester; overlay of $HOME and /tmp works outside it (measured below, 2026-12-11).",
   "traces_to": "Law 8 (a proof no box can verdict never proves) and Law 3; outline 9.4.8.1.4.1 and 6.6.3.8.",
-  "how": "A Haiku builder needs: (a) cairn/devices/system_rackmount/tools/clean_room/clean_room.py and its charter cairn/devices/system_rackmount/tools/clean_room/intention+why.json (published_by_device true, so the verdict may import it under RULE 1) exposing run_clean(argv, *, scratch, env) -> {result, leftovers, backing}; the backing is chosen by host.os_id() (cairn/devices/system_rackmount/tools/host/host.py), never a flag; on an OS family with no backing yet it raises a named refusal. (b) Windows hypothesis 1: CreateJobObjectW with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, the child created suspended, assigned, resumed; a private scratch folder as TEMP/TMP/cwd; snapshot processes and the files under the user profile before and after; anything left (other than scratch) is a leftover. (c) Windows hypothesis 2: Windows Sandbox (.wsb) only for a run that declares a clean registry; first measure whether WindowsSandbox.exe exists on Windows 11 Pro 26100 and can be launched and awaited; if not, record the kill and refuse that run by name. (d) verdict.py asks the clean room for a Windows-only instrument's run; a run it cannot make clean still reads NOT RUN, loudly. Build and prove on akienlivingroom; run only via bin/cairn test, never a whole suite on Windows. The Linux backing is the held sibling 556ce40b4851; do not build it here.",
+  "how": "A Haiku builder needs: (a) cairn/devices/system_rackmount/tools/clean_room/clean_room.py and its charter cairn/devices/system_rackmount/tools/clean_room/intention+why.json (published_by_device true, so the verdict may import it under RULE 1) exposing run_clean(argv, *, scratch, env) -> {result, leftovers, backing}; the backing is chosen by host.os_id() (cairn/devices/system_rackmount/tools/host/host.py), never a flag; on an OS family with no backing yet it raises a named refusal. (b) Windows hypothesis 1: CreateJobObjectW with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, the child created suspended, assigned, resumed; a private scratch folder as TEMP/TMP/cwd; snapshot processes and the files under the user profile before and after; anything left (other than scratch) is a leftover. (c) Windows hypothesis 2: Windows Sandbox (.wsb) only for a run that declares a clean registry; first measure whether WindowsSandbox.exe exists on Windows 11 Pro 26100 and can be launched and awaited; if not, record the kill and refuse that run by name. (d) verdict.py asks the clean room for a Windows-only instrument's run; a run it cannot make clean still reads NOT RUN, loudly. Build and prove on akienlivingroom; run only via bin/cairn test, never a whole suite on Windows. Do not build the Linux backing here: Linux backing: no consumer yet; nested bwrap refused under the tester; overlay of $HOME and /tmp works outside it (measured below, 2026-12-11); a fresh ticket is cast when a Linux consumer appears.",
   "outcomes": [
     {
       "n": 1,
@@ -52,7 +52,7 @@
     "the isolation is for debris, not containment (9.4.8.1.4.1)",
     "both Windows backings are hypotheses: each outcome records the measurement that confirms or kills it",
     "no toolchain installed; enabling the Windows Sandbox feature is a host change and goes to Akien, never done by the build",
-    "the Linux backing is out: it is the held sibling 556ce40b4851"
+    "the Linux backing is out: Linux backing: no consumer yet; nested bwrap refused under the tester; overlay of $HOME and /tmp works outside it (measured below, 2026-12-11)"
   ],
   "writes_to": [
     "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_runs_its_instrument_in_the_system_devices_clean_room.py",
@@ -70,7 +70,7 @@
       "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_runs_its_instrument_in_the_system_devices_clean_room.py"
     ],
     "out": [
-      "the Linux backing (ticket 556ce40b4851)",
+      "the Linux backing (no consumer yet; a fresh ticket when one appears)",
       "WSL2 and the Linux runs it hosts (9.4.8.1.4 stands for them)",
       "a phone's clean room",
       "Recovery's use of the clean room",
@@ -89,6 +89,21 @@
       "when": "2026-12-09",
       "saw": "Akien ruled a clean room per platform on the system device (outline 9.4.8.1.4.1): Job Object plus scratch on Windows, Sandbox only for a clean registry",
       "how": "open-9a08d8716409 and open-9297cc65b826 answered; cairn/devices/cairn/requirements/09-codemother-device.md 9.4.8.1.4.1"
+    },
+    {
+      "when": "2026-12-11",
+      "saw": "Linux backing (a): outside the tester, bwrap 0.11.1 overlays $HOME and /tmp with an upper dir on /var/tmp; a file a run wrote outside its scratch landed in the upper dir and never in the real $HOME, while the scratch write was real; an overlay of / itself is refused (EINVAL)",
+      "how": "bwrap --dev-bind / / --overlay-src $HOME --overlay /var/tmp/clr.N/u /var/tmp/clr.N/w $HOME --bind S S --chdir S sh -c 'echo hi > $HOME/.cleanroom_probe; echo x > inscratch' on akiendelllinux; find /var/tmp/clr.N/u"
+    },
+    {
+      "when": "2026-12-11",
+      "saw": "Linux backing (b): inside bin/cairn test every nested bwrap is refused: 'No permissions to create a new namespace', uid_map 1000 1000 1, CAIRN_TESTER_INSTANCE_SEALED=1; a Linux clean-room proof run by the only legal runner cannot build its bwrap",
+      "how": "a scratch probe proof run through bin/cairn test calling bwrap --dev-bind / / true, and the same with an $HOME overlay"
+    },
+    {
+      "when": "2026-12-11",
+      "saw": "Linux backing (c): verdict.py runs every instrument through the tester's published sealed exec (2c9eeab2da87), so nothing on Linux consumes a clean room yet",
+      "how": "grep -n 'sealed exec' cairn/devices/codemother/machines/verdict/verdict.py (lines ~290-322)"
     }
   ]
 }
