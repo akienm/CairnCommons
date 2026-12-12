@@ -1,30 +1,31 @@
 {
   "id": "2c2e8f58a1c6",
-  "title": "every trouble gets a fixit ticket that points at it, and fixits carry a priority",
-  "owning_intention": "cairn/devices/recovery/machines/trouble/intention+why.json",
-  "intention": "A trouble's first raise casts one fixit ticket that points at the trouble as its diagnostic, and fixits are prioritised and processed like any other fixit; the 156 live troubles are backfilled.",
-  "why": "Akien 2026-12-12: 'how about we just put a fixit ticket to every TT. they just get prioritized and processed like any other fixit ticket. the ticket itself can point to the diagnostic that is the TT.' Measured 2026-12-12: the session hook carries 156 troubles as 84 KB of text CC never sees (friction item D, approved 2026-12-08), and nothing orders them: no ticket carries a priority.",
-  "traces_to": "Law 1 (a fault already diagnosed is worked as a ticket, not re-read at every session open) and Law 5 (the opening surface carries what a mind needs now)",
-  "how": "In cairn/devices/recovery/machines/trouble/trouble.py, where the drain folds a trouble's FIRST raise into a ticket, also cast a fixit through cairn.tools.base.transitions.cast_ticket written to the house commons by codemother's published commons_client (outline 9.4.15): node_class bug, title from the trouble identity, why from the trouble why, measured from its first detail, a pointer field naming the box and the trouble's id and path (troubles live in instance-space, ~/.cairn, so the fixit copies what a resolver needs and the pointer says where the live diagnostic is), intent_berth and sorted_berth 'none, because cast by the trouble lane from <trouble path>', and priority. The fixit id is written onto the trouble. Priority (hypothesis): an integer on the fixit, defaulting from recurrence count then age, overwritten by the prioritising pass of the sibling 93ced771770e. Backfill: a one-shot verb over store.live() that casts for troubles carrying no fixit id. Clearing (outline 3.4.3.8): the fixit's PROVED reports the fix to the originator, the component that raised the trouble, and the originator marks it fixed; until then the trouble lane keeps counting. Prove against a scratch commons and a scratch trouble store; never the live ones. Builds after 6b24740dcb5a (troubles move into the Recovery device), so every path here is the new address under cairn/devices/recovery/machines/trouble/.",
+  "title": "CC's shim converts each trouble into a fixit, CC validates it, and it joins the workflow",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "CC's shim converts each trouble into a fixit ticket automatically; CC goes over each new fixit to prove it valid; from then on the fixit is part of CC's ordinary workflow. The 156 live troubles are converted on the first pass.",
+  "why": "Akien 2026-12-12, clarifying (relayed verbatim by akiendelllinux_cc_orchestrator): 'you have a bunch of crap that is essentially in your inbox. Stuff like trouble tickets. And currently when you're given an update all of that stuff gets cut off. ... You can only absorb so much at a time. So what needs to happen is your shim needs to automate some of that stuff. So instead of having trouble tickets piling up, they have to be converted to fix-it tickets. That can be done automatically by the shim. And then they need to be gone over by you to prove that they're valid. But once they're fix it tickets, they become part of your workflow. That was the only point. I didn't say anything about moving things around.' Akien 2026-12-12, first: 'how about we just put a fixit ticket to every TT. they just get prioritized and processed like any other fixit ticket. the ticket itself can point to the diagnostic that is the TT.' ... 'we can just have the hook ask the shim what you need to know. the shim can automate the fixit tickets from TT. those then go to you as the orchestrator.' ... 'This is EXACTLY the kinds of things the shim should do for you.' Measured 2026-12-12: the session hook carries 156 troubles as 84 KB of text CC never sees (past the inline limit), so the troubles pile up unread.",
+  "traces_to": "Law 1 (a diagnosed fault is worked as a ticket, not re-read at every session open) and Law 5 (the opening surface carries what a mind needs now)",
+  "how": "In cairn/devices/cc/shim.py, on the shim's pulse: read the live troubles through the trouble lane's published store tool (cairn/devices/trouble/tools/store, at its current address: no move, Akien 2026-12-12); for each trouble with no fixit in CC's ledger (~/.cairn/devices/cc/0/trouble_fixits.jsonl, trouble id -> fixit id), cast a fixit through cairn.tools.base.transitions.cast_ticket into the house commons by codemother's published commons_client: node_class bug, title from the trouble identity, why from its why, measured from its first detail, a pointer naming box, trouble id and path, intent_berth and sorted_berth 'none, because converted by CC's shim from <trouble path>'. Each new fixit becomes an item for CC to validate (the briefing of b88d4a8a0952 shows it); a verb records CC's verdict on the fixit through its door: valid leaves it at TICKETME in ordinary workflow, not valid crosses it to DROPPED naming why. The shim never clears a trouble: the fixit's PROVED reports the fix to the originator, who marks it fixed (3.4.3.8). Prove over a scratch commons, a scratch trouble store and a scratch cc instance root.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "the drain's first fold of a new trouble casts exactly one fixit ticket (node class bug) into the house commons through the casting door, carrying the trouble's identity, why, first detail and its address (box plus trouble id), and records the fixit's id on the trouble; a recurrence folds into the count and casts nothing",
+      "claim": "on its pulse CC's shim converts each live trouble that has no fixit into exactly one fixit ticket (node class bug), cast into the house commons through the casting door; the fixit points at the trouble as its diagnostic (box, trouble id, path) and copies its identity, why and first detail; a trouble that already has a fixit casts nothing, so a second pass casts nothing",
       "writes_to": [
-        "cairn/devices/recovery/machines/trouble/trouble.py",
-        "cairn/devices/recovery/machines/trouble/proofs/test_a_trouble_casts_one_fixit_that_points_at_it.py"
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_the_shim_turns_each_trouble_into_one_fixit_cc_validates.py"
       ],
       "reads": [
-        "cairn/devices/recovery/machines/trouble/trouble.py"
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/trouble/tools/store/store.py"
       ],
       "after": []
     },
     {
       "n": 2,
-      "claim": "a fixit cast from a trouble carries a priority, defaulting from the trouble (recurrence count, then age), that a later prioritising pass may overwrite; two troubles at different counts read in count order",
+      "claim": "each fixit the shim casts stands as an item for CC to go over and prove valid; CC's verdict is recorded on the fixit through its door (valid: it enters ordinary workflow at TICKETME like any other fixit; not valid: it is dropped naming why), and an unjudged fixit stays an item until judged",
       "writes_to": [
-        "cairn/devices/recovery/machines/trouble/trouble.py",
-        "cairn/devices/recovery/machines/trouble/proofs/test_a_trouble_casts_one_fixit_that_points_at_it.py"
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_the_shim_turns_each_trouble_into_one_fixit_cc_validates.py"
       ],
       "reads": [],
       "after": [
@@ -33,10 +34,10 @@
     },
     {
       "n": 3,
-      "claim": "a backfill run over the live troubles casts one fixit for each trouble that has none and none for a trouble that already has one, so a second run casts nothing; on 2026-12-12 that is 156 fixits",
+      "claim": "the first pass over the live troubles is the backfill: on 2026-12-12 that is 156 fixits, each standing for CC's validation",
       "writes_to": [
-        "cairn/devices/recovery/machines/trouble/trouble.py",
-        "cairn/devices/recovery/machines/trouble/proofs/test_a_trouble_casts_one_fixit_that_points_at_it.py"
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_the_shim_turns_each_trouble_into_one_fixit_cc_validates.py"
       ],
       "reads": [],
       "after": [
@@ -45,10 +46,10 @@
     },
     {
       "n": 4,
-      "claim": "the fixit's PROVED reports the fix (the fixit id and its proof) to the trouble's originator, the component that raised it, and the trouble stands until the originator marks it fixed (outline 3.4.3.8); the lane never clears it itself",
+      "claim": "the trouble is never cleared by the shim or the fixit: the fixit's PROVED reports the fix to the trouble's originator, the component that raised it, and the originator marks it fixed (outline 3.4.3.8)",
       "writes_to": [
-        "cairn/devices/recovery/machines/trouble/trouble.py",
-        "cairn/devices/recovery/machines/trouble/proofs/test_a_trouble_casts_one_fixit_that_points_at_it.py"
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_the_shim_turns_each_trouble_into_one_fixit_cc_validates.py"
       ],
       "reads": [],
       "after": [
@@ -57,24 +58,25 @@
     }
   ],
   "constraints": [
-    "RULE 1: the build lives in cairn/devices/recovery/machines/trouble/; it reaches the commons only through codemother's published commons_client and the casting door in cairn.tools.base.transitions",
-    "one trouble, one fixit: a recurrence never casts a second",
-    "priority is a hypothesis until the prioritising pass (93ced771770e) has run on real fixits",
-    "proofs use a scratch commons and a scratch trouble store, never the live ones",
-    "builds after 6b24740dcb5a: its BUILDME waits until 6b24740dcb5a is PROVED, so the trouble lane already lives at cairn/devices/recovery/machines/trouble/"
+    "RULE 1: the build lives in cairn/devices/cc/; it reads troubles only through the trouble lane's published store tool and writes the commons only through codemother's commons_client and the casting door",
+    "no move: the trouble lane stays where it is (Akien 2026-12-12: 'I didn't say anything about moving things around'); the separate outline-drift ticket 6b24740dcb5a does not gate this one",
+    "one trouble, one fixit",
+    "a converted fixit is not workflow until CC has validated it",
+    "proofs use a scratch commons, a scratch trouble store and a scratch cc instance root, never the live ones"
   ],
   "writes_to": [
-    "cairn/devices/recovery/machines/trouble/proofs/test_a_trouble_casts_one_fixit_that_points_at_it.py",
-    "cairn/devices/recovery/machines/trouble/trouble.py"
+    "cairn/devices/cc/proofs/test_the_shim_turns_each_trouble_into_one_fixit_cc_validates.py",
+    "cairn/devices/cc/shim.py"
   ],
   "bounds": {
     "in": [
-      "cairn/devices/recovery/machines/trouble/proofs/test_a_trouble_casts_one_fixit_that_points_at_it.py",
-      "cairn/devices/recovery/machines/trouble/trouble.py"
+      "cairn/devices/cc/proofs/test_the_shim_turns_each_trouble_into_one_fixit_cc_validates.py",
+      "cairn/devices/cc/shim.py"
     ],
     "out": [
-      "the session hook and the shim's briefing (b88d4a8a0952)",
-      "the periodic prioritising item (93ced771770e)",
+      "the trouble lane's own code (cairn/devices/trouble)",
+      "the session hook line and the briefing's other sources (b88d4a8a0952)",
+      "the periodic review item (93ced771770e)",
       "the raise side (cairn/tools/base/diagnostic.py)",
       "every other component"
     ]
