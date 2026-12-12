@@ -1,0 +1,62 @@
+{
+  "id": "93ced771770e",
+  "title": "CC's shim puts a periodic review-and-prioritise item into its briefing",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "CC's shim injects a periodic 'review and prioritise' item into the list it answers 'what do I need to know' with, so the fixits' priorities are reviewed on a cadence instead of never.",
+  "why": "Akien 2026-12-12 (relayed): the shim injects a periodic 'review and prioritise' item into the message list. Measured 2026-12-12: 156 live troubles and no ticket carrying a priority, so nothing orders the work the fixits will become.",
+  "traces_to": "Law 1 and CP4 (the system cares for its own queue on a beat, not on memory)",
+  "how": "In cairn/devices/cc/shim.py, on the shim's pulse (5.8.3.4), read the last review stamp under ~/.cairn/devices/cc/0/ and the fixits cast from troubles (2c2e8f58a1c6); when the stamp is older than the cadence (hypothesis: 24 h, a constant in the charter) or a fixit stands without a reviewed priority, write one review item into the briefing store (b88d4a8a0952). A 'reviewed' verb records which fixits got a priority, stamps the time and clears the item. Prove over a scratch instance root with a fake clock.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "on its pulse CC's shim puts one 'review and prioritise' item into the briefing when the last recorded review is older than the cadence (hypothesis: 24 h) or fixits without a reviewed priority stand; never two at once",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_the_shim_asks_for_a_review_on_its_pulse.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "recording a review (cairn cc reviewed, naming the fixits whose priority it set) clears the item and stamps the time; the next pulse inside the cadence adds none",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_the_shim_asks_for_a_review_on_its_pulse.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "one review item at most",
+    "the cadence is a hypothesis recorded in the charter, never a flag",
+    "the pulse asks nobody anything that could block it (5.8.3.4.3)"
+  ],
+  "writes_to": [
+    "cairn/devices/cc/proofs/test_the_shim_asks_for_a_review_on_its_pulse.py",
+    "cairn/devices/cc/shim.py"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/proofs/test_the_shim_asks_for_a_review_on_its_pulse.py",
+      "cairn/devices/cc/shim.py"
+    ],
+    "out": [
+      "the hook line and the briefing's other sources (b88d4a8a0952)",
+      "casting and priority defaults (2c2e8f58a1c6)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-12",
+      "saw": "156 live troubles; 0 of the 3443 tickets in CairnCommons carry a priority field",
+      "how": "PYTHONPATH=. python3 -c 'from cairn.devices.trouble.tools.store.store import live; print(len(live()))'; grep -l '\"priority\"' CairnCommons/tickets/*.json"
+    }
+  ]
+}
