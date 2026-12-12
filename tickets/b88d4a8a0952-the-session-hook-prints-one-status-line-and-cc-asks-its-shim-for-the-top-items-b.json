@@ -12,10 +12,14 @@
       "claim": "the SessionStart hook's whole output is one status line, 'usage:<7-day percent> <DDHH left>', with ' check messages' appended when the shim holds at least one item; with 156 troubles and 431 review artifacts it stays under 200 bytes",
       "writes_to": [
         "bin/cmd/slate",
-        "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py"
+        "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py",
+        "bin/proofs/test_slate.py",
+        "bin/proofs/test_session_open_restores_its_own_claudes_slate.py"
       ],
       "reads": [
-        "bin/cmd/slate"
+        "bin/cmd/slate",
+        "bin/proofs/test_slate.py",
+        "bin/proofs/test_session_open_restores_its_own_claudes_slate.py"
       ],
       "after": [
         2
@@ -26,7 +30,8 @@
       "claim": "CC's shim answers 'what do I need to know' (cairn cc brief [n], cold from disk) with the top n items by priority: fixits cast from troubles, open questions, waiting mail, the newest slate, and any standing review item, each one line naming where to read it",
       "writes_to": [
         "cairn/devices/cc/shim.py",
-        "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py"
+        "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py",
+        "cairn/devices/cc/0/bin/brief"
       ],
       "reads": [
         "cairn/devices/cc/shim.py"
@@ -51,7 +56,9 @@
     "the hook never wedges session open: every failure prints a line and exits 0",
     "the briefing is answerable cold from disk (bus down) and asks no inference",
     "no change to .claude/settings.json",
-    "the shim reads other components only through their published interfaces (RULE 1)"
+    "the shim reads other components only through their published interfaces (RULE 1)",
+    "the full session-open banner stays on bin/cmd/slate's plain run; the two slate proofs that read it through --hook read it there instead, their teeth unchanged",
+    "cairn cc brief runs as a script in the cc instance bin (cairn/devices/cc/0/bin/brief) that calls the shim's briefing in its own process, because the shim's verbs resolve in the bus process and the briefing must answer with the bus down"
   ],
   "writes_to": [
     "bin/cmd/slate",
@@ -62,7 +69,10 @@
     "in": [
       "bin/cmd/slate",
       "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py",
-      "cairn/devices/cc/shim.py"
+      "cairn/devices/cc/shim.py",
+      "bin/proofs/test_slate.py",
+      "bin/proofs/test_session_open_restores_its_own_claudes_slate.py",
+      "cairn/devices/cc/0/bin/brief"
     ],
     "out": [
       "casting fixits from troubles (2c2e8f58a1c6)",
@@ -76,7 +86,7 @@
     {
       "when": "2026-12-12",
       "saw": "bin/cmd/slate --hook emits 92,251 bytes; additionalContext is 90,501 bytes, and its LIVE TROUBLES lane (156 troubles) is 84,087 of them (93%), past Claude Code's inline limit, so CC sees a ~2 KB preview and the troubles never reach it",
-      "how": "bin/cairn hook bin/cmd/slate --hook < /dev/null > /tmp/ss.out on akiendelllinux; wc -c; byte length of the lines between the '🔧 LIVE TROUBLES' header and 'SLATE'"
+      "how": "bin/cairn hook bin/cmd/slate --hook < /dev/null > /tmp/ss.out on akiendelllinux; wc -c; byte length of the lines between the '\ud83d\udd27 LIVE TROUBLES' header and 'SLATE'"
     },
     {
       "when": "2026-12-12",
