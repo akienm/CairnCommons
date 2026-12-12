@@ -1,0 +1,87 @@
+{
+  "id": "b88d4a8a0952",
+  "title": "the session hook prints one status line and CC asks its shim for the top items by priority",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "The SessionStart hook emits only a compact status line (usage, time left, 'check messages' when items stand), and CC's shim answers 'what do I need to know' with the top n items by priority.",
+  "why": "Measured 2026-12-12: the hook emits 92 KB, of which 84 KB are the 156-trouble lane; past the inline limit CC sees a ~2 KB preview, so the troubles lane never reaches it (friction item D, the opening-surface budget, approved 2026-12-08). Akien 2026-12-12: 'we can just have the hook ask the shim what you need to know ... This is EXACTLY the kinds of things the shim should do for you.'",
+  "traces_to": "Law 5 (the address carries what a mind needs NOW, not everything) and Law 1",
+  "how": "In bin/cmd/slate --hook, replace the banner with one line: 'usage:<7d %> <DDHH>' (read through cairn.tools.usage, the same numbers as --fresh; e.g. 'usage:0 0620' is 0% used, 6 days 20 hours left), plus ' check messages' when CC's shim reports any item. In cairn/devices/cc/shim.py add a briefing (a verb 'brief' with n, answerable cold from disk so it works with the bus down): items from the fixits the trouble lane casts (2c2e8f58a1c6), open questions, mail in ~/.cairn/devices/cc/0/mail (count, never a read of every file), the newest slate's three fields, and the standing review item (93ced771770e); ordered by priority (fixit priority; questions and review items ranked by a fixed rule written in the charter), each one line with its address. A source that fails to read becomes a named item. The settings.json registration is unchanged.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "the SessionStart hook's whole output is one status line, 'usage:<7-day percent> <DDHH left>', with ' check messages' appended when the shim holds at least one item; with 156 troubles and 431 review artifacts it stays under 200 bytes",
+      "writes_to": [
+        "bin/cmd/slate",
+        "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py"
+      ],
+      "reads": [
+        "bin/cmd/slate"
+      ],
+      "after": [
+        2
+      ]
+    },
+    {
+      "n": 2,
+      "claim": "CC's shim answers 'what do I need to know' (cairn cc brief [n], cold from disk) with the top n items by priority: fixits cast from troubles, open questions, waiting mail, the newest slate, and any standing review item, each one line naming where to read it",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "a failure to read any source puts a named item into the briefing and never empties it or wedges session open",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "bin/cmd/slate",
+        "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py"
+      ],
+      "reads": [],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "the hook never wedges session open: every failure prints a line and exits 0",
+    "the briefing is answerable cold from disk (bus down) and asks no inference",
+    "no change to .claude/settings.json",
+    "the shim reads other components only through their published interfaces (RULE 1)"
+  ],
+  "writes_to": [
+    "bin/cmd/slate",
+    "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py",
+    "cairn/devices/cc/shim.py"
+  ],
+  "bounds": {
+    "in": [
+      "bin/cmd/slate",
+      "cairn/devices/cc/proofs/test_the_session_hook_says_one_line_and_the_shim_says_the_rest.py",
+      "cairn/devices/cc/shim.py"
+    ],
+    "out": [
+      "casting fixits from troubles (2c2e8f58a1c6)",
+      "the periodic review item (93ced771770e)",
+      "the saveslate door and the slate store",
+      "mailcheck's own speed (its trouble)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-12",
+      "saw": "bin/cmd/slate --hook emits 92,251 bytes; additionalContext is 90,501 bytes, and its LIVE TROUBLES lane (156 troubles) is 84,087 of them (93%), past Claude Code's inline limit, so CC sees a ~2 KB preview and the troubles never reach it",
+      "how": "bin/cairn hook bin/cmd/slate --hook < /dev/null > /tmp/ss.out on akiendelllinux; wc -c; byte length of the lines between the '🔧 LIVE TROUBLES' header and 'SLATE'"
+    },
+    {
+      "when": "2026-12-12",
+      "saw": "156 live troubles; 0 of the 3443 tickets in CairnCommons carry a priority field",
+      "how": "PYTHONPATH=. python3 -c 'from cairn.devices.trouble.tools.store.store import live; print(len(live()))'; grep -l '\"priority\"' CairnCommons/tickets/*.json"
+    }
+  ]
+}
