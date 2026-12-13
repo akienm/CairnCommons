@@ -1,0 +1,63 @@
+{
+  "id": "13dde9c94a6f",
+  "title": "reseal-yellow names an orphan seal and one component's failure never aborts the rest",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "reseal-yellow names a seal whose proof is gone and tickets it, and records a component whose reseal raises, and in both cases goes on to the components after it.",
+  "why": "Measured 2026-12-13: the first real reseal-yellow run (3127.5 s) raised FileNotFoundError at cairn/devices/cc on validations/test_superclaude_bare_box.json, whose proof a217f7bf9 deleted; the verb bounced, cc's 24 written seals stood uncommitted, and the components after cc never ran. Outline 9.4.2.3.7.5: every orphaned file a run sees is ticketed, not raised.",
+  "traces_to": "outline 9.4.2.3.7.5; Law 7 (a failure is recorded in the reply, not lost to a bounce); Law 9.",
+  "how": "In tiers._run: a yellow proof whose file is gone becomes an orphan item (red_tickets.orphan_keys's shape for a seal whose proof is gone), named in the reply's 'orphans' and handed to the ticketer; each component's reseal_all + _commit_component is wrapped in try/except Exception, recording {component, error} in the reply's 'failed' and committing what it wrote; KeyboardInterrupt is not caught (810f tooth 8). Red-first proof with a stubbed ask_inspect.",
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/tiers.py",
+      "cairn/devices/tester/red_tickets.py",
+      "cairn/devices/tester/proofs/test_reseal_yellow_names_an_orphan_and_never_aborts_on_one_component.py"
+    ],
+    "out": [
+      "cairn/devices/codemother (inspect is not changed)",
+      "the orphan seal cairn/devices/cc/validations/test_superclaude_bare_box.json (retired by its own cast)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-13",
+      "saw": "reseal-yellow bounced: handler raised FileNotFoundError on cairn/devices/cc/proofs/test_superclaude_bare_box.py; 7 components committed, cc's 24 seals uncommitted, later components never ran",
+      "how": "ry.py over the live bus, reply and git log since ac73df115 (akienasus_cc_0)"
+    }
+  ],
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a run whose yellow set names a proof whose file is gone returns without raising, names the orphan seal in the reply's 'orphans', hands it to the ticketer, and still runs and commits the other proofs and components",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/red_tickets.py",
+        "cairn/devices/tester/proofs/test_reseal_yellow_names_an_orphan_and_never_aborts_on_one_component.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/red_tickets.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a component whose reseal raises an Exception is named with its error in the reply's 'failed', and the components after it still run and commit",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_reseal_yellow_names_an_orphan_and_never_aborts_on_one_component.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "PROOF, red-first.",
+    "Only Exception is caught per component; KeyboardInterrupt still stops the run (810fb2fc4a15 tooth 8 stays green).",
+    "A failed component's already-written seals commit with it; the reply's 'failed' names the component and the error.",
+    "The orphan item takes red_tickets.orphan_keys's shape for a seal whose proof is gone; ticket_what_is_new gains an orphans argument if its signature cannot carry them.",
+    "The 810f reply keys {proofs, red, commits, batches, wall_seconds, refusals} are unchanged; 'orphans' and 'failed' are added."
+  ]
+}
