@@ -9,19 +9,23 @@
   "ticket": "none yet — cast-only (orchestrator order 2026-12-09): the recipe is completed after the reboot, then a ticket builds and seals it",
   "cost": "Hyper-V's VirtualMachinePlatform runs beneath Windows once enabled; one reboot to enable. Not yet measured: disk and memory the distro takes.",
   "apply": {
-    "note": "INCOMPLETE — rows 1-2 are measured on akienlivingroom; rows 3-5 are the ordered next steps, not yet run. No MSI download, no bare `wsl --install` (it picks a release for us).",
+    "note": "Rows 1-6 measured on akienlivingroom 2026-12-09. No hand-downloaded MSI, no bare `wsl --install` (it picks a release for us). The in-box wsl.exe stub refuses --update and every --install form, so the WSL package comes from winget (orchestrator, 2026-12-09 ~15:19).",
     "1_features": "dism /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart  (elevated; rc 3010 = reboot required)",
     "2_vmp": "dism /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart  (elevated; rc 3010)",
-    "3_reboot": "shutdown /r /t 60  (daytime only on akienlivingroom)",
-    "4_update": "wsl --update, then wsl --list --online",
-    "5_distro": "wsl --install -d Ubuntu-26.04 if offered; otherwise the release the orchestrator picks"
+    "3_reboot": "shutdown /r /t 60  (daytime only on akienlivingroom); after it, dism /online /get-featureinfo shows both features Enabled",
+    "4_package": "winget install --id Microsoft.WSL -e --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity, then wsl --version and wsl --list --online",
+    "5_distro": "wsl --install -d Ubuntu-26.04 --no-launch  (the agreed release; --no-launch so no first-run password prompt)",
+    "6_user": "as root (wsl -d Ubuntu-26.04 -u root): useradd -m -s /bin/bash -G sudo akien; passwd -l akien; a sudoers.d drop-in 'akien ALL=(ALL:ALL) NOPASSWD: ALL' checked with visudo -cf before install -m 0440 to /etc/sudoers.d/akien; append '[user]\\ndefault=akien' to /etc/wsl.conf; then wsl --terminate Ubuntu-26.04",
+    "set_a_password": "wsl -u root passwd akien  (Akien, any time; the account ships with its password locked so none passes through a message)"
   },
   "verify": {
-    "command": "wsl -l -v  (names an Ubuntu distro at VERSION 2) && wsl -e uname -a",
-    "note": "Not yet run green on any box; the seal expires as the host drifts."
+    "command": "wsl -l -v  (names Ubuntu-26.04 at VERSION 2) && wsl -d Ubuntu-26.04 -- sh -c 'uname -a; id; sudo -n true'  (id reads uid=1000(akien) with group sudo)",
+    "note": "Green on akienlivingroom 2026-12-09 15:24 PST (measured row 3); the seal expires as the host drifts."
   },
   "measured": [
-    {"when": "2026-12-09", "saw": "akienlivingroom 13:36-13:42 PST: elevated shell True; `wsl --list --online` and `wsl --install -d Ubuntu-26.04` [--no-launch] and `wsl --install --no-distribution` each exit 1 in <1s with 'The Windows Subsystem for Linux is not installed'; wsl.exe 10.0.26100.8737 (in-box stub); dism get-featureinfo: Microsoft-Windows-Subsystem-Linux Disabled, VirtualMachinePlatform Disabled; Get-WindowsOptionalFeature fails 'Class not registered' while dism.exe works; dism enable-feature for both returned 'The operation completed successfully.' rc 3010", "how": "commands run verbatim from an elevated PowerShell on akienlivingroom; record kept at ~/.akien/temp/016e15f25c8b/wsl_measurement_1.md"}
+    {"when": "2026-12-09", "saw": "akienlivingroom 13:36-13:42 PST: elevated shell True; `wsl --list --online` and `wsl --install -d Ubuntu-26.04` [--no-launch] and `wsl --install --no-distribution` each exit 1 in <1s with 'The Windows Subsystem for Linux is not installed'; wsl.exe 10.0.26100.8737 (in-box stub); dism get-featureinfo: Microsoft-Windows-Subsystem-Linux Disabled, VirtualMachinePlatform Disabled; Get-WindowsOptionalFeature fails 'Class not registered' while dism.exe works; dism enable-feature for both returned 'The operation completed successfully.' rc 3010", "how": "commands run verbatim from an elevated PowerShell on akienlivingroom; record kept at ~/.akien/temp/016e15f25c8b/wsl_measurement_1.md"},
+    {"when": "2026-12-09", "saw": "akienlivingroom after the ~14:5x reboot, 15:17-15:21 PST: `wsl -l -v`, `wsl --update` and `wsl --list --online` each rc 1 'The Windows Subsystem for Linux is not installed' (the stub still refuses); dism /online /get-featureinfo: Microsoft-Windows-Subsystem-Linux Enabled, VirtualMachinePlatform Enabled; `winget install --id Microsoft.WSL -e --source winget ...` found Microsoft.WSL 3.0.5, verified the installer hash, 'Successfully installed' rc 0 (its note: a restart is required if VirtualMachinePlatform was enabled; already rebooted); `wsl --version` rc 0: WSL 3.0.5.0, kernel 6.18.58.1-1, WSLg 1.0.79, Windows 10.0.26100.9711; `wsl --list --online` rc 0 lists 25 distributions including Ubuntu-26.04 (Ubuntu 26.04 LTS), Ubuntu-24.04, Ubuntu-22.04 and Ubuntu", "how": "commands run verbatim from CC's PowerShell tool on akienlivingroom; no distro installed yet (waiting on the orchestrator)"},
+    {"when": "2026-12-09", "saw": "akienlivingroom 15:22-15:24 PST: `wsl --install -d Ubuntu-26.04 --no-launch` 'Distribution successfully installed' rc 0; `wsl -l -v` Ubuntu-26.04 Stopped VERSION 2; root setup script rc 0: visudo -cf 'parsed OK', /etc/sudoers 'parsed OK', passwd -S 'akien L' (locked), /etc/wsl.conf holds the image's [boot] systemd=true plus [user] default=akien; after `wsl --terminate Ubuntu-26.04` (rc 0) the default login gives `uname -a` 'Linux akienlivingroom 6.18.58.1-microsoft-standard-WSL2 ... x86_64 GNU/Linux', `id` 'uid=1000(akien) gid=1000(akien) groups=1000(akien),27(sudo)', `sudo -n true` ok, os-release 'Ubuntu 26.04.1 LTS'", "how": "commands run verbatim from CC's PowerShell tool on akienlivingroom, orchestrator's go 2026-12-09 ~15:22; bwrap inside WSL not yet installed"}
   ],
   "gated_by": ["Akien", "CC"]
 }
