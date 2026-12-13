@@ -2,25 +2,62 @@
   "id": "ecb22ac7686b",
   "title": "the trouble chart-embed-crashes-on-a-reply-with-no-body is fixed",
   "owning_intention": "cairn/devices/cc/intention+why.json",
-  "intention": "the fault trouble chart-embed-crashes-on-a-reply-with-no-body diagnoses is fixed, so its originator can mark it fixed",
-  "why": "skills/chart/live.py:60 _embed reads reply['body']['answer']['vector'] unguarded; an embed reply with no body raised TypeError ('NoneType' object is not subscriptable), so orient berthed 'tree stratum unavailable' instead of a named refusal from the inference bus",
+  "intention": "skills/chart/live.py's _embed refuses an inference reply that carries no vector by name (EmbedRefused), and the counsel and moreabout verbs print one EMBED REFUSED line and exit 1, so a bad embed reply is a loud refusal and never a TypeError.",
+  "why": "skills/chart/live.py:60 _embed reads reply['body']['answer']['vector'] unguarded; an embed reply with no body raised TypeError ('NoneType' object is not subscriptable), so orient berthed 'tree stratum unavailable' instead of a named refusal from the inference bus Measured 2026-12-09: orient packets orient-20261209T181528 and 181751-4111c8f3f0c0 (ticket 386108baad6e) record 'skills.chart.live counsel raised TypeError: NoneType object is not subscriptable at live.py:60'. The sibling _ask_codemother already reads (reply or {}).get('body') and names a bounce; _embed did not.",
   "traces_to": "Law 1 (a diagnosed fault is worked as a ticket); outline 3.4.3.8 (a trouble is a diagnostic, not a work order; CC's shim converts each trouble into a fixit ticket that points at it)",
-  "how": "Diagnostic: trouble chart-embed-crashes-on-a-reply-with-no-body on box akiendelllinux, /home/akien/.cairn/logs/cairn/0/troubletickets/chart-embed-crashes-on-a-reply-with-no-body.json. Validate it first: name a proof that reproduces it, sealed red on disk (python3 -m cairn.devices.cc.shim fixit <id> valid <proof>), or send it back to design naming why (python3 -m cairn.devices.cc.shim fixit <id> not-valid \"<why>\"). Then fix it until that proof seals green; at PROVED report the fix to the trouble's originator, who marks it fixed (outline 3.4.3.8). The shim never clears the trouble.",
+  "how": "In skills/chart/live.py: _embed reads the reply's body, a bounce, and answer.vector defensively and raises EmbedRefused naming what came back; _embed_or_refuse prints 'EMBED REFUSED \u2014 <why>' on stderr and returns None; _counsel and _moreabout return 1 on None. The module docstring's contract already says a refusal prints loud and exits 1. skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py drives the verbs over a fixture bus, one tooth per clause.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "the fault trouble chart-embed-crashes-on-a-reply-with-no-body diagnoses no longer occurs: the proof that reproduces it seals green",
-      "writes_to": [],
-      "reads": [],
+      "claim": "an inference reply whose body is None makes `live counsel` return 1 with exactly one EMBED REFUSED line on stderr naming the missing body and vector, and nothing raised or served. Tooth a_reply_with_no_body_is_a_named_refusal in skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py; red against the unguarded read at live.py:60",
+      "writes_to": [
+        "skills/chart/live.py",
+        "skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py"
+      ],
+      "reads": [
+        "skills/chart/live.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a bounce reply is refused the same way naming the bounce's own reason (counsel), and an answer carrying no vector is refused the same way on `live moreabout`. Tooth a_bounce_or_a_vectorless_answer_is_refused_on_every_embed_verb in skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py",
+      "writes_to": [
+        "skills/chart/live.py",
+        "skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py"
+      ],
+      "reads": [
+        "skills/chart/live.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "a reply carrying a vector still serves: _embed returns it unchanged and `live counsel` exits 0. Tooth a_reply_with_a_vector_still_serves in skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py",
+      "writes_to": [
+        "skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py"
+      ],
+      "reads": [
+        "skills/chart/live.py"
+      ],
       "after": []
     }
   ],
   "bounds": {
     "in": [
-      "the proof that reproduces trouble chart-embed-crashes-on-a-reply-with-no-body, named when CC validates it"
+      "skills/chart/live.py",
+      "skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py",
+      "skills/chart/validations/test_an_embed_reply_with_no_vector_is_refused_by_name.json",
+      "skills/chart/validations/test_chart_door.json",
+      "skills/chart/validations/test_live_counsel_reads_codemothers_tree.json",
+      "skills/chart/validations/test_the_chart_skill_queues_the_ticket_at_codemothers_gates.json",
+      "skills/chart/validations/test_the_verbs_exit_nonzero_on_a_failed_drain.json"
     ],
     "out": [
-      "the trouble record itself: its originator marks it fixed"
+      "the trouble record itself: its originator marks it fixed",
+      "cairn/devices/inferenceproxy (its tooth test_no_orient_packet_since_the_fix_reports_the_tree_stratum_unavailable reads the two 12-09 orient packets in instance-space and stays red after this fix; its seal stayed green while instance-space moved, the class of trouble a-land-reds-another-components-proof-and-its-seal-stays-green, orchestrator 2026-12-12: no separate ticket)",
+      "why the 12-09 reply carried no body (the inference device's answer, not chart's read)",
+      "every other component"
     ]
   },
   "measured": [
@@ -32,5 +69,30 @@
   ],
   "fixes": [
     "skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py"
+  ],
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "an inference reply whose body is None makes `live counsel` return 1 with exactly one EMBED REFUSED line on stderr naming the missing body and vector, and nothing raised or served. Tooth a_reply_with_no_body_is_a_named_refusal in skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py; red against the unguarded read at live.py:60"
+      },
+      {
+        "n": 2,
+        "claim": "a bounce reply is refused the same way naming the bounce's own reason (counsel), and an answer carrying no vector is refused the same way on `live moreabout`. Tooth a_bounce_or_a_vectorless_answer_is_refused_on_every_embed_verb in skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py"
+      },
+      {
+        "n": 3,
+        "claim": "a reply carrying a vector still serves: _embed returns it unchanged and `live counsel` exits 0. Tooth a_reply_with_a_vector_still_serves in skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py"
+      }
+    ]
+  },
+  "writes_to": [
+    "skills/chart/live.py",
+    "skills/chart/proofs/test_an_embed_reply_with_no_vector_is_refused_by_name.py",
+    "skills/chart/validations/test_an_embed_reply_with_no_vector_is_refused_by_name.json",
+    "skills/chart/validations/test_chart_door.json",
+    "skills/chart/validations/test_live_counsel_reads_codemothers_tree.json",
+    "skills/chart/validations/test_the_chart_skill_queues_the_ticket_at_codemothers_gates.json",
+    "skills/chart/validations/test_the_verbs_exit_nonzero_on_a_failed_drain.json"
   ]
 }
