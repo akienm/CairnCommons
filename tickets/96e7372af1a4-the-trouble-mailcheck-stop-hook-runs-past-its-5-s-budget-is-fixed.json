@@ -2,25 +2,35 @@
   "id": "96e7372af1a4",
   "title": "the trouble mailcheck-stop-hook-runs-past-its-5-s-budget is fixed",
   "owning_intention": "cairn/devices/cc/intention+why.json",
-  "intention": "the fault trouble mailcheck-stop-hook-runs-past-its-5-s-budget diagnoses is fixed, so its originator can mark it fixed",
+  "intention": "The mailcheck Stop hook opens only the mail that arrived since its last run, so a full mailbox no longer pushes it past its 5 s budget.",
   "why": "bin/cmd/mailcheck parses every msg file in ~/.cairn/devices/cc/0/mail on every Stop; with 15,739 unconsumed files it takes ~2.3 s and hits its 5 s timeout under load, so every turn end waits on it",
-  "traces_to": "Law 1 (a diagnosed fault is worked as a ticket); outline 3.4.3.8 (a trouble is a work order)",
-  "how": "Diagnostic: trouble mailcheck-stop-hook-runs-past-its-5-s-budget on box akiendelllinux, /home/akien/.cairn/logs/cairn/0/troubletickets/mailcheck-stop-hook-runs-past-its-5-s-budget.json. Validate it first: name a proof that reproduces it, sealed red on disk (python3 -m cairn.devices.cc.shim fixit <id> valid <proof>), or send it back to design naming why (python3 -m cairn.devices.cc.shim fixit <id> not-valid \"<why>\"). Then fix it until that proof seals green; at PROVED report the fix to the trouble's originator, who marks it fixed (outline 3.4.3.8). The shim never clears the trouble.",
+  "traces_to": "Law 1 (a diagnosed fault is worked as a ticket); outline 3.4.3.8 (a trouble is a diagnostic, not a work order; CC's shim converts each trouble into a fixit ticket that points at it)",
+  "how": "bin/cmd/mailcheck lists msg-*.json names with os.scandir, reads mailcheck_seen.json (name -> sender) beside the mailbox, parses only names it has not remembered, drops names whose file is gone, and writes the map back (tmp + os.replace) when it changed. A file that does not parse is not remembered, so the next run tries it again. The notice text is unchanged.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "the fault trouble mailcheck-stop-hook-runs-past-its-5-s-budget diagnoses no longer occurs: the proof that reproduces it seals green",
-      "writes_to": [],
-      "reads": [],
+      "claim": "bin/cmd/mailcheck remembers each message's sender between runs, so a run over 300 remembered messages and 1 new one opens only the new file, and the notice still counts every message and names every sender; a consumed message drops from the count and its sender from the list without any file being opened. Tooth test_a_second_run_opens_only_the_new_message in bin/proofs/test_mailcheck_reads_only_the_mail_that_arrived_since.py reads green, declared for 96e7372af1a4 clause 1, and reds when the build is reverted (the old hook opens all 301)",
+      "writes_to": [
+        "bin/cmd/mailcheck",
+        "bin/proofs/test_mailcheck_reads_only_the_mail_that_arrived_since.py"
+      ],
+      "reads": [
+        "bin/cmd/mailcheck",
+        "bin/proofs/test_mailcheck_reads_only_the_mail_that_arrived_since.py"
+      ],
       "after": []
     }
   ],
   "bounds": {
     "in": [
-      "the proof that reproduces trouble mailcheck-stop-hook-runs-past-its-5-s-budget, named when CC validates it"
+      "bin/cmd/mailcheck",
+      "bin/proofs/test_mailcheck_reads_only_the_mail_that_arrived_since.py",
+      "bin/validations/test_mailcheck_reads_only_the_mail_that_arrived_since.json"
     ],
     "out": [
-      "the trouble record itself: its originator marks it fixed"
+      "consuming the 15,739 waiting messages (the mailbox's own backlog, not the hook's cost)",
+      "the trouble record itself: its originator marks it fixed",
+      "every other component"
     ]
   },
   "measured": [
@@ -32,5 +42,13 @@
   ],
   "fixes": [
     "bin/proofs/test_mailcheck_reads_only_the_mail_that_arrived_since.py"
-  ]
+  ],
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "bin/cmd/mailcheck remembers each message's sender between runs, so a run over 300 remembered messages and 1 new one opens only the new file, and the notice still counts every message and names every sender; a consumed message drops from the count and its sender from the list without any file being opened. Tooth test_a_second_run_opens_only_the_new_message in bin/proofs/test_mailcheck_reads_only_the_mail_that_arrived_since.py reads green, declared for 96e7372af1a4 clause 1, and reds when the build is reverted (the old hook opens all 301)"
+      }
+    ]
+  }
 }
