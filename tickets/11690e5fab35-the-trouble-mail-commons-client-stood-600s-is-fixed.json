@@ -2,25 +2,59 @@
   "id": "11690e5fab35",
   "title": "the trouble mail-commons-client-stood-600s is fixed",
   "owning_intention": "cairn/devices/cc/intention+why.json",
-  "intention": "the fault trouble mail-commons-client-stood-600s diagnoses is fixed, so its originator can mark it fixed",
+  "intention": "A reply whose asker is past the ask horizon is receipted given up at the flush, so the bus stops re-raising it as standing mail at every bus life.",
   "why": "mail to commons_client from codemother has stood undelivered 1221s (over 600s): \"queueme reply: the commons machine landed ['tickets/b9667eb3a37b-base-s-commons-machine-proofs-ask-through-codemother-s-published-answerer.json', '.artifact-journal.jsonl']\" — no shim for commons_client is held",
-  "traces_to": "Law 1 (a diagnosed fault is worked as a ticket); outline 3.4.3.8 (a trouble is a work order)",
-  "how": "Diagnostic: trouble mail-commons-client-stood-600s on box akiendelllinux, /home/akien/.cairn/logs/cairn/0/troubletickets/mail-commons-client-stood-600s.json. Validate it first: name a proof that reproduces it, sealed red on disk (python3 -m cairn.devices.cc.shim fixit <id> valid <proof>), or send it back to design naming why (python3 -m cairn.devices.cc.shim fixit <id> not-valid \"<why>\"). Then fix it until that proof seals green; at PROVED report the fix to the trouble's originator, who marks it fixed (outline 3.4.3.8). The shim never clears the trouble.",
+  "traces_to": "Law 1 (a diagnosed fault is worked as a ticket); outline 3.4.3.8 (a trouble is a diagnostic, not a work order; CC's shim converts each trouble into a fixit ticket that points at it)",
+  "how": "cairn/devices/cairn/machines/bus/server.py report_stood: after the testing-mail branch, an envelope with reply_to set and an age of ASK_HORIZON_S or more goes to a new _retire_orphan_reply, which emits orphan_reply_retired and record_delivery(by='bus-asker-gave-up'), and is added to _stood_reported. ASK_HORIZON_S is imported from bus.py, the horizon hand_over_asks already carries asks by. Replies younger than the horizon and non-replies are raised exactly as before.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "the fault trouble mail-commons-client-stood-600s diagnoses no longer occurs: the proof that reproduces it seals green",
-      "writes_to": [],
-      "reads": [],
+      "claim": "a personal reply (reply_to set) standing past ASK_HORIZON_S is receipted bus-asker-gave-up at the flush by cairn/devices/cairn/machines/bus/server.py report_stood, and neither that bus life nor the next (a second BusProcess over the same store) raises a trouble for it. Tooth a_reply_past_the_horizon_is_retired_and_never_reraised in cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py reads green, and reds against the old server (raised 2 times over two bus lives)",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a reply standing 700s, inside the horizon, still raises one mail-<to>-stood-600s and stays undelivered. Tooth a_reply_inside_the_horizon_still_raises in cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "personal mail with no reply_to standing past the horizon still raises and stays undelivered: it has no asker to have given up, so nothing is retired silently. Tooth mail_that_is_no_reply_still_raises_past_the_horizon in cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
+      ],
       "after": []
     }
   ],
   "bounds": {
     "in": [
-      "the proof that reproduces trouble mail-commons-client-stood-600s, named when CC validates it"
+      "cairn/devices/cairn/machines/bus/server.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py",
+      "cairn/devices/cairn/machines/bus/validations/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.json"
     ],
     "out": [
-      "the trouble record itself: its originator marks it fixed"
+      "the trouble record itself: its originator marks it fixed",
+      "the commons_client asker's timeout and codemother's queueme handler (a late reply is the asker-gave-up case the bus already receipts inside the horizon)",
+      "every other component"
     ]
   },
   "measured": [
@@ -32,5 +66,21 @@
   ],
   "fixes": [
     "cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
-  ]
+  ],
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "a personal reply (reply_to set) standing past ASK_HORIZON_S is receipted bus-asker-gave-up at the flush by cairn/devices/cairn/machines/bus/server.py report_stood, and neither that bus life nor the next (a second BusProcess over the same store) raises a trouble for it. Tooth a_reply_past_the_horizon_is_retired_and_never_reraised in cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py reads green, and reds against the old server (raised 2 times over two bus lives)"
+      },
+      {
+        "n": 2,
+        "claim": "a reply standing 700s, inside the horizon, still raises one mail-<to>-stood-600s and stays undelivered. Tooth a_reply_inside_the_horizon_still_raises in cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
+      },
+      {
+        "n": 3,
+        "claim": "personal mail with no reply_to standing past the horizon still raises and stays undelivered: it has no asker to have given up, so nothing is retired silently. Tooth mail_that_is_no_reply_still_raises_past_the_horizon in cairn/devices/cairn/machines/bus/proofs/test_a_reply_past_the_ask_horizon_is_retired_not_reraised.py"
+      }
+    ]
+  }
 }
