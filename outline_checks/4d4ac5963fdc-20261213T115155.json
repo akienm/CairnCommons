@@ -1,0 +1,158 @@
+{
+  "ticket": "4d4ac5963fdc",
+  "at": "2026-12-13T11:51:17+00:00",
+  "ran": true,
+  "model": "claude-haiku-4-5-20251001",
+  "reads": 3,
+  "meta": [
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.249778,
+      "duration_ms": 149783,
+      "is_error": false,
+      "session_id": "81e0517d-a02d-44ca-924d-0d8813fda352",
+      "duration_api_ms": 149516,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 76482,
+        "output_tokens": 19361,
+        "thinking_tokens": 19045
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.23847449999999998,
+      "duration_ms": 136648,
+      "is_error": false,
+      "session_id": "b5725d22-c31e-44ef-a488-31664d644df9",
+      "duration_api_ms": 136392,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 4755,
+        "cache_creation_input_tokens": 71695,
+        "output_tokens": 18920,
+        "thinking_tokens": 18395
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.0691672,
+      "duration_ms": 99101,
+      "is_error": false,
+      "session_id": "46fb27f6-3574-4840-94a2-22bd5aab0414",
+      "duration_api_ms": 98860,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 76482,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 12302,
+        "thinking_tokens": 12094
+      }
+    }
+  ],
+  "outline_path": "/home/akien/dev/src/cairn/cairn/devices/cairn/requirements",
+  "outline_sha256": "104f4ea2950d98296b72a25b430e0140d30ecdfbd368064d5552be947443ee0b",
+  "ticket_sha256": "8a746f68d60d6b57fe3df1c70cec49d5bf7062a3f25175ae04740922105aacfc",
+  "touches": [
+    {
+      "number": "5.6.4.4",
+      "text": "It launches each device's cairn/devices/<device>/groundloop/pulse.py, each as its own process (5.8.3.4)."
+    },
+    {
+      "number": "5.8.3.4",
+      "text": "pulse.py is part of the shim. The ground loop calling it tells the shim the pulse has arrived, and starts the shim if it isn't running."
+    },
+    {
+      "number": "5.8.3.4.1",
+      "text": "The ground loop finds one pulse.py per device. pulse.py reads its own device's declared instances (5.7.3.4) and pulses each one, so the ground loop never needs to know instances exist. Pulsing an instance that isn't connected is what starts its shim."
+    },
+    {
+      "number": "5.8.3.4.2",
+      "text": "Any shim, through its pulse.py, brings the bus up if it's down: whatever is called brings up what it needs (5.3.4.1)."
+    },
+    {
+      "number": "5.8.3.4.3",
+      "text": "pulse.py asks nobody anything. It starts the shim if it's down, else tells the mechanisms inside the shim that need a pulse \"here ya go!\" Only daemon-shaped things hang there, things that actually need a heartbeat (eg cc's Gmail fetch, 10.3.6); everything else fires on events. WHY: pulse.py is a place to hang daemons from, not managers."
+    },
+    {
+      "number": "5.9.3.1",
+      "text": "The pulse triggers the check: each pulse, the shim checks its device's list against the clock. No match, the pulse is dropped; a match is a PROBE that kicks off that thing in the device (5.6.4.6)."
+    },
+    {
+      "number": "5.9.3.2",
+      "text": "Sleep is one entry on Cairn's list (5.3.3.1)."
+    },
+    {
+      "number": "5.9",
+      "text": "scheduler (part of the base shim; uses tools base, rack)"
+    },
+    {
+      "number": "5.8.3.2.1",
+      "text": "It wakes the device when it's not running and is needed."
+    },
+    {
+      "number": "5.6.4.5",
+      "text": "It writes one JSON record at the end of a pass listing each device: beat time, device folder found or NOT FOUND, file mtime, pid spawned. It does no checks and no takeover."
+    },
+    {
+      "number": "5.6.4.6",
+      "text": "Beat interval is a setting, 60 s for now, expected to go a lot faster (under a second) now that nothing heavy hangs off it. So the scheduler fires an entry whose time fell since the last beat, not one that equals the beat's minute: any beat length fires each entry exactly once."
+    },
+    {
+      "number": "5.5.3.5",
+      "text": "The shims, each connected to the bus, pick up the messages and route them to their device in whatever manner is appropriate."
+    },
+    {
+      "number": "5.5.3.11",
+      "text": "Transport: as fast as we can make it, settled by measuring on this box, not by choosing. Inside a Linux box the bus is our own small broker on Unix sockets, routing by name (measured 50 µs a round trip, against 110 for Postgres NOTIFY and 250 for NATS). Between boxes, and on Windows (Python there has no AF_UNIX), it is TCP, speaking TLS with pinned certificate fingerprints checked both ways; cairn install makes each box's certificate. WHY TLS: no tunnel, nothing extra to set up."
+    },
+    {
+      "number": "19.6",
+      "text": "RULE 1, ENCAPSULATION: every component talks to every other only through that component's public interface: a device's is the bus plus any client tool it publishes; a machine's or tool's is what its entry declares. Nothing outside a device reaches into its code, skills included. A ticket builds inside its own component, and its proofs measure only that component. WHY: it limits a change to the component that made it."
+    },
+    {
+      "number": "5.5.3.8",
+      "text": "One bus per cairn instance, not per host. Each box runs its own bus, and the buses talk to one another, so a device always talks to the bus on its own box; together they are the instance's one bus. A device runs on one box; the other boxes reach it over the buses. No box needs a full set of devices. WHY: so the instance can run several heavy tasks at once across boxes."
+    },
+    {
+      "number": "5.5.3.10",
+      "text": "A message is addressed to a name (a device instance), never to a connection. A shim that restarts reconnects and answers to the same name, so restarting it never restarts the bus."
+    },
+    {
+      "number": "5.3.5.1",
+      "text": "The detect-and-start lives in one tool, the waker, and it sits inside connect: every client's connect is a wake attempt, so no caller can forget one. A probe watches and reports; the waker acts."
+    }
+  ],
+  "conflicts": [
+    {
+      "number": "5.8.3.4.3",
+      "text": "pulse.py asks nobody anything. It starts the shim if it's down, else tells the mechanisms inside the shim that need a pulse \"here ya go!\" Only daemon-shaped things hang there, things that actually need a heartbeat (eg cc's Gmail fetch, 10.3.6); everything else fires on events. WHY: pulse.py is a place to hang daemons from, not managers.",
+      "ticket_says": "a pulse naming a device the bus does not hold holds its shim first, then pulses it",
+      "why": "The outline states: 'pulse.py asks nobody anything. It starts the shim if it's down, else tells the mechanisms inside the shim that need a pulse.' The outline names pulse.py as the agent that starts the shim and tells the mechanisms. The ticket explicitly makes the bus responsible for both: the bus holds (starts) the shim first, then calls on_pulse. These cannot both hold—either pulse.py is the starting agent (outline) or the bus is (ticket)."
+    },
+    {
+      "number": "5.8.3.4",
+      "text": "pulse.py is part of the shim. The ground loop calling it tells the shim the pulse has arrived, and starts the shim if it isn't running.",
+      "ticket_says": "cairn/devices/cairn/groundloop/pulse.py's body is the shared entry's call for device cairn and nothing else",
+      "why": "The outline states 'pulse.py is part of the shim', but the ticket places pulse.py in groundloop/ as a separate component from the shim code that delegates to pulse_entry. This changes where pulse.py lives and its architectural role."
+    }
+  ],
+  "open_questions": [],
+  "unresolved": [
+    "Law 8"
+  ],
+  "questions_opened": [
+    "open-56c858e26747",
+    "open-f6de3a0ef607"
+  ],
+  "questions_already_open": [],
+  "questions_already_answered": [],
+  "misquoted": []
+}
