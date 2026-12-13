@@ -2,25 +2,34 @@
   "id": "6a076e551eca",
   "title": "the trouble tester-red-unticketed-cairn-devices-recovery-proofs-test-a-launcher-failure-falls-over-to-rescue-py is fixed",
   "owning_intention": "cairn/devices/cc/intention+why.json",
-  "intention": "the fault trouble tester-red-unticketed-cairn-devices-recovery-proofs-test-a-launcher-failure-falls-over-to-rescue-py diagnoses is fixed, so its originator can mark it fixed",
+  "intention": "bin/cairn.py marks its own failure with the reserved exit 70 even when the failure is in its module-level cairn imports, so the shell in front falls over to Rescue.",
   "why": "tester: /home/akien/.akien/temp/wt-e179/cairn/cairn/devices/recovery/proofs/test_a_launcher_failure_falls_over_to_rescue.py measured red and could not be ticketed, because the ticket store is unreachable from its checkout (red_tickets: the commit door refused the ticket for *: [\"the ticket store /home/akien/.akien/temp/wt-e179/CairnCommons/tickets is in no git tree: fatal: cannot change to '/home/akien/.akien/temp/wt-e179/CairnCommons/tickets': No such file or directory\"]). The red stands only in this run's record and its stderr; this trouble is what puts it in an inbox.",
-  "traces_to": "Law 1 (a diagnosed fault is worked as a ticket); outline 3.4.3.8 (a trouble is a work order)",
-  "how": "Diagnostic: trouble tester-red-unticketed-cairn-devices-recovery-proofs-test-a-launcher-failure-falls-over-to-rescue-py on box akiendelllinux, /home/akien/.cairn/logs/cairn/0/troubletickets/tester-red-unticketed-cairn-devices-recovery-proofs-test-a-launcher-failure-falls-over-to-rescue-py.json. Validate it first: name a proof that reproduces it, sealed red on disk (python3 -m cairn.devices.cc.shim fixit <id> valid <proof>), or send it back to design naming why (python3 -m cairn.devices.cc.shim fixit <id> not-valid \"<why>\"). Then fix it until that proof seals green; at PROVED report the fix to the trouble's originator, who marks it fixed (outline 3.4.3.8). The shim never clears the trouble.",
+  "traces_to": "Law 1 (a diagnosed fault is worked as a ticket); outline 3.4.3.8 (a trouble is a diagnostic; this fixit, validated by CC, is the ordinary workflow that fixes it); outline 5.4.3.8.3 (only the launcher's own failure exits the reserved code)",
+  "how": "Move LAUNCHER_FAILURE_EXIT and a _launcher_failed() helper above the cairn imports; wrap the imports and the three path constants in try/except Exception: imported as a module it re-raises, run as a script it prints the traceback and the launcher-failed line and exits 70. _guarded calls the same helper. Key this fixit's clause 1 to tooth 6.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "the fault trouble tester-red-unticketed-cairn-devices-recovery-proofs-test-a-launcher-failure-falls-over-to-rescue-py diagnoses no longer occurs: the proof that reproduces it seals green",
-      "writes_to": [],
-      "reads": [],
+      "claim": "bin/cairn.py run as a script exits the reserved LAUNCHER_FAILURE_EXIT 70, with the traceback and a line naming the launcher's own failure, when its cairn package will not import (the module-level imports before _guarded); a verb's own failure (probescan) still exits 1. Tooth tooth_6_the_python_launcher_marks_its_own_failure in cairn/devices/recovery/proofs/test_a_launcher_failure_falls_over_to_rescue.py reads green, declared for 6a076e551eca clause 1, and reds when the build is reverted",
+      "writes_to": [
+        "bin/cairn.py",
+        "cairn/devices/recovery/proofs/test_a_launcher_failure_falls_over_to_rescue.py"
+      ],
+      "reads": [
+        "bin/cairn.py",
+        "cairn/devices/recovery/proofs/test_a_launcher_failure_falls_over_to_rescue.py"
+      ],
       "after": []
     }
   ],
   "bounds": {
     "in": [
-      "the proof that reproduces trouble tester-red-unticketed-cairn-devices-recovery-proofs-test-a-launcher-failure-falls-over-to-rescue-py, named when CC validates it"
+      "bin/cairn.py",
+      "cairn/devices/recovery/proofs/test_a_launcher_failure_falls_over_to_rescue.py",
+      "cairn/devices/recovery/validations/test_a_launcher_failure_falls_over_to_rescue.json"
     ],
     "out": [
-      "the trouble record itself: its originator marks it fixed"
+      "teeth 1-5 of the proof (cairn.cmd, Windows-only: they read UNRAN on Linux and are settled by a Windows run on livingroom, not by this ticket)",
+      "every other component"
     ]
   },
   "measured": [
@@ -32,5 +41,13 @@
   ],
   "fixes": [
     "cairn/devices/recovery/proofs/test_a_launcher_failure_falls_over_to_rescue.py"
-  ]
+  ],
+  "falsifier": {
+    "clauses": [
+      {
+        "n": 1,
+        "claim": "bin/cairn.py run as a script exits the reserved LAUNCHER_FAILURE_EXIT 70, with the traceback and a line naming the launcher's own failure, when its cairn package will not import (the module-level imports before _guarded); a verb's own failure (probescan) still exits 1. Tooth tooth_6_the_python_launcher_marks_its_own_failure in cairn/devices/recovery/proofs/test_a_launcher_failure_falls_over_to_rescue.py reads green, declared for 6a076e551eca clause 1, and reds when the build is reverted"
+      }
+    ]
+  }
 }
