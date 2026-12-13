@@ -1,0 +1,33 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: the bus process holds the cairn shim in its DeviceRoster (bus/server.py:261-265) and a held shim's on_pulse can be called there (roster.pulse, roster.py:92, does exactly this with no caller). A pulse is a tell, never an ask: the entry sends and returns, honouring 5.8.3.4.3. Instances are read from the device's declared instance folders cairn/devices/<device>/<instance>/ (5.8.3.4.1; cairn has 0).",
+    "builder_check": "A Haiku builder needs: (a) the bus client call to use: cairn.tools.bus_client.remote.exchange({'op':'pulse','device':d,'instance':i}, home, timeout=<short>) in a fire-and-forget form; it must not wait on the reply, so the entry uses the client's send without reading, or a short timeout whose expiry is recorded as sent; (b) where op handlers live: Server.op_<name> in bus/server.py beside op_flush (:614); (c) how a not-held device is woken: roster.shim_for(name) then roster.hold(shim), as the call path at server.py:421-442 does; (d) instances: sorted subfolders of cairn/devices/<device>/ whose names are digits. The ticket carries all four.",
+    "children": "none, because the other devices' pulse.py files are bookmarked, each its own later ticket once this entry is proven; this one serves c811a8b1b8c7",
+    "collision_check": "shim.py:17's docstring vs 5.8.3.4.3: the outline outranks, and 185cee7cce24 updates the docstring. 164da559823d ('the beat calls nothing') is kept: the beat only launches pulse.py (81eb3e46aed9). The bus's local-only op filter (server.py:721) must admit 'pulse' beside 'flush': a distinction, not a collision.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Clauses: (1) the entry, for each declared instance, sends one pulse tell naming device and instance through the published bus client and returns without reading an answer; (2) a bus stubbed to hang for 30 s moves the entry's return by under 1 s; (3) the bus's pulse op calls on_pulse on the held shim once, and a pulse naming a device not held holds (wakes) its shim first; (4) cairn/devices/cairn/groundloop/pulse.py is the shared entry's only caller in its body; (5) a down bus is recorded in the entry's one-line output and nothing raises. Horizon: the three live beats after the build land, read from the cairn shim's pulse count in the bus's stats op.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "Starting a shim that is down rides the bus's existing wake (roster.shim_for/hold), not a new launcher. Bringing the bus up when it is down (5.8.3.4.2) rides whatever the published bus client already does on a missing socket; this ticket adds no second bus launcher, and a down bus is recorded, never raised. Other devices' pulse.py files are out (bookmark).",
+    "node_class": "code-seam",
+    "questions": "none, because cairn/devices/cairn/requirements/05-cairn-device.md 5.8.3.4 through 5.8.3.4.3 settles the spec and the orchestrator approved the cast 2026-12-13",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "a device's pulse reaches its running shim",
+    "watchme": "none, because its consumer c811a8b1b8c7 (Cairn's hourly scheduled entry) is the live check: an hour with no fired entry once both are PROVED is the red",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Sleep has not been decided live since 2026-10-17 (sleep_cycle/pulse.json mtime); this ticket gives the cairn device back a pulse.py, but wiring the away/sleep check onto the pulse or the schedule is not in it."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "488f21705209",
+  "skill": "sorted",
+  "title": "a device's pulse reaches its running shim",
+  "trace_id": "1d57a54a418e",
+  "when": "2026-12-13T04:44:14.004222"
+}

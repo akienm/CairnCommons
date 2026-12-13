@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered calling shim.on_pulse in-process from the ground loop: refused by 164da559823d (the beat calls nothing) and 5.8.3.4 (pulse.py is part of the shim, launched per device). Considered one pulse.py per device now: broader than c811 needs, so the other devices follow as their own tickets once the shared entry is proven.",
+      "hidden_assumption": "That the bus process holds the cairn shim and can call on_pulse on it in-process (bus/server.py holds a DeviceRoster at :261-265, roster.pulse at roster.py:92); and that a pulse op is a tell, not an ask, so 5.8.3.4.3's 'asks nobody anything' holds.",
+      "prior_art": "Grepped tickets and questions for 5.8.3.4.3, on_pulse, roster.pulse, 'here ya go', pulse.py, groundloop/pulse, 'starts the shim if', 'pulse has arrived' (2026-12-13). 81eb3e46aed9 (PROVED) launches each pulse.py; 164da559823d (PROVED) deleted the old ones; acb4ecd84364 SUPERSEDED, its answered open-cfe8ad83c617 restates 5.8.3.4 but nothing built it; 32959e65ec5a's cairn pulse.py was deleted by 164da559823d (62c42c40f). None builds pulse.py reaching the shim.",
+      "real_collision": "shim.py:17's docstring (2026-09-30, 'a shim does nothing on the heartbeat') against outline 5.8.3.4.3: the outline is newer and outranks it, and 185cee7cce24 updates that docstring. 164da559823d's 'the beat calls nothing' is kept: the beat still only launches pulse.py."
+    },
+    "exit": "routed_forward",
+    "falsifier": "RED if, after the build, three live beats leave the cairn shim's last pulse record unmoved, or a beat waits on the pulse's answer (the beat's start moves by more than 1 s with the bus stubbed slow), or a pulse to a cairn instance whose shim is down does not start it. WRONG INTENT if a device's pulse needs anything from another device to act.",
+    "from_idea": "none, because it was measured while judging the plan of CairnCommons/tickets/185cee7cce24-the-base-shim-fires-each-due-entry-on-its-device-s-scheduled-list.json (its third named conflict): nothing live calls BaseShim.on_pulse",
+    "how": "A shared pulse entry in cairn/tools/base (pulse.py's whole body is one call into it) reads the device's declared instances and, through the published bus client, tells the bus to pulse that device's shim; the bus process calls the held shim's on_pulse (roster.pulse already does this for every held shim, with nothing calling it) and wakes a shim that is not held. cairn/devices/cairn/groundloop/pulse.py is the first caller; 81eb3e46aed9's beat already launches it once it exists. It asks nobody anything and waits on no answer.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 1 and outline 5.8.3.4.3 (pulse.py is a place to hang daemons from): the scheduler of 185cee7cce24 and Cairn's hourly reseal entry c811a8b1b8c7 hang on the pulse, and without delivery they prove green and never fire (Law 8: a hollow green is worse than a red).",
+    "what": "Each beat, the cairn device's groundloop/pulse.py tells each of its declared instances' shims that the pulse has arrived (starting a shim that is down), so the mechanisms hung on the shim's pulse run live (outline 5.8.3.4, 5.8.3.4.1, 5.8.3.4.3)."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Measured 2026-12-13: ~/.cairn/devices/cairn/0/machines/sleep_cycle/pulse.json last written 2026-10-17. Nothing has spawned `cairn.devices.cairn pulse` since 164da559823d deleted every pulse.py, so away/sleep has not been decided live for eight weeks, and the daily test tier (9.4.2.3.7.3) waits on sleep."
+    },
+    {
+      "stratum": "tree",
+      "text": "Rolling the shared pulse entry out to the other devices (one pulse.py each, 5.8.3.4.1) is a bookmark, not cast here."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "babeb95b1489",
+  "skill": "intent",
+  "title": "Each beat, the cairn device's groundloop/pulse.py tells each of its declared instances' shims that the pulse has arrived",
+  "trace_id": "332e8e68c9f6",
+  "when": "2026-12-13T04:43:16.992487"
+}
