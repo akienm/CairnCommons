@@ -359,6 +359,57 @@
         "order": "claude",
         "unknowns": "claude"
       }
+    },
+    "hypothesize": {
+      "ticket": "185cee7cce24",
+      "triage_ref": "/home/akien/.cairn/devices/chart/0/packets/triage-20261213T045353-eae9e3524219.json",
+      "hypotheses": [
+        {
+          "piece": "red-first proof of outcomes 1-6",
+          "expect": "against main the proof reds every outcome tooth (no scheduler module, no route)",
+          "falsifier": "any outcome tooth passes on main without the build",
+          "instrument": "bin/cairn test cairn/tools/base/proofs/test_a_due_scheduled_entry_fires_on_the_pulse.py run on main before the build lands"
+        },
+        {
+          "piece": "scheduler.py: pure cadence parse, slot math, list read, last_fired read/write, set validation",
+          "expect": "slot math fires once per slot whatever the beat length, and a three-slot gap fires once",
+          "falsifier": "a 1 s beat and a 60 s beat over the same hour fire an hourly entry a different number of times, or the gap fires 3 times",
+          "instrument": "bin/cairn test cairn/tools/base/proofs/test_a_due_scheduled_entry_fires_on_the_pulse.py teeth 2 and 6"
+        },
+        {
+          "piece": "scheduler.py: pure cadence parse, slot math, list read, last_fired read/write, set validation",
+          "expect": "an unparseable cadence is named and fires nothing; set refuses an undeclared verb and leaves schedule.json byte-identical",
+          "falsifier": "a bad entry raises out of the pulse, or set writes after a refusal",
+          "instrument": "bin/cairn test cairn/tools/base/proofs/test_a_due_scheduled_entry_fires_on_the_pulse.py teeth 3 and 5"
+        },
+        {
+          "piece": "shim pulse hook: on_pulse asks the scheduler which entries are due and fires each through the existing poke path",
+          "expect": "a due entry pokes the device's own verb once and last_fired moves only on an ok poke",
+          "falsifier": "a second pulse in the same slot pokes again, or an unwired/refused poke advances last_fired",
+          "instrument": "bin/cairn test cairn/tools/base/proofs/test_a_due_scheduled_entry_fires_on_the_pulse.py tooth 1 and 6"
+        },
+        {
+          "piece": "shim pulse hook: on_pulse asks the scheduler which entries are due and fires each through the existing poke path",
+          "expect": "a device with no schedule.json gets a pulse record byte-identical to today's",
+          "falsifier": "the root and base shim proofs red after the build",
+          "instrument": "bin/cairn test cairn/tools/base/proofs/ (two passes)"
+        },
+        {
+          "piece": "shim route for the scheduler machine word: list, show, get, set",
+          "expect": "list/show/get answer the list as written; the root verb table is unchanged",
+          "falsifier": "test_root_verb_vocabulary reds, or get's data differs from schedule.json",
+          "instrument": "bin/cairn test cairn/tools/base/proofs/test_a_due_scheduled_entry_fires_on_the_pulse.py tooth 4, plus bin/cairn test cairn/tools/base/proofs/test_root_verb_vocabulary.py"
+        }
+      ],
+      "unknowns": [
+        "sibling seal count after the shim.py edit"
+      ],
+      "confidence": 0.8,
+      "provenance": {
+        "triage_ref": "floor",
+        "hypotheses": "claude",
+        "unknowns": "claude"
+      }
     }
   }
 }
