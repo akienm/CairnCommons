@@ -10,6 +10,7 @@
     "in": [
       "cairn/devices/tester/device.py",
       "cairn/devices/tester/proofs/test_reseal_yellow_reseals_yellow_and_its_dependents.py",
+      "cairn/devices/tester/reseal.py",
       "cairn/devices/tester/tiers.py"
     ],
     "out": [
@@ -23,6 +24,11 @@
       "when": "2026-11-13",
       "saw": "tester declared_verbs are run, notices and notice-seen; reseal_all exists and is the one door that persists a seal",
       "how": "read of cairn/devices/tester/device.py:504 and cairn/devices/tester/reseal.py:907"
+    },
+    {
+      "when": "2026-12-13",
+      "saw": "1003 green seals carry evidence.reached; 964 read yellow; 957 of the 964 stand proven, so reseal() returns unchanged at rung 1 without running them",
+      "how": "a walk of cairn/**/validations/*.json comparing reached digests with seal_digest now, then standing() per proof (~/.akien/temp/fpx/810f_measure.py, 20.6s)"
     }
   ],
   "outcomes": [
@@ -80,9 +86,39 @@
       ],
       "after": [],
       "claim": "the set is sealed only through reseal.reseal_all, its red results go to red_tickets.ticket_what_is_new(scan_orphans=False), and the reply names each proof and its verdict"
+    },
+    {
+      "n": 7,
+      "claim": "a yellow proof whose own seal still stands proven is run again through reseal_all's rerun_proven lane and its seal re-written with the current reached digests; without the lane reseal answers unchanged at rung 1 and nothing runs",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 8,
+      "claim": "the run commits each component's reseals, path-limited, before it starts the next component, so a run that dies after component k leaves components 1..k committed; never one commit for the whole set",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "reads": [],
+      "after": []
+    },
+    {
+      "n": 9,
+      "claim": "a second reseal-yellow started while one runs is refused by name and runs no proof, and the run's wall time is recorded once at its end as the sum across its batches",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "reads": [],
+      "after": []
     }
   ],
   "constraints": [
-    "PROOF, red-first."
+    "PROOF, red-first.",
+    "HYPOTHESIS (CC, 2026-12-13; orchestrator agreed): the rerun_proven lane converges. seal_digest is over [stem, verdict, source_fingerprint], so a green reseal over an unmoved fingerprint leaves the dependent's digest unchanged and starts no cascade. Measured 2026-12-13 on main: 1003 green seals carry reached, 964 read yellow, 957 of those stand proven (reseal would answer unchanged)."
   ]
 }
