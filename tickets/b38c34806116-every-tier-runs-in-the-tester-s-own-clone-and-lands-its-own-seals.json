@@ -1,0 +1,97 @@
+{
+  "id": "b38c34806116",
+  "title": "every tier runs in the tester's own clone and lands its own seals",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "The tester runs every tier in its own clone at ~/.cairn/devices/tester/0/repos/cairn against a pinned commit, each seal names that commit, and it lands its seals on origin/main by rebase, never forced, retrying or re-testing a component whose seal conflicts.",
+  "why": "Measured 2026-12-14: the 04:12 hourly wrote its seals into ~/dev/src/cairn for 5.2 h, two crossings refused on working_tree_clean, and its 98 commits reached origin only on a builder's push. Outline 19.9 (Akien's desk answer 'devices own their clones').",
+  "traces_to": "outline 19.9 and 19.6; Law 8 (a seal names what it measured)",
+  "how": "A clone.py in the tester makes or fast-forwards the clone, pins origin/main's head at the run's start, and hands that path to the tier as its repo; seals carry the pinned commit; after each component's commit the clone lands it with fetch, rebase and push, never forced; a rebase conflict on a seal re-runs that component on the new head and tries again, bounded, then raises a trouble naming it.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a tier run writes nothing in the house tree: every seal and commit lands in the clone at ~/.cairn/devices/tester/0/repos/cairn",
+      "writes_to": [
+        "cairn/devices/tester/clone.py",
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_a_tier_runs_in_the_testers_own_clone.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "each seal the run writes names the commit the run pinned",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_a_tier_runs_in_the_testers_own_clone.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "the run lands its commits on origin by rebase with no force; a seal that conflicts is re-tested on the new head and landed, and one that still conflicts after the bound raises a trouble naming it",
+      "writes_to": [
+        "cairn/devices/tester/clone.py",
+        "cairn/devices/tester/proofs/test_a_tier_runs_in_the_testers_own_clone.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "lands after 6b37edfde910 (the queue), whose worker this run rides",
+    "a clone, not a worktree (outline 19.9)",
+    "never force; nothing under ~/.cairn is committed into a repo from ~/.cairn",
+    "the tester's identity on its commits names the tester"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/clone.py",
+      "cairn/devices/tester/tiers.py",
+      "cairn/devices/tester/proofs/test_a_tier_runs_in_the_testers_own_clone.py",
+      "cairn/devices/tester/validations/test_a_tier_runs_in_the_testers_own_clone.json",
+      "cairn/devices/tester/proofs/",
+      "cairn/devices/tester/validations/",
+      "cairn/devices/tester/intention+why.json"
+    ],
+    "out": [
+      "cairn/devices/cairn/",
+      "the commit tier",
+      "CLAUDE.md",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-14",
+      "saw": "the 04:12 hourly reseal-yellow ran 18600 s over 1120 proofs in 107 components, 13 red, 107 commits, holding ~/.cairn/reseal-yellow.lock until 09:32:41",
+      "how": "its run record at 09:32:41 and /proc/locks against the lock's inode"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the house tree read 15 dirty at 04:37 and 20 at 05:15 from tier seals, and two crossings refused on working_tree_clean",
+      "how": "git status -s in ~/dev/src/cairn at each refused close; trouble /home/akien/.cairn/logs/cairn/0/troubletickets/the-hourly-reseal-holds-the-house-tree-dirty-and-reds-every-crossing.json"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the 05:00-08:00 hourly asks (e59221e5, 35a4a51b, 142f8b4b, 1772108c) were all answered ResealYellowBusy at 08:20:59, and the 09:00 ask (bf498c6a) at 09:32:41",
+      "how": "the tester's bus replies by envelope id"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the tier commits and never pushes: a builder's push carried 98 of its commits (a5ebd980e..e2c07674e)",
+      "how": "grep push in tiers.py and 810fb2fc4a15's outcomes (none); git log of the push range"
+    }
+  ]
+}
