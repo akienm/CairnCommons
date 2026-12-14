@@ -29,65 +29,29 @@
   "outcomes": [
     {
       "n": 1,
-      "claim": "a pulse at an hourly slot sends reseal-yellow to the tester once; a pulse at the weekly slot sends weekly-run once",
+      "claim": "Cairn's scheduled list, cairn/devices/cairn/0/schedule.json, carries three entries: test-tier-hourly (hourly, ask-tester-reseal-yellow), sleep (hourly, sleep-check) and test-tier-weekly (weekly@Sun 02:00, ask-tester-weekly-run). A pulse at an hourly slot sends reseal-yellow to the tester once, and a pulse at the weekly slot sends weekly-run once. Each ask leaves Cairn's handler at once: the tester's run never holds Cairn's pulse.",
       "writes_to": [],
       "reads": [],
       "after": []
     },
     {
       "n": 2,
-      "claim": "Cairn's own sleep step sends run-every-proof once before the token moves on",
+      "claim": "The sleep entry runs Cairn's sleep decision (machines/sleep_cycle/idle.pulse) on its slot, minting through Cairn's own sleep-cycle handler rather than a bus of its own. When a cycle is minted, Cairn's own sleep routine sends run-every-proof to the tester once, before token.mint hands the token on. A pulse at which sleep is not due sends nothing to the tester.",
       "writes_to": [],
       "reads": [],
       "after": []
     },
     {
       "n": 3,
-      "claim": "with no tester answering, each ask is raised loudly and nothing reads as done",
+      "claim": "With no tester answering, each ask is raised loudly: a bounced ask raises a trouble, and a tester reply that refuses (busy, or not accepted) raises a trouble naming the tier. Nothing reads as done: the ask is reported as asked, never as run.",
       "writes_to": [],
-      "reads": [],
-      "after": []
-    },
-    {
-      "n": 4,
-      "text": "ORDER. Builds after 185cee7cce24 (the scheduler), 810fb2fc4a15, cd40ac53f08a and 346c75c2f8b7 (the tester's verbs).",
-      "writes_to": [],
-      "reads": [],
-      "after": []
-    },
-    {
-      "n": 5,
-      "text": "ENTRIES in schedule.json: {name: test-tier-hourly, cadence: hourly, verb: ask-tester-reseal-yellow} and {name: test-tier-weekly, cadence: 'weekly@Sun 02:00', verb: ask-tester-weekly-run}, each with its why citing 9.4.2.3.7. The two verbs live in cairn/devices/cairn/device.py and send the tester's verb through bus_client.reach('tester'), asynchronously; a refused or absent tester is raised loudly.",
-      "writes_to": [
-        "cairn/devices/cairn/0/schedule.json",
-        "cairn/devices/cairn/device.py"
-      ],
-      "reads": [
-        "cairn/devices/cairn/device.py",
-        "cairn/tools/bus_client/bus_client.py"
-      ],
-      "after": []
-    },
-    {
-      "n": 6,
-      "text": "DAILY. Where Cairn holds the sleep token for its own sleep routine (token.py; the builder measures the exact step), Cairn asks the tester's run-every-proof before handing the token on. Moving sleep itself onto the list (5.3.3.1) is not this ticket.",
-      "writes_to": [
-        "cairn/devices/cairn/machines/sleep_cycle/token.py"
-      ],
-      "reads": [
-        "cairn/devices/cairn/machines/sleep_cycle/idle.py",
-        "cairn/devices/cairn/machines/sleep_cycle/token.py"
-      ],
-      "after": []
-    },
-    {
-      "n": 7,
-      "text": "PROOF, red-first, over the scratch bus (cairn/devices/cairn/tools/scratch_bus) with a stub tester.",
-      "writes_to": [
-        "cairn/devices/cairn/proofs/test_cairns_list_asks_the_tester_for_each_tier.py"
-      ],
       "reads": [],
       "after": []
     }
+  ],
+  "constraints": [
+    "ORDER. Builds after 185cee7cce24 (the scheduler), 810fb2fc4a15, cd40ac53f08a and 346c75c2f8b7 (the tester's verbs).",
+    "ENTRIES in schedule.json: {name: test-tier-hourly, cadence: hourly, verb: ask-tester-reseal-yellow} and {name: test-tier-weekly, cadence: 'weekly@Sun 02:00', verb: ask-tester-weekly-run}, each with its why citing 9.4.2.3.7. The two verbs live in cairn/devices/cairn/device.py and send the tester's verb through bus_client.reach('tester'), asynchronously; a refused or absent tester is raised loudly.",
+    "PROOF, red-first, over the scratch bus (cairn/devices/cairn/tools/scratch_bus) with a stub tester."
   ]
 }
