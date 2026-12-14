@@ -1,0 +1,82 @@
+{
+  "id": "6b4284b971a2",
+  "title": "a refused daily is owed until it runs: cairn's list pays it at a later slot",
+  "owning_intention": "cairn/devices/cairn/intention+why.json",
+  "intention": "A daily the tester refused is owed, not lost: a durable mark in cairn's instance-space stands from the sleep cycle's ask until a daily answers with a run, and cairn's list pays it at a later slot. Child of 7f744cd1da4b (sleep first, the hourly yields to a daily in flight), split at the orchestrator's word; held on Akien's answer to whether a daily may run outside sleep.",
+  "why": "Measured 2026-12-14 00:00 MST: the daily was refused ResealYellowBusy and nothing re-asked until the next sleep. The parent stops the same-slot collision; a daily refused for any other reason (an hourly still running from the slot before, a cairn restart before sleep) is still lost for a day. Trouble ~/.cairn/logs/cairn/0/troubletickets/the-hourly-and-daily-tiers-collide-in-one-slot.json",
+  "traces_to": "Outline 9.4.2.3.7.3 (daily, in sleep: every proof) and Law 9 (green is earned: a daily that never runs leaves yesterday's seals reading as re-read). Law 7: the refusal stays a loud trouble.",
+  "how": "device.py: (a) module helper daily_owed_path(roots) = instance_path('cairn', 0, roots) / 'daily_owed.json' (the away.json pattern, machines/sleep_cycle/idle.py), read_daily_owed(roots); (b) _owe_daily(why) writes it atomically (tmp + os.replace), keeping the first 'since', and the mint calls it BEFORE _ask_tester('run-every-proof', 'daily'); (c) receive: a popped ask with tier 'daily' whose answer is not a refusal unlinks the mark and emits daily_paid; a refusal keeps it; (d) the paying slot (by Akien's answer to open-d3ecc504e388's question): with (a), _handle_ask_reseal_yellow asks run-every-proof as tier daily when the mark stands and no daily is in flight; with (b), the next sleep slot's mint pays it, and the hourly stays reseal-yellow. A drafted build for (a) and its three teeth are at ~/.akien/temp/fpx/col2/child_draft/ (patch + proof).",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "the sleep cycle's mint stands a 'daily owed' mark in cairn's instance-space before it asks run-every-proof; a daily answered {refused} raises tester-refused-the-daily-tier and the mark still stands",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_a_refused_daily_is_owed_until_it_runs.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/machines/sleep_cycle/idle.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "while the mark stands and no daily is in flight, the paying slot asks run-every-proof (tier daily) and never reseal-yellow; CC's hypothesis is that the paying slot is the next hourly, and Akien's answer to the held question may make it the next sleep",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_a_refused_daily_is_owed_until_it_runs.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a daily answered with a run clears the mark, and the next ask-tester-reseal-yellow sends reseal-yellow as before",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_a_refused_daily_is_owed_until_it_runs.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "builds after 7f744cd1da4b is PROVED: it extends that ticket's _handle_ask_reseal_yellow",
+    "the mark lives in instance-space (cairn's instance dir), never in the repo: it is runtime state",
+    "a refused daily stays a loud trouble (tester-refused-the-daily-tier); the mark is the debt, not a silencer",
+    "the tester is unchanged: run-every-proof and reseal-yellow keep sharing the one tier lock (cd40ac53f08a)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/device.py",
+      "cairn/devices/cairn/proofs/test_a_refused_daily_is_owed_until_it_runs.py",
+      "cairn/devices/cairn/validations/test_a_refused_daily_is_owed_until_it_runs.json",
+      "cairn/devices/cairn/proofs/",
+      "cairn/devices/cairn/validations/"
+    ],
+    "out": [
+      "the tester (cairn/devices/tester/)",
+      "cairn/tools/base/scheduler.py and shim.py",
+      "cairn/devices/cairn/0/schedule.json (the order is the parent's)",
+      "the sleep token's rotation (machines/sleep_cycle/token.py)",
+      "the weekly tier"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-14",
+      "saw": "at 00:00 MST the sleep cycle's daily ask was refused ResealYellowBusy and nothing asked again",
+      "how": "~/.cairn/logs/cairn/0/20261214.070310.907074.CairnDevice.raise_trouble.json and last_fired.json read at 00:07 MST; trouble ~/.cairn/logs/cairn/0/troubletickets/the-hourly-and-daily-tiers-collide-in-one-slot.json"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the drafted owed-mark build passed its three teeth twice in a scratch copy, and they were red 0/3 against main",
+      "how": "~/.cairn/venv/bin/python over ~/.akien/temp/fpx/col/dry (the pre-split draft of 7f744cd1da4b)"
+    }
+  ]
+}

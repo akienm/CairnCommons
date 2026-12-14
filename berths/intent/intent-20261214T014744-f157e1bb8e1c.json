@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: (a) retry the daily on refusal with a sleep-loop inside cairn - a waiter thread, which the fleet's own record (pgrep-poller memory, n=25) says hangs; (b) make the tester queue a refused tier - moves cairn's list into the tester and splits the schedule's owner (Law 6); (c) only reorder schedule.json - fixes the same-slot case but not an hourly still running from the previous slot. The owed mark plus yield is the smallest that covers both, and the list stays cairn's.",
+      "hidden_assumption": "That the tester replies to run-every-proof only when the run ends (it does: _handle_run_every_proof returns tiers.run_every_proof inline, cairn/devices/tester/device.py:813), so 'in flight' means 'running'. And that the in-memory _asks map is the in-flight record: a restart of cairn drops it, so after a restart an owed daily is asked again rather than yielded to - which is the safe direction.",
+      "prior_art": "Consulted: the trouble's own hypothesis_fix names this shape; open-4bb239071eee's answer 'the asker in sleep asks again' was measured false at 00:00. cairn/devices/cairn/machines/sleep_cycle/idle.py already keeps durable cairn state (away.json) at instance_path('cairn',0,roots), so the mark composes that pattern. No existing pending-tier mechanism in cairn/devices/cairn or cairn/tools/base/scheduler.py (grep 'owed|pending' over both: none for tiers).",
+      "real_collision": "None exclusive. c811a8b1b8c7's proof asserts the schedule's names and verbs as a dict, not their order, so reordering keeps it green. cd40ac53f08a (run-every-proof shares the one tier lock) is relied on, not changed."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when: a refused daily leaves the mark standing and the paying slot (per Akien's answer) asks run-every-proof; a daily answered with a run clears the mark and the next hourly asks reseal-yellow. Wrong intent if a refused daily is already re-asked by something else before the next sleep (measured 2026-12-14 00:00: nothing re-asks).",
+    "from_idea": "none, because it is the child split from ticket 7f744cd1da4b at the orchestrator's word, born of the trouble ~/.cairn/logs/cairn/0/troubletickets/the-hourly-and-daily-tiers-collide-in-one-slot.json",
+    "how": "In cairn/devices/cairn/device.py: the sleep cycle's mint writes instance_path('cairn',0,roots)/'daily_owed.json' (atomic, keeps the first 'since') before it asks run-every-proof; receive clears it when a daily ask is answered with a run and keeps it on a refusal (the refusal trouble stays loud). Where the debt is paid waits on Akien's answer to open-d3ecc504e388's question (outline 9.4.2.3.7.3): (a) the next hourly slot asks run-every-proof instead of reseal-yellow, or (b) only the next sleep pays it (the mark still covers a cairn restart before sleep). Builds on the parent 7f744cd1da4b (sleep first, the hourly yields to a daily in flight).",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Outline 9.4.2.3.7.3 (daily, in sleep: every proof) and Law 9 (green is earned: a daily that never runs leaves yesterday's seals standing as if re-read). Law 7: a refused daily stays a loud trouble, and now also a debt the list pays.",
+    "what": "A daily the tester refused is owed, not lost: a durable 'daily owed' mark in cairn's instance-space stands from the sleep cycle's ask until a daily answers with a run, and the list pays it at a later slot instead of skipping it until the next sleep collides again."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Split from 7f744cd1da4b: the collision fix (order + yield) builds now; paying a refused daily outside sleep waits on Akien's spec call (open-d3ecc504e388, outline 9.4.2.3.7.3 gives no why for 'in sleep')."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "3c356f6305b1",
+  "skill": "intent",
+  "title": "A daily the tester refused is owed, not lost: a durable 'daily owed' mark in cairn's instance-space stands from the slee",
+  "trace_id": "3ecba9bb0e8a",
+  "when": "2026-12-14T01:47:44.814534"
+}
