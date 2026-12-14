@@ -1,0 +1,74 @@
+{
+  "id": "1ca434d1d73e",
+  "title": "Cairn keeps a queued tier ask open until its run answers",
+  "owning_intention": "cairn/devices/cairn/intention+why.json",
+  "intention": "Cairn's list reads a {queued} answer from the tester as accepted, keeps the ask open, and closes it only on the run's result mail; a refusal still raises its trouble.",
+  "why": "Measured 2026-12-14: Cairn's receive pops an ask at its first reply (cairn/devices/cairn/device.py receive), so a {queued} answer would close the ask before its run and the hourly's yield to a daily in flight would read nothing.",
+  "traces_to": "outline 9.4.2.3.7.7 and 19.8; Law 7",
+  "how": "device.py receive: a body carrying queued leaves the ask in _asks and emits tester_queued; a body carrying ran pops it and emits tester_answered; refused still raises tester-refused-the-<tier>-tier.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a {queued} reply keeps the ask open and raises nothing; the result mail with the same reply_to closes it as answered",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_a_queued_tier_ask_stays_open_until_its_run_answers.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/device.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a refusal still raises tester-refused-the-<tier>-tier",
+      "writes_to": [
+        "cairn/devices/cairn/proofs/test_a_queued_tier_ask_stays_open_until_its_run_answers.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/device.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the 7f744cd1da4b yield reads an open daily ask, so a queued daily still makes the hourly yield"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/device.py",
+      "cairn/devices/cairn/proofs/test_a_queued_tier_ask_stays_open_until_its_run_answers.py",
+      "cairn/devices/cairn/validations/test_a_queued_tier_ask_stays_open_until_its_run_answers.json",
+      "cairn/devices/cairn/proofs/",
+      "cairn/devices/cairn/validations/"
+    ],
+    "out": [
+      "cairn/devices/tester/",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-14",
+      "saw": "the 04:12 hourly reseal-yellow ran 18600 s over 1120 proofs in 107 components, 13 red, 107 commits, holding ~/.cairn/reseal-yellow.lock until 09:32:41",
+      "how": "its run record at 09:32:41 and /proc/locks against the lock's inode"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the house tree read 15 dirty at 04:37 and 20 at 05:15 from tier seals, and two crossings refused on working_tree_clean",
+      "how": "git status -s in ~/dev/src/cairn at each refused close; trouble /home/akien/.cairn/logs/cairn/0/troubletickets/the-hourly-reseal-holds-the-house-tree-dirty-and-reds-every-crossing.json"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the 05:00-08:00 hourly asks (e59221e5, 35a4a51b, 142f8b4b, 1772108c) were all answered ResealYellowBusy at 08:20:59, and the 09:00 ask (bf498c6a) at 09:32:41",
+      "how": "the tester's bus replies by envelope id"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the tier commits and never pushes: a builder's push carried 98 of its commits (a5ebd980e..e2c07674e)",
+      "how": "grep push in tiers.py and 810fb2fc4a15's outcomes (none); git log of the push range"
+    }
+  ]
+}
