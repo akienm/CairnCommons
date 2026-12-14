@@ -1,0 +1,95 @@
+{
+  "id": "6b37edfde910",
+  "title": "a busy tier ask is queued, never refused",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "The tester holds a queue of tier asks: an ask that meets a run in progress is receipted and answered {queued}, and runs when the lock frees; every tier runs off the bus delivery thread, and each run's result is mailed to its asker when it ends.",
+  "why": "Measured 2026-12-14: five hourly asks were answered ResealYellowBusy while one run held the lock; outline 9.4.2.3.7.7 and 19.8 (Akien's answer open-a7512c680eee) make a busy refusal a defect.",
+  "traces_to": "outline 9.4.2.3.7.7 and 19.8; CP4 (19.3.4)",
+  "how": "tiers.py: _locked waits its turn instead of raising; a durable queue in the tester's instance-space (~/.cairn/devices/tester/0/) holds asks in arrival order and survives a restart. device.py: reseal-yellow, run-every-proof and weekly-run answer {queued, position, ask} at once and a worker thread drains the queue, mailing {ran, result} to the asker with reply_to the ask id. ResealYellowBusy is deleted with its handlers.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "an ask that arrives while a tier run holds the lock is answered {queued} with its position at once, and runs after the holder ends; nothing is answered refused",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_busy_tier_ask_is_queued_not_refused.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/device.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the tier verbs return without running on the delivery thread; each queued run mails its result to the asker, reply_to the ask id",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_busy_tier_ask_is_queued_not_refused.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a queue that held asks when the tester stopped runs them after it starts again",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_a_busy_tier_ask_is_queued_not_refused.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "CC HYPOTHESIS: two queued asks for the same tier collapse into one run that answers both; the WATCHME of the parent reads whether that ever loses a reseal",
+    "a queued daily runs as soon as the run before it ends (Akien, open-a7512c680eee)",
+    "supersedes 6b4284b971a2: an owed daily needs a refusal, and none is left"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/tiers.py",
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/proofs/test_a_busy_tier_ask_is_queued_not_refused.py",
+      "cairn/devices/tester/validations/test_a_busy_tier_ask_is_queued_not_refused.json",
+      "cairn/devices/tester/proofs/",
+      "cairn/devices/tester/validations/"
+    ],
+    "out": [
+      "cairn/devices/cairn/",
+      "the clone (b38c34806116)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-14",
+      "saw": "the 04:12 hourly reseal-yellow ran 18600 s over 1120 proofs in 107 components, 13 red, 107 commits, holding ~/.cairn/reseal-yellow.lock until 09:32:41",
+      "how": "its run record at 09:32:41 and /proc/locks against the lock's inode"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the house tree read 15 dirty at 04:37 and 20 at 05:15 from tier seals, and two crossings refused on working_tree_clean",
+      "how": "git status -s in ~/dev/src/cairn at each refused close; trouble /home/akien/.cairn/logs/cairn/0/troubletickets/the-hourly-reseal-holds-the-house-tree-dirty-and-reds-every-crossing.json"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the 05:00-08:00 hourly asks (e59221e5, 35a4a51b, 142f8b4b, 1772108c) were all answered ResealYellowBusy at 08:20:59, and the 09:00 ask (bf498c6a) at 09:32:41",
+      "how": "the tester's bus replies by envelope id"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the tier commits and never pushes: a builder's push carried 98 of its commits (a5ebd980e..e2c07674e)",
+      "how": "grep push in tiers.py and 810fb2fc4a15's outcomes (none); git log of the push range"
+    }
+  ]
+}
