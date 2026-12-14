@@ -1,0 +1,88 @@
+{
+  "id": "7f744cd1da4b",
+  "title": "cairn's list runs one test tier per slot: an owed daily goes before the hourly",
+  "owning_intention": "cairn/devices/cairn/intention+why.json",
+  "intention": "Cairn's list runs one test tier per slot. When the sleep cycle asks the daily tier, a durable 'daily owed' mark stands in cairn's instance-space until a daily answers with a run; while it stands, the hourly slot yields to a daily in flight, or asks the daily itself, so a daily refused by the hourly's lock is paid at the next hourly slot instead of skipped until the next sleep.",
+  "why": "Measured 2026-12-14 00:00 MST: the first real sleep slot fired the hourly (reseal-yellow) and the daily (run-every-proof) together; the hourly held ~/.cairn/reseal-yellow.lock and the daily was refused ResealYellowBusy, and nothing re-asks until the next sleep, which collides again. Trouble the-hourly-and-daily-tiers-collide-in-one-slot (=20); it also corrects open-4bb239071eee's answer.",
+  "traces_to": "Outline 9.4.2.3.7.3 (daily, in sleep: every proof) and Law 9 (green is earned: a daily that never runs leaves yesterday's seals reading as re-read). Law 7: the refusal stays a loud trouble.",
+  "how": "device.py: (a) a module-level helper daily_owed_path(roots) = instance_path('cairn', 0, roots) / 'daily_owed.json' (the away.json pattern in machines/sleep_cycle/idle.py:150); (b) _handle_sleep_cycle's mint writes the mark (atomic tmp+os.replace, {'since': iso, 'why'}) BEFORE it calls _ask_tester('run-every-proof', 'daily'); (c) receive: when the popped ask's tier is 'daily' and the answer is not a refusal, unlink the mark and emit daily_paid; a refusal keeps the mark and raises as today; (d) _handle_ask_reseal_yellow: if the mark stands and any ask in self._asks has tier 'daily' -> emit 'hourly_yielded' and return {'asked': None, 'tier': 'hourly', 'outcome': 'yielded', 'to_daily': <that ask id>}; if the mark stands and none is in flight -> return self._ask_tester('run-every-proof', 'daily', envelope); else reseal-yellow as today. schedule.json: move the sleep entry above test-tier-hourly (the shim serves entries in list order, cairn/tools/base/shim.py _serve_schedule). Proof: copy _StubTester/_rig/_troubles from cairn/devices/cairn/proofs/test_cairns_list_asks_the_tester_for_each_tier.py; tooth 1 seeds last_fired one hourly slot back for test-tier-hourly and sleep and the current weekly slot for test-tier-weekly, sets an away window, holds the tester (release cleared), serves once.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "schedule.json lists sleep before test-tier-hourly; served by the real cairn shim at a slot where sleep (an away window) and the hourly are both due, the tester is asked run-every-proof once and reseal-yellow never, and the hourly entry's answer reads outcome 'yielded'",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/0/schedule.json",
+        "cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/0/schedule.json",
+        "cairn/devices/cairn/proofs/test_cairns_list_asks_the_tester_for_each_tier.py",
+        "cairn/devices/cairn/machines/sleep_cycle/idle.py",
+        "cairn/tools/base/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a daily answered {refused} raises tester-refused-the-daily-tier and leaves the owed mark standing; the next ask-tester-reseal-yellow sends run-every-proof (tier daily), never reseal-yellow",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a daily answered with a run clears the owed mark, and the next ask-tester-reseal-yellow sends reseal-yellow as before",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py"
+      ],
+      "reads": [],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "the mark lives in instance-space (cairn's instance dir), never in the repo: it is runtime state",
+    "a refused daily stays a loud trouble (tester-refused-the-daily-tier); the mark is the debt, not a silencer",
+    "the hourly yields only to a daily ask in flight in this process; after a cairn restart an owed daily is asked again, never yielded to",
+    "c811a8b1b8c7's proof stays green: it asserts the schedule's names and verbs, not their order",
+    "the tester is unchanged: run-every-proof and reseal-yellow keep sharing the one tier lock (cd40ac53f08a)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/device.py",
+      "cairn/devices/cairn/0/schedule.json",
+      "cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py",
+      "cairn/devices/cairn/validations/test_one_test_tier_runs_per_slot.json",
+      "cairn/devices/cairn/proofs/",
+      "cairn/devices/cairn/validations/"
+    ],
+    "out": [
+      "the tester (cairn/devices/tester/)",
+      "cairn/tools/base/scheduler.py and shim.py",
+      "the sleep token's rotation (machines/sleep_cycle/token.py)",
+      "the weekly tier",
+      "unmeasured-hollows (its own trouble, tester/tiers.py)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-14",
+      "saw": "at 00:00 MST the hourly took ~/.cairn/reseal-yellow.lock and the sleep cycle's daily ask was refused ResealYellowBusy; no daily ran and nothing re-asked",
+      "how": "~/.cairn/logs/cairn/0/20261214.070310.907074.CairnDevice.raise_trouble.json, last_fired.json and pulse.json read at 00:07 MST; trouble ~/.cairn/logs/cairn/0/troubletickets/the-hourly-and-daily-tiers-collide-in-one-slot.json"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "the tester answers run-every-proof only when the run ends (the handler returns tiers.run_every_proof inline), and the cairn shim serves schedule entries in list order with sleep second",
+      "how": "read cairn/devices/tester/device.py:813-824, cairn/devices/cairn/0/schedule.json, cairn/tools/base/shim.py _serve_schedule"
+    }
+  ]
+}

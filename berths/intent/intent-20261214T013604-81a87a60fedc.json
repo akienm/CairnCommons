@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: (a) retry the daily on refusal with a sleep-loop inside cairn - a waiter thread, which the fleet's own record (pgrep-poller memory, n=25) says hangs; (b) make the tester queue a refused tier - moves cairn's list into the tester and splits the schedule's owner (Law 6); (c) only reorder schedule.json - fixes the same-slot case but not an hourly still running from the previous slot. The owed mark plus yield is the smallest that covers both, and the list stays cairn's.",
+      "hidden_assumption": "That the tester replies to run-every-proof only when the run ends (it does: _handle_run_every_proof returns tiers.run_every_proof inline, cairn/devices/tester/device.py:813), so 'in flight' means 'running'. And that the in-memory _asks map is the in-flight record: a restart of cairn drops it, so after a restart an owed daily is asked again rather than yielded to - which is the safe direction.",
+      "prior_art": "Consulted: the trouble's own hypothesis_fix names this shape; open-4bb239071eee's answer 'the asker in sleep asks again' was measured false at 00:00. cairn/devices/cairn/machines/sleep_cycle/idle.py already keeps durable cairn state (away.json) at instance_path('cairn',0,roots), so the mark composes that pattern. No existing pending-tier mechanism in cairn/devices/cairn or cairn/tools/base/scheduler.py (grep 'owed|pending' over both: none for tiers).",
+      "real_collision": "None exclusive. c811a8b1b8c7's proof asserts the schedule's names and verbs as a dict, not their order, so reordering keeps it green. cd40ac53f08a (run-every-proof shares the one tier lock) is relied on, not changed."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when: served at a slot where sleep and the hourly are both due, the tester is asked run-every-proof once and reseal-yellow never; after a refused daily, the next hourly asks run-every-proof; after a daily answered with a run, the next hourly asks reseal-yellow. Wrong intent if the daily set does not hold every yellow (then the yielded hourly loses work) - measured: run_every_proof re-runs every tracked proof, a superset of reseal_yellow's yellow set.",
+    "from_idea": "none, because it was born from a measured trouble, not an idea: ~/.cairn/logs/cairn/0/troubletickets/the-hourly-and-daily-tiers-collide-in-one-slot.json (count 1, 2026-12-14 00:00 MST)",
+    "how": "In cairn/devices/cairn/device.py: the sleep cycle's mint writes a durable 'daily owed' mark in cairn's instance-space (instance_path('cairn',0,roots)/'daily_owed.json') before it asks run-every-proof; receive clears the mark when a daily ask is answered with a run, and keeps it when the answer refuses (the refusal trouble stays loud). The hourly handler reads the mark: owed and a daily ask in flight -> yield (no ask, emitted record, outcome 'yielded'); owed and none in flight -> ask run-every-proof as the daily tier instead of reseal-yellow; not owed -> reseal-yellow as today. schedule.json lists sleep before test-tier-hourly, so in one slot the mint marks and asks first and the hourly yields. New proof beside the existing tier proof, same scratch-bus harness.",
+    "shape": "new track",
+    "task_or_ticket": "ticket",
+    "traces_to": "Outline 9.4.2.3.7.3 (daily, in sleep: every proof) and Law 9 (green is earned: a daily that never runs leaves yesterday's seals standing as if re-read). Law 7: a refused daily stays a loud trouble, and now also a debt the list pays.",
+    "what": "Cairn's list runs one test tier per slot: a daily that is owed is asked before the hourly, and the hourly yields while that daily is in flight, so the daily tier is never refused by the hourly's lock and never silently skipped until the next sleep."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The 00:00 collision showed open-4bb239071eee's measured answer ('the asker in sleep asks again') was false: nothing re-asks a refused daily. The fix makes the refusal a debt on cairn's list, paid at the next hourly slot."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "07729fbd2d3f",
+  "skill": "intent",
+  "title": "Cairn's list runs one test tier per slot: a daily that is owed is asked before the hourly, and the hourly yields while t",
+  "trace_id": "fe9a60d44d67",
+  "when": "2026-12-14T01:36:04.335572"
+}
