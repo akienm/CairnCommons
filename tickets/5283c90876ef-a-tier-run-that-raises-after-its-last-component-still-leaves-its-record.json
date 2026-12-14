@@ -1,0 +1,68 @@
+{
+  "id": "5283c90876ef",
+  "title": "a tier run that raises after its last component still leaves its record",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A tier run's record line survives a raise after its last component and names what failed, and a failed component is ticketed with fixes the cast door accepts.",
+  "why": "Measured 2026-12-14: the 10:33 hourly ended with no record line and its failure unrecorded, because the ticketer raised RedTicketRefused (fixes was a directory) before the record write.",
+  "traces_to": "Law 7 (errors are permanent in records of truth); outline 9.4.2.3.7.5 (reds don't get lost)",
+  "how": "tiers._run: write the run's record line before the ticketer is called, or in a finally around it, so a raise after the last component cannot erase it; the line carries the run's failed list (each component and its error) and, when the ticketer raised, that error; the raise still reaches the caller (Law 7: loud at the diagnostic surface, permanent in the record). red_tickets._cast: a kind 'failed' item's fixes names the component's charter (<component>/intention+why.json), a file the cast door resolves, not the component directory; the dedup in ticket_what_is_new compares that same charter path, so a component that fails again casts nothing new. Red-first proof: a scratch run whose ticketer raises, and a failed item cast into a scratch commons.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a tier run whose ticketer raises after the last component still appends its record line, which names each failed component with its error and the ticketer's error, and the raise still reaches the caller",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_a_tier_run_that_raises_after_its_last_component_still_records.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a failed component is cast with fixes naming its charter, the cast door accepts it, and a second run that fails the same component casts no second ticket",
+      "writes_to": [
+        "cairn/devices/tester/red_tickets.py",
+        "cairn/devices/tester/proofs/test_a_tier_run_that_raises_after_its_last_component_still_records.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/red_tickets.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "the raise still reaches the caller; nothing is swallowed",
+    "the ask/reply shape is not touched (966fd2987ee2 reshape pending)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/tiers.py",
+      "cairn/devices/tester/red_tickets.py",
+      "cairn/devices/tester/proofs/test_a_tier_run_that_raises_after_its_last_component_still_records.py",
+      "cairn/devices/tester/validations/test_a_tier_run_that_raises_after_its_last_component_still_records.json"
+    ],
+    "out": [
+      "the tier ask/reply shape (1ca434d1d73e, 6b37edfde910)",
+      "cairn/tools/base (the cast door)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-14",
+      "saw": "the 10:33 hourly resealed every yellow component through cairn/tools/windowless_spawn (commit e7ddeb280, last run_proof 21:31:33Z), then the tester bounced its ask at 21:31:38Z: handler raised RedTicketRefused: the cast door refused the ticket for failed:cairn/devices/cairn: [fixes 'cairn/devices/cairn' resolves to no file]",
+      "how": "the tester's gate logs, /home/akien/.cairn/logs/tester/0/20261214.213138.041024.TesterShim.bounce_sent.json"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "~/.cairn/reseal-yellow.jsonl's last line is 2026-12-14T09:32:41; the 10:33 run left none, and what failed in cairn/devices/cairn is recorded nowhere",
+      "how": "tail of ~/.cairn/reseal-yellow.jsonl, and tiers._run read at house main: the ticketer call precedes open(home / record, 'a')"
+    }
+  ],
+  "writes_to": [
+    "cairn/devices/tester/proofs/test_a_tier_run_that_raises_after_its_last_component_still_records.py",
+    "cairn/devices/tester/validations/test_a_tier_run_that_raises_after_its_last_component_still_records.json"
+  ]
+}
