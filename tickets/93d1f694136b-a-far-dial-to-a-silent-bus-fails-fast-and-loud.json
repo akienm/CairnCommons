@@ -1,0 +1,60 @@
+{
+  "id": "93d1f694136b",
+  "title": "a far dial to a silent bus fails fast and loud",
+  "owning_intention": "cairn/tools/bus_client/intention+why.json",
+  "intention": "a far dial to a silent bus fails fast and loud.",
+  "why": "RemoteBus('akienyoga9i.local:7419').stats() from akiendelllinux did not raise within 120 s (outer timeout killed it); a raw TCP connect to the same port times out at 15 s (SYN unanswered)",
+  "traces_to": "Law 7 (errors are loud at diagnostic surfaces)",
+  "how": "remote._dial: a host:port home dials with a short connect bound (seconds, its own constant) passed to tls.dial / socket.create_connection, separate from the call timeout (_TIMEOUT_S, 900 s) that still bounds the reply wait once connected (settimeout after connect). A connect that times out or is refused raises a named error naming host:port and the connect bound (Law 7: loud at the diagnostic surface). Red-first proof: a listening socket that never accepts (backlog full) or a blackholed address stands in for the silent far bus; the dial must raise the named error inside the connect bound, and a slow reply over an accepted connection still arrives inside the call bound.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a far home whose host never answers the connect raises a named error naming host:port and the connect bound, within seconds, not after the 900 s call timeout",
+      "writes_to": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/proofs/test_a_far_dial_to_a_silent_bus_fails_fast_and_loud.py"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/tls.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "once a far connection is open, the reply wait is still bounded by the call timeout, so a slow reply inside that bound arrives",
+      "writes_to": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/proofs/test_a_far_dial_to_a_silent_bus_fails_fast_and_loud.py"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the connect bound is its own constant beside _TIMEOUT_S, never the call timeout",
+    "local homes (bus.sock, loopback port) are unchanged"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/bus_client/remote.py",
+      "cairn/tools/bus_client/proofs/test_a_far_dial_to_a_silent_bus_fails_fast_and_loud.py",
+      "cairn/tools/bus_client/validations/test_a_far_dial_to_a_silent_bus_fails_fast_and_loud.json"
+    ],
+    "out": [
+      "every other component",
+      "host settings, firewall and pins (Akien's)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-14",
+      "saw": "RemoteBus('akienyoga9i.local:7419').stats() from akiendelllinux did not raise within 120 s (outer timeout killed it); a raw TCP connect to the same port times out at 15 s (SYN unanswered)",
+      "how": "a stats/list probe over RemoteBus, and remote._dial read at house main: it hands the call timeout (_TIMEOUT_S = 900 s) to tls.dial's socket.create_connection; record /home/akien/.akien/temp/fpx/hourly/xbox_measurement.json"
+    }
+  ]
+}
