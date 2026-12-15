@@ -1,0 +1,60 @@
+{
+  "id": "b4eac45bcf4d",
+  "title": "the wired-release to idle-exit path loses the race intermittently",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "the wired-release to idle-exit path loses the race intermittently — fixed, so it holds every time.",
+  "why": "1 red in 4 runs: the 15:01 reseal (fb79536da) failed 'the bus did not exit within 33s' after 'driver: armed wired' / 'driver: released wired'; three reruns 2026-12-14 evening were green (4 passed in 54 s each), each with the hourly holding the tier lock (load ~4.2). Bus code unchanged since b8f9cff14 (2026-12-13); green at 04:42",
+  "traces_to": "Law 9 (green is earned): a tooth that passes most runs has not earned green",
+  "how": "In mode 'wired' the proof's driver holds the echo by spec, releases it (process._by_spec.clear()) after 3*N, and the bus did not exit within 33 s, once in 4 runs. First falsifier step at sail: a loop of reruns of test_nothing_standing_is_lost_across_an_idle_exit in mode 'wired' (n>=20) to measure the rate, then read the bus's idle predicate for what 'a shim held by spec and wired' reads after the spec map is cleared (the subscription, the wired flag, a held thread) and fix the bus so the release is seen. If the measured cause is the driver's release, not the bus, the release in the proof's driver is corrected instead and the ticket says so.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "after a wired shim held by spec is released, a scratch bus with nothing else standing exits 'idle' within the proof's bound on every run of a measured loop (n>=20), not most runs",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the other standing guards (connection, in flight, asked, pending) and the live bus's never-idle tooth stay green",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "a race is a bug, not a flake (orchestrator 2026-12-14; Law 9)",
+    "no tooth touches the live bus or live table"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/server.py",
+      "cairn/devices/cairn/machines/bus/bus.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_scratch_bus_with_no_caller_ends_itself.py",
+      "cairn/devices/cairn/machines/bus/validations/test_a_scratch_bus_with_no_caller_ends_itself.json"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-14",
+      "saw": "1 red in 4 runs: the 15:01 reseal (fb79536da) failed 'the bus did not exit within 33s' after 'driver: armed wired' / 'driver: released wired'; three reruns 2026-12-14 evening were green (4 passed in 54 s each), each with the hourly holding the tier lock (load ~4.2). Bus code unchanged since b8f9cff14 (2026-12-13); green at 04:42",
+      "how": "the validation's stdout_tail at fb79536da, and busx3.sh: three runs through bin/cairn test --exec; record /home/akien/.akien/temp/fpx/hourly/busx3.out"
+    }
+  ]
+}
