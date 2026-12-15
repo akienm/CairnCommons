@@ -1,0 +1,179 @@
+{
+  "ticket": "b4eac45bcf4d",
+  "at": "2026-12-15T03:24:41+00:00",
+  "ran": true,
+  "model": "claude-haiku-4-5-20251001",
+  "reads": 3,
+  "meta": [
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.16711389999999998,
+      "duration_ms": 51693,
+      "is_error": false,
+      "session_id": "c60715a2-e7e5-424e-9c43-bf51b28b90cf",
+      "duration_api_ms": 51398,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8689,
+        "cache_creation_input_tokens": 68713,
+        "output_tokens": 5762,
+        "thinking_tokens": 5525
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.18523489999999998,
+      "duration_ms": 93133,
+      "is_error": false,
+      "session_id": "c86fbc31-c85a-409f-8633-06f5ca9cb57a",
+      "duration_api_ms": 92866,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 8689,
+        "cache_creation_input_tokens": 68906,
+        "output_tokens": 9309,
+        "thinking_tokens": 8804
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.0853335,
+      "duration_ms": 134108,
+      "is_error": false,
+      "session_id": "8721351d-a48e-4ed7-8e28-d79a5d8862b1",
+      "duration_api_ms": 133818,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 77595,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 15513,
+        "thinking_tokens": 15236
+      }
+    }
+  ],
+  "outline_path": "/home/akien/dev/src/cairn/cairn/devices/cairn/requirements",
+  "outline_sha256": "01cac040fc852a845fe79fa9ecf2c19e2946af95501113b61ce8eba68a1cf326",
+  "ticket_sha256": "cb405251b0d2399c092a95a14a549bbdd599766fee4455e28c19d43ddfc7d7b9",
+  "touches": [
+    {
+      "number": "5.5",
+      "text": "bus (machine)"
+    },
+    {
+      "number": "5.5.1",
+      "text": "PURPOSE: The message passing system devices talk through."
+    },
+    {
+      "number": "5.5.2",
+      "text": "WHY: The more of our messaging goes over the bus, the better we follow encapsulation (RULE 1), and that is known to be good for Claude: it cuts the complexity of the system to one part at a time, and with the global view in this outline, a section can be read and compared to its code without a lot of extra noise."
+    },
+    {
+      "number": "5.5.3",
+      "text": "INTENTION:"
+    },
+    {
+      "number": "5.5.3.2",
+      "text": "Every part is its own process: the bus, each shim, each device, the ground loop. Any one can be stopped and restarted alone while the rest run on. WHY: a self-modifying system needs that."
+    },
+    {
+      "number": "5.5.3.4",
+      "text": "Messages sit in a SMALL buffer in memory. WHY: in memory is faster."
+    },
+    {
+      "number": "5.5.3.4.1",
+      "text": "A message nobody picks up within n milliseconds is pushed out of the buffer to the database, into a table that is just a table of messages. That table is the bus's exception to the memory model (4.3.1.5): it is not learning, and the buffer in front of it is what keeps the bus fast."
+    },
+    {
+      "number": "5.5.3.4.2",
+      "text": "Mail goes to the bus, and from the bus to the shims. If the bus has to start a shim to deliver, it may hold that mail in a transient tree (4.3.2) until the shim is up. That is mail waiting on a wake; 5.5.3.4.1 is mail nobody picked up."
+    },
+    {
+      "number": "5.5.3.9",
+      "text": "A shim waking its device never takes more than 60 s. A sync caller waits at most 60 s for the wake, then gets \"not now\" back; a wake that misses 60 s is a trouble. 600 s is the limit for an inference call to come back, not for a wake."
+    },
+    {
+      "number": "5.5.4",
+      "text": "TOOLS: base, public_feed, scratch_bus (2.3.7.1.4). VERBS: none."
+    },
+    {
+      "number": "5.6",
+      "text": "ground_loop (machine): the heartbeat"
+    },
+    {
+      "number": "5.6.4",
+      "text": "INTENTION:"
+    },
+    {
+      "number": "5.6.4.6",
+      "text": "Beat interval is a setting, 60 s for now, expected to go a lot faster (under a second) now that nothing heavy hangs off it. So the scheduler fires an entry whose time fell since the last beat, not one that equals the beat's minute: any beat length fires each entry exactly once."
+    },
+    {
+      "number": "5.8.3.2.4",
+      "text": "A device may declare an idle time; the shim stops it after that long unused, and the next message wakes it again. With none declared it runs until `stop`. WHY: idle costs memory, not CPU, so the librarian, slow to load, stays warm for hours, while something cheap can stop after a minute."
+    },
+    {
+      "number": "9.4.2",
+      "text": "tester"
+    },
+    {
+      "number": "9.4.2.3.7",
+      "text": "Test tiers: commit, hourly, daily and weekly. Each tier runs only what it must, so a commit needs only its own proofs and the long runs wait for the long tiers; nothing runs just in case."
+    },
+    {
+      "number": "9.4.2.3.7.6",
+      "text": "A red is first a question: is the code wrong, or is the tooth measuring the wrong thing? An LLM reads the work against the component's why, the tooth's why and CP1-CP6, because even the Laws rest finally on the core principles. Either the code or the tooth changes, and a tooth change carries that decision in the same act (corrosion, 17.11.6). A tooth a hollow build could pass is worthless at every tier (Law 8)."
+    },
+    {
+      "number": "5.3.5",
+      "text": "There is no central supervisor. Each part starts what it needs by trying to use it: sending a message starts the bus if it is down, a message arriving wakes its shim, the shim wakes its device. Many very small supervisors, each one detect-and-start. WHY: a supervisor is one more thing to keep up, and the system must come up from any part that is touched."
+    },
+    {
+      "number": "5.3.5.4",
+      "text": "A wake waits until the part answers, at most 60 s (5.5.3.9). Repeated failures back off, then file a trouble (5.8.3.2.2), so a crash loop cannot spin."
+    },
+    {
+      "number": "2.3.7.1.4",
+      "text": "Scratch bus: a proof needs a bus it controls (a real store, stub devices, nobody live listening), so the cairn device publishes scratch_bus, the way db_domain's client carries scratch()."
+    },
+    {
+      "number": "5.5.3.11",
+      "text": "Transport: as fast as we can make it, settled by measuring on this box, not by choosing. Inside a Linux box the bus is our own small broker on Unix sockets, routing by name (measured 50 µs a round trip, against 110 for Postgres NOTIFY and 250 for NATS). Between boxes, and on Windows (Python there has no AF_UNIX), it is TCP, speaking TLS with pinned certificate fingerprints checked both ways; cairn install makes each box's certificate. WHY TLS: no tunnel, nothing extra to set up."
+    },
+    {
+      "number": "9.4.2.3",
+      "text": "INTENTION:"
+    },
+    {
+      "number": "9.4.2.3.3",
+      "text": "Seals: one current validation per proof, beside the proof. A seal holds while the code it measured is unchanged."
+    },
+    {
+      "number": "9.4.2.3.4",
+      "text": "A timed-out run is its own outcome, not red."
+    },
+    {
+      "number": "9.4.2.3.7.1",
+      "text": "Commit: the proofs of the component the ticket changed, since RULE 1 bounds a change to its component. Passing them puts the component in service, yellow: proven where it changed, not yet measured against what depends on it. In service needs only the best we can do now: 80% trust."
+    },
+    {
+      "number": "9.4.2.3.7.5",
+      "text": "Reds don't get lost. Each run writes a ticket for every new red it finds and every orphaned file it sees, unless one is already open for it. A red seen in passing gets the same treatment. Every red and every orphaned file is fixed; one unrelated to the work in hand is ticketed, and once it is, that crossing can go ahead."
+    }
+  ],
+  "conflicts": [],
+  "open_questions": [],
+  "unresolved": [
+    "Law 9",
+    "RULE 1"
+  ],
+  "questions_opened": [],
+  "questions_already_open": [],
+  "questions_already_answered": [],
+  "misquoted": []
+}
