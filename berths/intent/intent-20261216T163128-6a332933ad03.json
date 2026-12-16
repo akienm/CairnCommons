@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Option A, raising a trouble on a cycle, needs a human to break it, and Akien's review time is the scarce resource. Releasing one peer alone does not work either: it stalls at PROVED on the other's red proof while the other stays parked. Dropping cycle peers on both sides is the smallest rule that drains the cycle.",
+      "hidden_assumption": "That each peer's build greens its own red-first proof. That is what a red-first proof is for, and when it does not happen, the PROVED exit gate still refuses the crossing.",
+      "prior_art": "6e39b0ae47eb built the park and _release_parks in gate.py, and transitions.red_first_in_the_way is the public blocker reader this composes. Nothing in gate.py or transitions.py walks for a cycle (grep for 'cycle' finds none in either).",
+      "real_collision": "None. 6e39b0ae47eb's rule keeps a ticket from spending a build that a red it cannot green would block at PROVED. A cycle peer's red is greened by the peer's own build, so the case that rule guards against does not arise."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, in a fixture replaying 83eb and bf5b (both tickets write one component, each with its own red-first proof sealed red there), the first BUILDME ask crosses with cycle_peers naming the other and no park; a park written before the fix is released when its peer crosses; a one-way block still parks. Wrong intent if a cycle peer crossing BUILDME leaves a red that no build of either ticket can green.",
+    "from_idea": "none, because it is the follow-up to ticket 6e39b0ae47eb, whose parks deadlocked on 83eb0e01ec78 and bf5bc0caa322 on 2026-12-16; the orchestrator ranked it first",
+    "how": "In gate.py, at the BUILDME branch of _run, after transitions.red_first_in_the_way(tid) names the blockers, walk the in-the-way graph from each named ticket (red_first_in_the_way of that ticket, then of the tickets it names, with a visited set). A blocker whose walk reaches tid is a cycle peer and is dropped from in_way. If nothing is left, the crossing goes ahead and its reply carries cycle_peers. _release_parks applies the same rule: a behind-ticket that is not PROVED still releases the park when it is a cycle peer of the parked ticket. A one-way block parks exactly as 6e39b0ae47eb built it.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Outline 19.8 (a busy gate queues, it does not refuse), and Law 4: the deadlock was cleared by hand, so the rule that queues must hold on a cycle by physics. Extends 6e39b0ae47eb.",
+    "what": "When two or more tickets each stand in the others' way with a red-first proof, clearance does not park any of them: a red-first proof whose ticket sits on the same wait-cycle as the asking ticket does not count as in its way, so each crosses into BUILDME and its build greens its own proof."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "A wait rule over red-first proofs needs a cycle rule: each red-first proof waits on its own build, so two tickets sharing a component can each wait on the other forever."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "f8c414ce26df",
+  "skill": "intent",
+  "title": "When two or more tickets each stand in the others' way with a red-first proof, clearance does not park any of them: a re",
+  "trace_id": "4bf0c294c4a9",
+  "when": "2026-12-16T16:31:28.275503"
+}

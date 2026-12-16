@@ -1,0 +1,94 @@
+{
+  "id": "c8ccb2a192e6",
+  "title": "a red-first wait-cycle parks no peer",
+  "owning_intention": "cairn/devices/codemother/machines/clearance/intention+why.json",
+  "intention": "When two or more tickets each stand in the others' way with a red-first proof, clearance does not park any of them: a red-first proof whose ticket sits on the same wait-cycle as the asking ticket does not count as in its way, so each crosses into BUILDME and its build greens its own proof.",
+  "why": "Measured 2026-12-16: 83eb0e01ec78 and bf5bc0caa322 both write cairn/tools/base, and each carried a red-first proof there sealed red. Clearance answered 83eb 'queued behind bf5bc0caa322' and bf5b 'queued behind 83eb0e01ec78', and both parks stood in codemother's clearance/parked/. Neither can reach PROVED while the other is parked, so the queue 6e39b0ae47eb built deadlocks on a cycle. Both voyages were landed only by re-keying their PROVES by hand. The park rule has no cycle handling.",
+  "traces_to": "Outline 19.8 (a busy gate queues, it does not refuse), and Law 4: the deadlock was cleared by hand, so the rule that queues must hold on a cycle by physics. Extends 6e39b0ae47eb.",
+  "how": "In gate.py, at the BUILDME branch of _run, after transitions.red_first_in_the_way(tid) names the blockers, walk the in-the-way graph from each named ticket (red_first_in_the_way of that ticket, then of the tickets it names, with a visited set). A blocker whose walk reaches tid is a cycle peer and is dropped from in_way. If nothing is left, the crossing goes ahead and its reply carries cycle_peers. _release_parks applies the same rule: a behind-ticket that is not PROVED still releases the park when it is a cycle peer of the parked ticket. A one-way block parks exactly as 6e39b0ae47eb built it.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "in a fixture replaying 83eb and bf5b (X and Y at TICKETME both write comp, and comp holds a red-first proof for each, sealed red), clearance asked to cross X into BUILDME crosses it, not queued, its reply names cycle_peers [Y], and no park file stands",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_red_first_cycle_parks_no_peer.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_red_first_cycle_parks_no_peer.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/tools/base/transitions.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "in the same world with X already parked behind [Y] (the park the deadlock left), Y's BUILDME crosses, and in that settle X's park is released: X crosses into BUILDME, X's asker gets the crossing reply to its own envelope, and the park file is gone",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_red_first_cycle_parks_no_peer.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_red_first_cycle_parks_no_peer.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a one-way block still parks: X asked into BUILDME behind Y's red-first, with no red-first of X where Y writes, is answered queued:true behind [Y] with no cycle_peers",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_red_first_cycle_parks_no_peer.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_red_first_cycle_parks_no_peer.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "a three-ticket cycle (X's way blocked by Y, Y's by Z, Z's by X) crosses X into BUILDME with cycle_peers [Y], and the walk ends",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_red_first_cycle_parks_no_peer.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_red_first_cycle_parks_no_peer.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "compose transitions.red_first_in_the_way as published; transitions.py is not edited",
+    "cairn/devices/codemother/machines/clearance/proofs/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.py stays green unchanged",
+    "the walk carries a visited set, so it ends on any graph",
+    "every tooth runs in a scratch world over its own instance root, never the live parked/ directory"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/clearance/gate.py",
+      "cairn/devices/codemother/machines/clearance/proofs/test_a_red_first_cycle_parks_no_peer.py",
+      "cairn/devices/codemother/machines/clearance/validations/test_a_red_first_cycle_parks_no_peer.json"
+    ],
+    "out": [
+      "cairn/tools/base/transitions.py",
+      "cairn/devices/codemother/machines/clearance/proofs/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.py",
+      "cairn/devices/cc",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "clearance answered 83eb0e01ec78 'queued behind bf5bc0caa322' and bf5bc0caa322 'queued behind 83eb0e01ec78'; parked/83eb0e01ec78.json and parked/bf5bc0caa322.json both stood under ~/.cairn/devices/codemother/0/machines/clearance/parked/",
+      "how": "sail.py cross output for each ticket, and ls of the parked directory"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "gate.py _release_parks skips a park while any behind-ticket is not PROVED, with no cycle test",
+      "how": "sed -n 297,322p cairn/devices/codemother/machines/clearance/gate.py"
+    }
+  ]
+}
