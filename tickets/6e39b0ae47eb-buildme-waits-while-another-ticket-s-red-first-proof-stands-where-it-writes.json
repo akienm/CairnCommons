@@ -1,19 +1,19 @@
 {
   "id": "6e39b0ae47eb",
-  "title": "BUILDME waits while another ticket's red-first proof stands where it writes",
+  "title": "a BUILDME waits its turn behind another ticket's red-first proof where it writes",
   "owning_intention": "cairn/tools/base/intention+why.json",
-  "intention": "A ticket's BUILDME crossing is refused while a proof sealed red under another open ticket's PROVES stands in a component the ticket writes, and the refusal names that ticket as the one to land first.",
-  "why": "Measured 2026-12-16: b346504188e2 built, sealed and hollow-sealed, then its PROVED crossing was refused. b346 writes the outline, so component_color inspected device cairn, where 1ca434d1d73e's deliberate red-first proof (test_a_queued_tier_ask_stays_open_until_its_run_answers.py, sealed red 2026-12-15 at 23a155c18) stood. b346 waited until 1ca4 was built and PROVED. The orchestrator reports the same shape on 2026-10-12: 86423bb5f054's red-first proof blocked 0dbc830e58d2's PROVED at cairn/tools/base. Both times the block surfaced only after the second ticket had spent its whole build.",
-  "traces_to": "Law 1 (the resolver is spent on the novel: a build that cannot cross is spent for nothing) and Law 4 (the order 'one red-first in flight per component' is prose until a gate holds it). It moves the PROVED refusal component_color already makes to the BUILDME entry; it narrows nothing.",
-  "how": "In cairn/tools/base/transitions.py add a function red_first_in_the_way(ticket) and a sixth lane in inspect_entry, `no_other_tickets_red_first_stands_where_it_writes`. It reads the owner (the directory of the ticket's owning_intention) plus written_components(ticket). For each component it reads validations/*.json (the last entry, the same shape the tester seals). A seal whose verdict is red, whose proof (proofs/<stem>.py) declares in PROVES a ticket id other than this one (cairn.tools.proof_coverage.declared, imported at call time), and whose declaring ticket is not at PROVED, becomes one finding: the component, the proof, the declaring ticket, and the sentence 'land <id> first; its red-first proof reds this component at PROVED'. A red proof this ticket's PROVES or fixes names is not a finding. The lane runs beside the other five and every finding is named in one pass.",
+  "intention": "A ticket's BUILDME ask at clearance, while a proof sealed red under another open ticket's PROVES stands in a component the ticket writes, is taken and queued behind that ticket, and crosses in turn once that ticket is PROVED; it is never refused for it.",
+  "why": "Measured 2026-12-16: b346504188e2 built, sealed and hollow-sealed, then its PROVED crossing was refused. b346 writes the outline, so component_color inspected device cairn, where 1ca434d1d73e's deliberate red-first proof (test_a_queued_tier_ask_stays_open_until_its_run_answers.py, sealed red 2026-12-15 at 23a155c18) stood. b346 waited until 1ca4 was built and PROVED. The orchestrator reports the same shape on 2026-10-12: 86423bb5f054's red-first proof blocked 0dbc830e58d2's PROVED at cairn/tools/base. Both times the block surfaced only after the second ticket had spent its whole build. Outline 19.8 (Akien, open-a7512c680eee, 2026-12-14): a busy gate queues, it does not refuse; the outline check of 2026-12-16 (open-a79c46bcf337) held the first cast, a refusing lane, to it.",
+  "traces_to": "Law 1 (a build that cannot cross is spent for nothing), Law 4 (the order is prose until a gate holds it), and outline 19.8 (a busy gate queues). It narrows no red: component_color at PROVED is untouched.",
+  "how": "In cairn/tools/base/transitions.py add red_first_in_the_way(ticket) -> list of {component, proof, ticket}: for the owner (the directory of owning_intention) plus written_components(ticket), read each validations/*.json last entry; a red verdict whose proofs/<stem>.py declares in PROVES (cairn.tools.proof_coverage.declared, imported at call time) a ticket other than this one, and whose ticket's .state.json cursor is not PROVED, is one entry. It is not an inspect_entry lane: the entry lanes are unchanged. In cairn/devices/codemother/machines/clearance/gate.py, before _run crosses a BUILDME, ask red_first_in_the_way; if it names tickets, park the envelope keyed by them and reply at once {accepted: true, queued: true, behind: [ids], reason: 'waits for <id> to reach PROVED; its red-first proof reds <component> at PROVED'}. When _settle lands a PROVED crossing, re-put every parked envelope whose blockers are now all PROVED on the gate's fifo, so it crosses in turn and its asker gets the crossing's reply. In cairn/devices/cc/scripts/sail.py, a reply with queued true and behind set prints 'queued behind <ids>' and exits 0 without reading it as a failed crossing.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "in a fixture repo and commons, ticket X at TICKETME writing component C, where C holds a proof sealed red whose PROVES names ticket Y at BUILDME, gets a finding from inspect_entry's lane no_other_tickets_red_first_stands_where_it_writes naming C, the proof and Y",
+      "claim": "in a fixture repo and commons, red_first_in_the_way(X) names component C, the red proof and ticket Y when C (written by X) holds a proof sealed red whose PROVES names Y at BUILDME; it names nothing when Y is PROVED, when the proof's PROVES names X, or when the red stands in a component X does not write",
       "writes_to": [
         "cairn/tools/base/transitions.py",
-        "cairn/tools/base/proofs/test_buildme_waits_while_another_tickets_red_first_stands.py",
-        "cairn/tools/base/validations/test_buildme_waits_while_another_tickets_red_first_stands.json"
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.json"
       ],
       "reads": [
         "cairn/tools/base/transitions.py"
@@ -22,78 +22,69 @@
     },
     {
       "n": 2,
-      "claim": "the same fixture with Y's cursor at PROVED, or with the red proof's PROVES naming X, gives no finding",
+      "claim": "clearance asked to cross X into BUILDME while Y's red-first stands replies queued:true with behind:[Y], X's cursor is unmoved, and nothing is refused",
       "writes_to": [
-        "cairn/tools/base/transitions.py",
-        "cairn/tools/base/proofs/test_buildme_waits_while_another_tickets_red_first_stands.py",
-        "cairn/tools/base/validations/test_buildme_waits_while_another_tickets_red_first_stands.json"
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.json"
       ],
-      "reads": [],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py"
+      ],
       "after": [
         1
       ]
     },
     {
       "n": 3,
-      "claim": "a red proof in a component X does not write gives no finding, and inspect_entry still returns the five existing lanes beside the new one",
+      "claim": "when Y's PROVED crossing settles at clearance, X's parked BUILDME crosses in turn and X's asker gets the crossing's reply",
       "writes_to": [
-        "cairn/tools/base/proofs/test_buildme_waits_while_another_tickets_red_first_stands.py",
-        "cairn/tools/base/validations/test_buildme_waits_while_another_tickets_red_first_stands.json"
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.json"
       ],
-      "reads": [],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py"
+      ],
       "after": [
-        1
+        2
       ]
     },
     {
       "n": 4,
-      "claim": "transitions publishes ENTRY_LANES, the lane names in order, and inspect_entry's identities equal it; the three proofs that hard-counted five lanes or named the last lane (rehearsal test_the_entry_gate_lists_five_lanes_and_the_rehearsal_lane_is_retired, base test_the_rehearsal_lane_is_retired, build_inspector test_buildme_rides_the_outline_check) assert names == list(ENTRY_LANES) and membership of their own lane instead, so a later lane change reds none of them",
+      "claim": "sail.py cross reading a queued reply with behind set prints 'queued behind <ids>' and exits 0",
       "writes_to": [
-        "cairn/tools/base/transitions.py",
-        "cairn/machines/rehearsal/proofs/test_rehearsal.py",
-        "cairn/machines/rehearsal/validations/test_rehearsal.json",
-        "cairn/tools/base/proofs/test_the_rehearsal_lane_is_retired.py",
-        "cairn/tools/base/validations/test_the_rehearsal_lane_is_retired.json",
-        "cairn/devices/codemother/machines/build_inspector/proofs/test_buildme_rides_the_outline_check.py",
-        "cairn/devices/codemother/machines/build_inspector/validations/test_buildme_rides_the_outline_check.json"
+        "cairn/devices/cc/scripts/sail.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.json"
       ],
       "reads": [
-        "cairn/tools/base/transitions.py",
-        "cairn/machines/rehearsal/proofs/test_rehearsal.py",
-        "cairn/tools/base/proofs/test_the_rehearsal_lane_is_retired.py",
-        "cairn/devices/codemother/machines/build_inspector/proofs/test_buildme_rides_the_outline_check.py"
+        "cairn/devices/cc/scripts/sail.py"
       ],
       "after": [
-        1
+        2
       ]
     }
   ],
   "constraints": [
-    "component_color and the PROVED gate are not touched",
-    "proof_coverage is imported at call time inside the new function",
-    "the proof builds its fixture repo and commons in a scratch dir and touches no live ticket",
-    "the lane count lives in one place, transitions.ENTRY_LANES; no proof hard-counts lanes or names the last one",
-    "on a fixture ticket with no bounds and no owning_intention the new lane gives no finding, so sorted's test_sorted_door tooth 28 (intent+sorted lacks in one raise) reads as before",
-    "the three teeth are resealed in the same land as the build, so no proof reds on the next run"
+    "inspect_entry's lanes and component_color are not touched; no proof's lane count changes",
+    "proof_coverage is imported at call time inside red_first_in_the_way",
+    "parked envelopes live in the gate process; a codemother restart drops them and the asker re-asks, a stated bound, not a loss of record (the ticket's cursor never moved)",
+    "the proof builds its fixture repo and commons in a scratch dir and touches no live ticket"
   ],
   "bounds": {
     "in": [
       "cairn/tools/base/transitions.py",
-      "cairn/tools/base/proofs/test_buildme_waits_while_another_tickets_red_first_stands.py",
-      "cairn/tools/base/validations/test_buildme_waits_while_another_tickets_red_first_stands.json",
-      "cairn/machines/rehearsal/proofs/test_rehearsal.py",
-      "cairn/machines/rehearsal/validations/test_rehearsal.json",
-      "cairn/tools/base/proofs/test_the_rehearsal_lane_is_retired.py",
-      "cairn/tools/base/validations/test_the_rehearsal_lane_is_retired.json",
-      "cairn/devices/codemother/machines/build_inspector/proofs/test_buildme_rides_the_outline_check.py",
-      "cairn/devices/codemother/machines/build_inspector/validations/test_buildme_rides_the_outline_check.json"
+      "cairn/devices/codemother/machines/clearance/gate.py",
+      "cairn/devices/cc/scripts/sail.py",
+      "cairn/devices/codemother/machines/clearance/proofs/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.py",
+      "cairn/devices/codemother/machines/clearance/validations/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.json"
     ],
     "out": [
-      "cairn/devices/codemother/machines/clearance",
+      "cairn/devices/codemother/machines/build_inspector",
+      "cairn/devices/codemother/machines/clearance/clearance.py",
       "cairn/tools/proof_coverage",
-      "every other component",
-      "cairn/devices/codemother/machines/build_inspector/inspector.py",
-      "skills/sorted"
+      "every other component"
     ]
   },
   "measured": [
@@ -111,6 +102,11 @@
       "when": "2026-12-16",
       "saw": "three proofs pin the lane count: test_rehearsal.py:416 and test_the_rehearsal_lane_is_retired.py:83 assert len(names) == 5, test_buildme_rides_the_outline_check.py:100 asserts len(names) == 5 and names[-1] == LANE; sorted's tooth 28 checks a method subset and is robust",
       "how": "grep -rn 'len(names) == 5' over proofs, and sed of each tooth on akiendelllinux"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "clearance's gate already holds a FIFO (queueme puts, _work settles in turn) and replies by reply_to; sail.py reads got['queued'] and reply['workflow'] at line 213",
+      "how": "sed -n 220,320p cairn/devices/codemother/machines/clearance/gate.py; grep -n queued cairn/devices/cc/scripts/sail.py"
     }
   ]
 }
