@@ -3,7 +3,7 @@
   "title": "the scheduled full test run is daily at 23:00, not hourly",
   "owning_intention": "cairn/devices/cairn/intention+why.json",
   "intention": "Cairn's list asks the tester for one full run (run-every-proof) daily at 23:00 local as its own entry; the hourly entry is gone and sleep no longer carries the daily ask.",
-  "why": "Measured 2026-12-15: the hourly never finished inside its hour. Of the 10 runs 12-13..12-15 in ~/.cairn/reseal-yellow.jsonl, the shortest took 1.75 h and the longest 5.62 h, and they ran back to back, so the tier lock never freed and lands queued behind it. The daily that was meant to catch the rest never ran: it rides the sleep cycle's mint (device.py _handle_sleep_cycle), and grep over ~/.cairn finds no run-every-proof or daily-tier record. That is the lived symptom behind Akien's 2026-12-15 words: \"i think this hourly thing is not working. we should perhaps do dailies not hourlies\" and \"we can start those at 11pm\" (~/.akien/design/answered.md, 2026-12-15).",
+  "why": "Measured 2026-12-15: the hourly never finished inside its hour. Of the 10 runs 12-13..12-15 in ~/.cairn/reseal-yellow.jsonl, the shortest took 1.75 h and the longest 5.62 h, and they ran back to back, so the tier lock never freed and lands queued behind it. The daily that was meant to catch the rest rides the sleep cycle's mint (device.py _handle_sleep_cycle) and fires unreliably, on sleep's overrides and the hourly's lock rather than its own clock. Sleep asked it three times (2026-12-14 00:03, 12-14 23:00 and 12-15 23:00 MST). The first two were refused ResealYellowBusy because an hourly run held the tier lock. The third ran, the first run-every-proof ever (cd40ac53f08a commits from 23:11), only because the hourly's 23:00 slot had been advanced away by hand. And sleep itself fired at 23:00 only because an unreadable librarian source left recent interaction unable to override the clock. That is the lived symptom behind Akien's 2026-12-15 words: \"i think this hourly thing is not working. we should perhaps do dailies not hourlies\" and \"we can start those at 11pm\" (~/.akien/design/answered.md, 2026-12-15).",
   "traces_to": "outline 9.4.2.3.7.2 (as folded, Q#342 and 2026-12-15); Law 3",
   "how": "schedule.json: replace test-tier-hourly with test-tier-daily (cadence daily@23:00, verb ask-tester-run-every-proof). device.py: add the verb ask-tester-run-every-proof -> self._ask_tester('run-every-proof', 'daily', envelope); drop the daily ask from _handle_sleep_cycle mint. Keep ask-tester-reseal-yellow as a verb (on demand). Rewrite the two list proofs to the new entry; the reseal carries --ruling 5f010cd07eae.",
   "outcomes": [
@@ -78,13 +78,18 @@
     },
     {
       "when": "2026-12-15",
-      "saw": "no run-every-proof or daily-tier run record anywhere in ~/.cairn",
-      "how": "grep -rl --include=*.jsonl run-every-proof ~/.cairn (only codemother feedback records hit)"
+      "saw": "sleep asked the tester for run-every-proof three times, 2026-12-14 00:03, 12-14 23:00 and 12-15 23:00 MST; the first two were refused ResealYellowBusy (the hourly held ~/.cairn/reseal-yellow.lock). The first-cut reading 'no record anywhere' grepped *.jsonl only and missed the device logs",
+      "how": "grep -l '\"daily\"' ~/.cairn/logs/cairn/0/*tester_asked*; troubles tester-refused-the-daily-tier at ~/.cairn/logs/cairn/0/20261214.070310.907074.CairnDevice.raise_trouble.json and 20261215.071444.577449.CairnDevice.raise_trouble.json"
     },
     {
       "when": "2026-12-15",
       "saw": "last_fired: sleep and test-tier-hourly both at 18:00, weekly at 12-13 02:00",
       "how": "~/.cairn/devices/cairn/0/scheduler/last_fired.json"
+    },
+    {
+      "when": "2026-12-15",
+      "saw": "the 23:00 daily ran (cd40ac53f08a run-every-proof commits from 23:11: bin, aider_shim, cairn device) after the hourly's last_fired was advanced to 23:00 by hand; sleep was due by the clock only because \"unread source(s) ['librarian'] cannot tell interaction to override it\" (last activity 20:24 MST, inside the 3 h quiet threshold)",
+      "how": "~/.cairn/devices/cairn/0/machines/sleep_cycle/pulse.json (at 06:00:34Z, its why); git log --grep run-every-proof in cairn; ~/.akien/temp/fpx/hourly/last_fired_advances.log"
     }
   ]
 }
