@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Sweep tables named bus_proc_<deadpid>_* with no row (the orchestrator's first shape): smaller, but it reds tooth 6 of 201a37bf1613. Fixing only the bus's late _ensure: the caller is not identified, and any other companion creator has the same race.",
+      "hidden_assumption": "That only the minter's own process can re-create a scratch name (the pid and the stamp are in the name), so once the minter is dead the tombstone can go.",
+      "prior_art": "201a37bf1613 built the scratch registry and sweep; b69e5c658b1c closed one late-_ensure path (serve's backlog thread). Neither remembers a dropped name.",
+      "real_collision": "None: tooth 6 keeps its meaning (no name predicate); the exit tooth reads is_scratch, which ignores tombstones."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when cairn/devices/db_domain/tools/client/proofs/test_a_dropped_scratch_name_cannot_be_reborn.py runs green twice through bin/cairn test and cairn/devices/db_domain/proofs/test_scratch_cannot_outlive_its_process.py stays green. Wrong intent if a dropped scratch name should be re-creatable by its own process.",
+    "from_idea": "none, because the intent is the orchestrator's 2026-12-16 F3 follow-up, measured at cairn/devices/db_domain/tools/client/store.py sweep_scratch",
+    "how": "In cairn/devices/db_domain/tools/client/store.py: cairn_scratch gains a nullable dropped_at column (added idempotently in _ensure_scratch_registry). _drop_scratch_family sets dropped_at=now() on each family row BEFORE drop_table, instead of deleting the row. is_scratch, scratch_rows and register_scratch_companion read only rows with dropped_at IS NULL; a new scratch_tombstones() reads the rest. create_owned_table, inside one transaction, selects the name's cairn_scratch row FOR SHARE and raises OwnershipError naming the table and its minter pid when dropped_at is set, then runs CREATE and the owner INSERT in that same transaction, so a drop's tombstone UPDATE serializes against a concurrent create. sweep_scratch, for every tombstone whose minter is dead (minter_alive on its pid and created), drops the table if one stands under that name (owner row or none) through drop_table, then deletes the tombstone; a live minter's tombstone stays. scratch() inserts its row first, then create_owned_table; a create that raises deletes the row it wrote.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 6 (every table has exactly one owner; an ownerless table is the leak) and Law 4 (the rule that a scratch table cannot outlive its process is enforced by the registry, not by a hand sweep).",
+    "what": "The store keeps a tombstone for every scratch name it drops, refuses loudly to create a table under a tombstone, sweeps any table that stands under a dead minter's tombstone and then reaps the tombstone, and scratch() writes its registry row before it creates its table, so no scratch table can stand without a row."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "the cairn_testing orphan's shape (table standing, no owner row, no scratch row) is exactly a create racing drop_table's DROP-then-DELETE."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "f10bc3a18d60",
+  "skill": "intent",
+  "title": "The store keeps a tombstone for every scratch name it drops, refuses loudly to create a table under a tombstone, sweeps",
+  "trace_id": "32d48a15b790",
+  "when": "2026-12-16T09:02:09.046829"
+}

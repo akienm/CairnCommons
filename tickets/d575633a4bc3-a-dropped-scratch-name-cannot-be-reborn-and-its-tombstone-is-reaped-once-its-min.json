@@ -1,0 +1,130 @@
+{
+  "id": "d575633a4bc3",
+  "title": "a dropped scratch name cannot be reborn, and its tombstone is reaped once its minter is dead",
+  "owning_intention": "cairn/devices/db_domain/tools/client/intention+why.json",
+  "intention": "The store keeps a tombstone for every scratch name it drops, refuses loudly to create a table under a tombstone, sweeps any table that stands under a dead minter's tombstone and then reaps the tombstone, and scratch() writes its registry row before it creates its table, so no scratch table can stand without a row.",
+  "why": "Measured 2026-12-16 (F3): cairn_testing held bus_proc_1766394_1713453607 with no cairn_owned row and no cairn_scratch row, so sweep_scratch (which reads only the registry) could never drop it, and the bus proof test_serve_returns_after_its_threads tooth 3 redded on it until a hand swept it. cairn_testing was born 2026-11-20, after b69e5c658b1c (2026-11-08) joined serve's backlog thread, so a late _ensure after the scratch exit still happens on some path. The shape of the orphan is exactly that race: drop_table DROPs, a late create_owned_table re-creates the table and its owner INSERT does nothing (the old row still stands), then drop_table deletes the owner row. A name-based sweep would close the gap but is forbidden by tooth 6 of 201a37bf1613 (the WRONG INTENT clause: a table named like scratch with no row survives a sweep), so the registry itself must remember the dropped name.",
+  "traces_to": "Law 6 (every table has exactly one owner; an ownerless table is the leak) and Law 4 (the rule that a scratch table cannot outlive its process is enforced by the registry, not by a hand sweep).",
+  "how": "In cairn/devices/db_domain/tools/client/store.py: cairn_scratch gains a nullable dropped_at column (added idempotently in _ensure_scratch_registry). _drop_scratch_family sets dropped_at=now() on each family row BEFORE drop_table, instead of deleting the row. is_scratch, scratch_rows and register_scratch_companion read only rows with dropped_at IS NULL; a new scratch_tombstones() reads the rest. create_owned_table, inside one transaction, selects the name's cairn_scratch row FOR SHARE and raises OwnershipError naming the table and its minter pid when dropped_at is set, then runs CREATE and the owner INSERT in that same transaction, so a drop's tombstone UPDATE serializes against a concurrent create. sweep_scratch, for every tombstone whose minter is dead (minter_alive on its pid and created), drops the table if one stands under that name (owner row or none) through drop_table, then deletes the tombstone; a live minter's tombstone stays. scratch() inserts its row first, then create_owned_table; a create that raises deletes the row it wrote.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "scratch() writes its cairn_scratch row before it creates its table, and a create that raises leaves no row",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_dropped_scratch_name_cannot_be_reborn.py",
+        "cairn/devices/db_domain/tools/client/validations/test_a_dropped_scratch_name_cannot_be_reborn.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a dropped scratch family leaves one tombstone per name, written before the drop; is_scratch, scratch_rows and register_scratch_companion do not see it, and scratch_tombstones() does",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_dropped_scratch_name_cannot_be_reborn.py",
+        "cairn/devices/db_domain/tools/client/validations/test_a_dropped_scratch_name_cannot_be_reborn.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/proofs/test_scratch_cannot_outlive_its_process.py",
+        "cairn/devices/db_domain/probes/scratch_stays_swept.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "create_owned_table under a tombstoned name raises OwnershipError naming the table and its minter pid and creates nothing; the replayed race (a create arriving after the family's drop) leaves no table and no owner row",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_dropped_scratch_name_cannot_be_reborn.py",
+        "cairn/devices/db_domain/tools/client/validations/test_a_dropped_scratch_name_cannot_be_reborn.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": [
+        2
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "one sweep after a minter dies drops a table standing under its tombstone, owner row or none, and removes the tombstone",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_dropped_scratch_name_cannot_be_reborn.py",
+        "cairn/devices/db_domain/tools/client/validations/test_a_dropped_scratch_name_cannot_be_reborn.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": [
+        2
+      ]
+    },
+    {
+      "n": 5,
+      "claim": "one sweep after a minter dies removes its tombstone when no table stands under it; a live minter's tombstone survives the sweep",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_dropped_scratch_name_cannot_be_reborn.py",
+        "cairn/devices/db_domain/tools/client/validations/test_a_dropped_scratch_name_cannot_be_reborn.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "the registry stays the sweep's only predicate: no table is chosen by its name, and tooth 6 of 201a37bf1613 (a live table named like scratch, with no row, survives) stays green unchanged",
+    "the tombstone check and the CREATE ride one transaction holding the cairn_scratch row FOR SHARE",
+    "cairn/devices/db_domain/proofs/test_scratch_cannot_outlive_its_process.py and cairn/devices/db_domain/probes/scratch_stays_swept.py read unchanged; the store's other proofs and the bus proofs stay green",
+    "db_domain's store only: the bus's late caller is not chased here; with this build it raises instead of leaking"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/db_domain/tools/client/store.py",
+      "cairn/devices/db_domain/tools/client/proofs/test_a_dropped_scratch_name_cannot_be_reborn.py",
+      "cairn/devices/db_domain/tools/client/validations/test_a_dropped_scratch_name_cannot_be_reborn.json",
+      "cairn/devices/db_domain/tools/client/intention+why.json"
+    ],
+    "out": [
+      "cairn/devices/cairn/machines/bus",
+      "cairn/devices/tester",
+      "cairn/devices/db_domain/proofs/test_scratch_cannot_outlive_its_process.py",
+      "cairn/devices/db_domain/probes/scratch_stays_swept.py",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "cairn_testing: bus_proc_1766394_1713453607 stood with 0 rows, no cairn_owned row (cairn_owned there: 9 rows, earliest 2026-11-20 05:37) and no cairn_scratch row; live cairn: 20 bus_proc_*_delivery tables with owner rows, no parents, no scratch rows, created 2026-10-08 to 11-05",
+      "how": "read-only queries of pg_tables, cairn_owned and cairn_scratch in both databases (~/.akien/temp/fpx/f3/f3owned.py, f3unowned.py)"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "test_serve_returns_after_its_threads: teeth 1 and 2 green, tooth 3 red naming bus_proc_1766394_1713453607; after the 21 tables were dropped through store.drop_table, 3/3 green",
+      "how": "bin/cairn test --exec over the house tree, before and after the sweep"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "no log under ~/.cairn names pid 1766394; the late caller is not identified",
+      "how": "grep -r over ~/.cairn/devices *.log and *.jsonl"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "a scratch bus under a test id registers its _delivery companion and leaves nothing after a clean exit",
+      "how": "BusDevice.scratch probe under bin/cairn test --exec (~/.akien/temp/fpx/f3/f3ensure.py)"
+    }
+  ]
+}
