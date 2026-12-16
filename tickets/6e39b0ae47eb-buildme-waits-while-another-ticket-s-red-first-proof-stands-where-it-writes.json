@@ -5,7 +5,7 @@
   "intention": "A ticket's BUILDME ask at clearance, while a proof sealed red under another open ticket's PROVES stands in a component the ticket writes, is taken and queued behind that ticket, and crosses in turn once that ticket is PROVED; it is never refused for it.",
   "why": "Measured 2026-12-16: b346504188e2 built, sealed and hollow-sealed, then its PROVED crossing was refused. b346 writes the outline, so component_color inspected device cairn, where 1ca434d1d73e's deliberate red-first proof (test_a_queued_tier_ask_stays_open_until_its_run_answers.py, sealed red 2026-12-15 at 23a155c18) stood. b346 waited until 1ca4 was built and PROVED. The orchestrator reports the same shape on 2026-10-12: 86423bb5f054's red-first proof blocked 0dbc830e58d2's PROVED at cairn/tools/base. Both times the block surfaced only after the second ticket had spent its whole build. Outline 19.8 (Akien, open-a7512c680eee, 2026-12-14): a busy gate queues, it does not refuse; the outline check of 2026-12-16 (open-a79c46bcf337) held the first cast, a refusing lane, to it.",
   "traces_to": "Law 1 (a build that cannot cross is spent for nothing), Law 4 (the order is prose until a gate holds it), and outline 19.8 (a busy gate queues). It narrows no red: component_color at PROVED is untouched.",
-  "how": "In cairn/tools/base/transitions.py add red_first_in_the_way(ticket) -> list of {component, proof, ticket}: for the owner (the directory of owning_intention) plus written_components(ticket), read each validations/*.json last entry; a red verdict whose proofs/<stem>.py declares in PROVES (cairn.tools.proof_coverage.declared, imported at call time) a ticket other than this one, and whose ticket's .state.json cursor is not PROVED, is one entry. It is not an inspect_entry lane: the entry lanes are unchanged. In cairn/devices/codemother/machines/clearance/gate.py, before _run crosses a BUILDME, ask red_first_in_the_way; if it names tickets, park the envelope keyed by them and reply at once {accepted: true, queued: true, behind: [ids], reason: 'waits for <id> to reach PROVED; its red-first proof reds <component> at PROVED'}. When _settle lands a PROVED crossing, re-put every parked envelope whose blockers are now all PROVED on the gate's fifo, so it crosses in turn and its asker gets the crossing's reply. In cairn/devices/cc/scripts/sail.py, a reply with queued true and behind set prints 'queued behind <ids>' and exits 0 without reading it as a failed crossing.",
+  "how": "In cairn/tools/base/transitions.py add red_first_in_the_way(ticket) -> list of {component, proof, ticket}: for the owner (the directory of owning_intention) plus written_components(ticket), read each validations/*.json last entry; a red verdict whose proofs/<stem>.py declares in PROVES (cairn.tools.proof_coverage.declared, imported at call time) a ticket other than this one, and whose ticket's .state.json cursor is not PROVED, is one entry. It is not an inspect_entry lane: the entry lanes are unchanged. In cairn/devices/codemother/machines/clearance/gate.py, before _run crosses a BUILDME, ask red_first_in_the_way; if it names tickets, park it: write instance_path('codemother', 0)/machines/clearance/parked/<ticket id>.json (cairn.tools.base.address.instance_path; tempfile + os.replace, as sail_record writes its record) carrying {ticket, fileref, behind, sender, envelope id, parked_at}, and reply at once {accepted: true, queued: true, behind: [ids], reason: 'waits for <id> to reach PROVED; its red-first proof reds <component> at PROVED'}. When _settle lands a PROVED crossing, re-put every parked ticket whose blockers are now all PROVED on the gate's fifo and delete its park file once its crossing settles (granted or refused); the gate's first queueme in a process loads every park file the same way, so a park made before a codemother restart is not lost and one whose blockers reached PROVED while codemother was down crosses at once; so it crosses in turn and its asker gets the crossing's reply. In cairn/devices/cc/scripts/sail.py, a reply with queued true and behind set prints 'queued behind <ids>' and the park file's path and exits 0 without reading it as a failed crossing.",
   "outcomes": [
     {
       "n": 1,
@@ -64,13 +64,29 @@
       "after": [
         2
       ]
+    },
+    {
+      "n": 5,
+      "claim": "a park written by one gate instance survives it: a fresh gate over the same instance root loads the park file, and when Y is PROVED, X crosses on the fresh gate's first settle and its park file is gone; while Y is not PROVED the file stays",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_a_buildme_waits_its_turn_behind_another_tickets_red_first.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py"
+      ],
+      "after": [
+        3
+      ]
     }
   ],
   "constraints": [
     "inspect_entry's lanes and component_color are not touched; no proof's lane count changes",
     "proof_coverage is imported at call time inside red_first_in_the_way",
-    "parked envelopes live in the gate process; a codemother restart drops them and the asker re-asks, a stated bound, not a loss of record (the ticket's cursor never moved)",
-    "the proof builds its fixture repo and commons in a scratch dir and touches no live ticket"
+    "the proof builds its fixture repo and commons in a scratch dir and touches no live ticket",
+    "a park is durable: it berths at instance_path('codemother', 0)/machines/clearance/parked/<ticket id>.json in instance-space, never in git, and is deleted only when its crossing settles; a restart never drops one (Law 7)",
+    "the proof's gates run over a scratch CAIRN_INSTANCE_ROOT and never read or write the live parked/ directory"
   ],
   "bounds": {
     "in": [
@@ -107,6 +123,11 @@
       "when": "2026-12-16",
       "saw": "clearance's gate already holds a FIFO (queueme puts, _work settles in turn) and replies by reply_to; sail.py reads got['queued'] and reply['workflow'] at line 213",
       "how": "sed -n 220,320p cairn/devices/codemother/machines/clearance/gate.py; grep -n queued cairn/devices/cc/scripts/sail.py"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "the bus drained and restarted 12 times on the morning of 2026-12-16 on code-stamp changes (orchestrator's count); an in-process park would be dropped by each, and sail exiting 0 leaves no re-asker",
+      "how": "orchestrator's message to akienasus_cc_0, 2026-12-16; cairn.tools.base.sail_record.instance_home for the berth shape"
     }
   ]
 }
