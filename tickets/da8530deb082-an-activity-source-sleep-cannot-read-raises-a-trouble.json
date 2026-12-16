@@ -1,0 +1,62 @@
+{
+  "id": "da8530deb082",
+  "title": "an activity source sleep cannot read raises a trouble",
+  "owning_intention": "cairn/devices/cairn/machines/sleep_cycle/intention+why.json",
+  "intention": "When sleep's pulse cannot read one of its activity sources, the cairn device raises a trouble naming that source and the reason, and clears it the first time the source reads again; the sleep decision itself is unchanged.",
+  "why": "Measured 2026-12-15: sleep fired at 23:00 on the clock alone because the librarian source could not be read (no ~/.cairn/logs/librarian/0), so Akien's activity at 20:24 could not override it. The only record was the 'unread' field in pulse.json, which nothing surfaces. Law 7: an error is loud at a diagnostic surface. The orchestrator asked for this as its own ticket the same night.",
+  "traces_to": "Law 7: errors are loud at diagnostic surfaces and permanent in records of truth.",
+  "how": "In cairn/devices/cairn/device.py _handle_sleep_check, after idle.pulse returns its record, for each source whose 'unread' is set call self.raise_trouble('sleep-cannot-read-<source>', why=<the reason>, detail={'source', 'unread', 'record': pulse.json path}); for each source that reads (unread None) clear a standing trouble of that identity with self.clear_trouble(by='cairn', what_changed='the <source> source read at <pulse at>'). idle.py is not edited; its decision (outline 5.3.3.4 clock fallback) stands. Red-first proof drives the handler over a scratch home with a stub mint.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a sleep-check whose pulse finds the librarian source unread raises one trouble sleep-cannot-read-librarian whose detail carries the unread reason, and returns the same due and why the pulse decided",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_a_source_sleep_cannot_read_raises_a_trouble.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/machines/sleep_cycle/idle.py",
+        "cairn/tools/base/diagnostic.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a later sleep-check where that source reads clears the standing sleep-cannot-read-librarian trouble, and a sleep-check with every source read raises none",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_a_source_sleep_cannot_read_raises_a_trouble.py"
+      ],
+      "reads": [
+        "cairn/tools/base/diagnostic.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "idle.py and its decision are not edited; outline 5.3.3.4's clock fallback stands",
+    "hypothesis (outline 0.6.1): a source that has never written its log folder counts as unread, so the trouble stands until it runs; WATCHME-free, the live trouble lane shows it the first night",
+    "queues after the four fixes and before the folds (orchestrator 2026-12-15)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/device.py",
+      "cairn/devices/cairn/proofs/test_a_source_sleep_cannot_read_raises_a_trouble.py"
+    ],
+    "out": [
+      "cairn/devices/cairn/machines/sleep_cycle/idle.py",
+      "the librarian device",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-15",
+      "saw": "pulse.json at 2026-12-16T06:00:34Z: due true by the clock, librarian unread 'FileNotFoundError: no logs folder at /home/akien/.cairn/logs/librarian/0'; no trouble raised",
+      "how": "cat ~/.cairn/devices/cairn/0/machines/sleep_cycle/pulse.json; grep raise_trouble in device.py _handle_sleep_check (none)"
+    }
+  ]
+}
