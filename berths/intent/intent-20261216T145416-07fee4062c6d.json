@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Putting the swap back on a tmpfs would revive st_dev, but 83eaa778101e moved it off on purpose; reading /proc/self/mountinfo is heavier than one stat. st_dev:st_ino is the smallest identity the bind changes.",
+      "hidden_assumption": "That a bind of a different directory over ~/.cairn shows that directory's inode. Measured: 44853764 inside, 29109833 live.",
+      "prior_art": "83eaa778101e (the swap root) and dda0e72b9c67 (this proof); isolation.check_instance_seal proves the seal by a marker, not by device.",
+      "real_collision": "None: the tester is not touched and the teeth's claims are unchanged."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when the proof seals green twice under bin/cairn test --seal and goes red with the proof's old comparison restored. Wrong intent if the inode matches live inside the seal (then no swap is bound and the tester, not the proof, is wrong).",
+    "from_idea": "none, because it is F6 of the 2026-12-16 daily's red set, the red seal at bin/validations/test_a_proof_run_by_any_spelling_is_sealed.json",
+    "how": "In bin/proofs/test_a_proof_run_by_any_spelling_is_sealed.py, replace _live_dev() (st_dev read through the systemd-run escape) with _live_tree() returning 'st_dev:st_ino', add _tree(path) giving the same for a path inside the run, and compare those in _require_the_seal and in test_a_loop_a_sealed_run_spawns_sees_the_swap. The docstring records why: since 83eaa778101e the swap is a directory on the home filesystem, so st_dev no longer differs. The proof gains a PROVES key for this ticket naming its three seal teeth, and is resealed through bin/cairn test --seal.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 9 (a deterministic red is fixed) and Law 8: the proof keeps measuring the seal, by an identity the swap really changes.",
+    "what": "test_a_proof_run_by_any_spelling_is_sealed names ~/.cairn by st_dev:st_ino, so it recognises the tester's swap on the home filesystem and its three seal teeth measure again."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "a proof that names a tree by st_dev silently stopped measuring when the swap moved onto the same filesystem; a tree's identity is (st_dev, st_ino)"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "d953343550b0",
+  "skill": "intent",
+  "title": "test_a_proof_run_by_any_spelling_is_sealed names ~/.cairn by st_dev:st_ino, so it recognises the tester's swap on the ho",
+  "trace_id": "099b7a20f668",
+  "when": "2026-12-16T14:54:16.794748"
+}

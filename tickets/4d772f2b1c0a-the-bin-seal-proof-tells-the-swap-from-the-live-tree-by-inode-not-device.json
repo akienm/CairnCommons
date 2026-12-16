@@ -1,0 +1,74 @@
+{
+  "id": "4d772f2b1c0a",
+  "title": "the bin seal proof tells the swap from the live tree by inode, not device",
+  "owning_intention": "bin/intention+why.json",
+  "intention": "test_a_proof_run_by_any_spelling_is_sealed names ~/.cairn by st_dev:st_ino, so it recognises the tester's swap on the home filesystem and its three seal teeth measure again.",
+  "why": "Measured 2026-12-16: the proof reads 1/4 and has been red since 2026-12-13 (last green 2026-11-19, seal 9e407a334). All three seal teeth fail at _require_the_seal: \"~/.cairn here has the live tree's st_dev: no swap is bound\". The seal does hold: the tester reads instance-seal=sealed, and under bin/cairn test --exec ~/.cairn is 66306:44853764 against 66306:29109833 live. 83eaa778101e (5c373d8ab, 2026-11-20) moved the swap from a tmpfs (its own st_dev, 50) to a directory that is not a tmpfs, on the home filesystem, so the proof's device comparison stopped telling the two trees apart.",
+  "traces_to": "Law 9 (a deterministic red is fixed) and Law 8: the proof keeps measuring the seal, by an identity the swap really changes.",
+  "how": "In bin/proofs/test_a_proof_run_by_any_spelling_is_sealed.py, replace _live_dev() (st_dev read through the systemd-run escape) with _live_tree() returning 'st_dev:st_ino', add _tree(path) giving the same for a path inside the run, and compare those in _require_the_seal and in test_a_loop_a_sealed_run_spawns_sees_the_swap. The docstring records why: since 83eaa778101e the swap is a directory on the home filesystem, so st_dev no longer differs. The proof gains a PROVES key for this ticket naming its three seal teeth, and is resealed through bin/cairn test --seal.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "inside the seal ~/.cairn is not the live tree by st_dev:st_ino, and a sealed fixture proof leaves live ~/.cairn/devices as it was",
+      "writes_to": [
+        "bin/proofs/test_a_proof_run_by_any_spelling_is_sealed.py",
+        "bin/validations/test_a_proof_run_by_any_spelling_is_sealed.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a proof run outside the seal refuses and writes nothing, measured from a run whose swap is recognised",
+      "writes_to": [
+        "bin/proofs/test_a_proof_run_by_any_spelling_is_sealed.py",
+        "bin/validations/test_a_proof_run_by_any_spelling_is_sealed.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a loop a sealed run spawns shares its mount namespace and sees the swap's st_dev:st_ino",
+      "writes_to": [
+        "bin/proofs/test_a_proof_run_by_any_spelling_is_sealed.py",
+        "bin/validations/test_a_proof_run_by_any_spelling_is_sealed.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the tester and its swap are not touched",
+    "no tooth is renamed or removed; only a PROVES key is added"
+  ],
+  "bounds": {
+    "in": [
+      "bin/proofs/test_a_proof_run_by_any_spelling_is_sealed.py",
+      "bin/validations/test_a_proof_run_by_any_spelling_is_sealed.json"
+    ],
+    "out": [
+      "cairn/devices/tester/isolation.py",
+      "cairn/devices/tester",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "1/4: three seal teeth fail \"~/.cairn here has the live tree's st_dev: no swap is bound\"; red since 2026-12-13, last green 2026-11-19",
+      "how": "bin/cairn test bin/proofs/test_a_proof_run_by_any_spelling_is_sealed.py --seal; the seal history of bin/validations/test_a_proof_run_by_any_spelling_is_sealed.json back to 9e407a334"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "inside the seal ~/.cairn is 66306:44853764, live is 66306:29109833",
+      "how": "stat -c %d:%i ~/.cairn, bare and under bin/cairn test --exec"
+    }
+  ]
+}
