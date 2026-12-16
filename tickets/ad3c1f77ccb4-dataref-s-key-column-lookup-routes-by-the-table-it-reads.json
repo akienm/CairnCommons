@@ -1,0 +1,77 @@
+{
+  "id": "ad3c1f77ccb4",
+  "title": "dataref's key-column lookup routes by the table it reads",
+  "owning_intention": "cairn/tools/dataref/intention+why.json",
+  "intention": "dataref's primary-key lookup names the table it reads to db_domain's client, so under a test run it reads the run's own scratch table in cairn_testing instead of live, and test_dataref_reads_db seals green.",
+  "why": "Measured 2026-12-16 (seal 03:50, test-c9e7553dec61): test_dataref_reads_db reads 2/5. Teeth a_column_reads_as_text, a_json_column_is_walked and a_secret_masks_and_reads_fresh fail with \"no table 'dataref_db_...' with a primary key\". The proof mints its table through store.scratch, which under a test run writes cairn_testing. dataref's key lookup passes tables={}, so store._read_connection gets no table to route by and opens live read-only, where the scratch table does not exist. 78a0424b63a9 (c2a40f34d, 2026-12-06) made reads route by the tables they name; this caller named none.",
+  "traces_to": "Law 9 (a deterministic red is fixed) and outline 4.3.1.5.1.5.2.1 (a read routes by the tables it names, 78a0424b63a9).",
+  "how": "In cairn/tools/dataref/dataref.py _row, call store.query(_KEY_COLUMN, tables={'t': table}, params=(table,)) instead of tables={}. The template keeps filtering by value (tc.table_name = %s); the mapping names the table so store._route_by routes the read by it, the way store.read(table, ...) on the next line already routes. _KEY_COLUMN's comment says why the table is named though not interpolated. The proof gains a PROVES key for this ticket naming its three red teeth, and is resealed through bin/cairn test.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "db:///cairn/<scratch table>/row1#token reads the column as text under a test run",
+      "writes_to": [
+        "cairn/tools/dataref/dataref.py",
+        "cairn/tools/dataref/proofs/test_dataref_reads_db.py",
+        "cairn/tools/dataref/validations/test_dataref_reads_db.json"
+      ],
+      "reads": [
+        "cairn/tools/dataref/dataref.py",
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a json column on the run's scratch table is walked by its path",
+      "writes_to": [
+        "cairn/tools/dataref/proofs/test_dataref_reads_db.py",
+        "cairn/tools/dataref/validations/test_dataref_reads_db.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "secret:db:///cairn/<scratch table>/row1#token masks and reads fresh under a test run",
+      "writes_to": [
+        "cairn/tools/dataref/proofs/test_dataref_reads_db.py",
+        "cairn/tools/dataref/validations/test_dataref_reads_db.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "store.py and its router are not touched",
+    "no tooth of the proof is renamed or removed; only a PROVES key is added"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/dataref/dataref.py",
+      "cairn/tools/dataref/proofs/test_dataref_reads_db.py",
+      "cairn/tools/dataref/validations/test_dataref_reads_db.json"
+    ],
+    "out": [
+      "cairn/devices/db_domain/tools/client/store.py",
+      "cairn/devices/db_domain",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "test_dataref_reads_db 2/5: three teeth \"no table 'dataref_db_26219_0350575985' with a primary key\"",
+      "how": "the last entry of cairn/tools/dataref/validations/test_dataref_reads_db.json, run test-c9e7553dec61"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "dataref._row calls store.query(_KEY_COLUMN, tables={}, ...), so _read_connection routes by no table",
+      "how": "grep -n 'tables={}' cairn/tools/dataref/dataref.py; sed -n 247,280p cairn/devices/db_domain/tools/client/store.py"
+    }
+  ]
+}

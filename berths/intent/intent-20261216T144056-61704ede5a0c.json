@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "A primary_key(table) helper in db_domain's client would be cleaner, but it writes another device; naming the table on the query is the one-line fix inside dataref, and store.read already routes the same way.",
+      "hidden_assumption": "That psycopg2's sql.SQL.format ignores a named table the template does not interpolate. Measured: it does.",
+      "prior_art": "78a0424b63a9 (route_by) and b7b90c36cb37 (a run reads its own tables from testing); this caller is the one that named none.",
+      "real_collision": "None: outside a test run _read_connection returns connect() whatever is named."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when test_dataref_reads_db seals green twice through bin/cairn test and its three teeth go red with dataref.py reverted. Wrong intent if the scratch table is absent from cairn_testing too (then the mint, not the route, is wrong).",
+    "from_idea": "none, because it is F5 of the 2026-12-16 daily's red set, the red seal at cairn/tools/dataref/validations/test_dataref_reads_db.json",
+    "how": "In cairn/tools/dataref/dataref.py _row, call store.query(_KEY_COLUMN, tables={'t': table}, params=(table,)) instead of tables={}. The template keeps filtering by value (tc.table_name = %s); the mapping names the table so store._route_by routes the read by it, the way store.read(table, ...) on the next line already routes. _KEY_COLUMN's comment says why the table is named though not interpolated. The proof gains a PROVES key for this ticket naming its three red teeth, and is resealed through bin/cairn test.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 9 (a deterministic red is fixed) and outline 4.3.1.5.1.5.2.1 (a read routes by the tables it names, 78a0424b63a9).",
+    "what": "dataref's primary-key lookup names the table it reads to db_domain's client, so under a test run it reads the run's own scratch table in cairn_testing instead of live, and test_dataref_reads_db seals green."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "a read that filters information_schema by value names no table, so the test-run router sends it live; the caller must name what it reads"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "25f34bfc6cc1",
+  "skill": "intent",
+  "title": "dataref's primary-key lookup names the table it reads to db_domain's client, so under a test run it reads the run's own",
+  "trace_id": "4248a286a216",
+  "when": "2026-12-16T14:40:56.576514"
+}
