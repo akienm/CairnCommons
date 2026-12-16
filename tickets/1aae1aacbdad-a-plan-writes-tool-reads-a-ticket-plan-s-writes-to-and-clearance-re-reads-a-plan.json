@@ -1,0 +1,110 @@
+{
+  "id": "1aae1aacbdad",
+  "title": "a plan_writes tool reads a ticket plan's writes_to, and clearance re-reads a plan approval through it",
+  "owning_intention": "cairn/devices/codemother/machines/clearance/intention+why.json",
+  "intention": "A new tool, cairn/tools/plan_writes, is the one reader of a ticket plan's writes_to (top-level list, then every outcome's, deduped), and clearance's hollow rung counts a file sealed {\"approved\": \"plan\"} as covered exactly when that reader names it.",
+  "why": "Measured 2026-12-16 on 4877ec2b6cfb (F2): the tester sealed its proofs-only build {\"approved\": \"plan\"} reading the outcomes' writes_to, and clearance refused the PROVED crossing with hollow_approval_unresolved for the same files and sent it to FIXME. Cause: 81cf5c78799b taught the tester's hollow.approval() to read every outcome's writes_to as the plan; clearance's re-read at cairn/devices/codemother/machines/clearance/clearance.py:858 still reads only the top-level writes_to. The orchestrator (for Akien) asked for one reader both judges call, not two copies, so the next change to the plan's shape cannot split them again. tester/hollow.py is not published to other devices (RULE 1), and putting the reader in cairn/tools/base/ticket_file.py would stale ~75 base seals; a new tool stales none.",
+  "traces_to": "Law 1 (the plan's writes are read in one place, not re-derived per judge) and Law 8 (prove, then trust: two judges of one reading must read the same plan).",
+  "how": "New tool cairn/tools/plan_writes: cairn/tools/plan_writes/plan_writes.py defines of_outcomes(ticket) (every outcome's writes_to, outcome order, deduped; only string entries of list-valued writes_to in dict outcomes) and of(ticket) (the top-level writes_to when a list, then of_outcomes, deduped); cairn/tools/plan_writes/__init__.py empty; cairn/tools/plan_writes/intention+why.json its charter (published as cairn.tools.plan_writes), written through `cairn artifact write --verb charter`, then recompile_gate.sh is poked. In cairn/devices/codemother/machines/clearance/clearance.py hollow_lacks, line 858 becomes `from cairn.tools.plan_writes import plan_writes` (at call time) and `named = plan_writes.of(ticket)`. cairn/tools/plan_writes/proofs/test_plan_writes.py pins the tool (outcome 1). cairn/devices/codemother/machines/clearance/proofs/test_clearance_reads_a_plan_approval.py gains three teeth under this ticket's PROVES key (outcomes 2-4), and its main() runs every key's teeth. cairn/devices/tester/hollow.py switches to the same tool under the next ticket (b19e287d0989), so both judges read one plan.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "plan_writes.of returns the top-level writes_to (when a list) then every outcome's, in order, deduped, and of_outcomes returns only the outcomes'; non-dict tickets and outcomes, non-list writes_to and non-string entries yield nothing",
+      "writes_to": [
+        "cairn/tools/plan_writes/__init__.py",
+        "cairn/tools/plan_writes/plan_writes.py",
+        "cairn/tools/plan_writes/intention+why.json",
+        "cairn/tools/plan_writes/proofs/test_plan_writes.py",
+        "cairn/tools/plan_writes/validations/test_plan_writes.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a file sealed {\"approved\": \"plan\"} that an outcome's writes_to names yields no lack, with no top-level writes_to on the ticket",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/clearance.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_clearance_reads_a_plan_approval.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_clearance_reads_a_plan_approval.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/clearance.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "clearance reads the plan through plan_writes.of: with the tool's of() replaced to name p.py and q.py, a ticket carrying no writes_to at all yields no lack for those two plan approvals",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_clearance_reads_a_plan_approval.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_clearance_reads_a_plan_approval.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/clearance.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "a file sealed {\"approved\": \"plan\"} that neither the top-level writes_to nor any outcome names yields exactly hollow_approval_unresolved naming that file; bf1cd5d79805's teeth stay green",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_clearance_reads_a_plan_approval.py",
+        "cairn/devices/codemother/machines/clearance/validations/test_clearance_reads_a_plan_approval.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_clearance_reads_a_plan_approval.py"
+      ],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "cairn/devices/tester/hollow.py is read, not imported (RULE 1), and not changed here; ticket b19e287d0989 moves it onto the tool",
+    "a question approval ({\"approved\": <qid>}) re-reads exactly as before",
+    "bf1cd5d79805's three teeth are not changed",
+    "clearance imports the tool at call time, so reverting clearance.py reds a tooth instead of breaking the import"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/plan_writes/__init__.py",
+      "cairn/tools/plan_writes/plan_writes.py",
+      "cairn/tools/plan_writes/intention+why.json",
+      "cairn/tools/plan_writes/proofs/test_plan_writes.py",
+      "cairn/tools/plan_writes/validations/test_plan_writes.json",
+      "cairn/devices/codemother/machines/clearance/clearance.py",
+      "cairn/devices/codemother/machines/clearance/proofs/test_clearance_reads_a_plan_approval.py",
+      "cairn/devices/codemother/machines/clearance/validations/test_clearance_reads_a_plan_approval.json"
+    ],
+    "out": [
+      "cairn/devices/tester/hollow.py",
+      "cairn/tools/base/ticket_file.py",
+      "every other clearance proof",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "4877ec2b6cfb refused at PROVED: [hollow_approval_unresolved] for the files the tester sealed approved -> plan (the ticket plan names it); it carries writes_to only in its outcomes",
+      "how": "~/.akien/temp/fpx/4877ec2b6cfb/close1.log on akiendelllinux; commons commit 62ce14a28 (refused at clearance, sent to FIXME)"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "cairn/devices/codemother/machines/clearance/clearance.py:858 reads ticket.get('writes_to') only; cairn/devices/tester/hollow.py:1084 approval() adds _outcome_writes(ticket) (81cf5c78799b); proofs-only tickets 4b537fca8c64, bfbac037938b, e19de769db1b crossed because each carried a duplicate top-level writes_to",
+      "how": "sed -n over both files at main; python3 json read of the three tickets' keys in CairnCommons/tickets/"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "a change to cairn/tools/base/ticket_file.py would stale ~75 base seals, one to cairn/devices/tester/hollow.py ~43 tester seals; a new tool component stales none",
+      "how": "python3 walk of every validations/*.json evidence.fingerprint_closure for the two paths"
+    }
+  ]
+}
