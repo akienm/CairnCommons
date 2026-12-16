@@ -1,0 +1,95 @@
+{
+  "id": "4d83bea91a57",
+  "title": "the tester moves under CodeMother",
+  "owning_intention": "cairn/devices/codemother/intention+why.json",
+  "intention": "The tester's code, process and instance-space move under CodeMother, as outline 9.4.2.2 says, and the rack holds no tester device.",
+  "why": "Akien answered 2026-10-29 (open-50ab3ffd39a5): the tester becomes a machine under CodeMother, so build_inspector and the tester share one owner. Outline 9.4.2.2 has said so since. Measured 2026-12-16: cairn/devices/tester/ still holds 153 python files and TesterDevice, 12 python files outside it import cairn.devices.tester, and no ticket carried the move; b38c34806116's outline check surfaced it (open-f677faf28bf4, open-2758d790527e).",
+  "traces_to": "RULE 1 and Law 6: one owner for the tester and build_inspector (outline 9.4.2.2, 1.3.2).",
+  "how": "Splits into children at chart. The aim: move cairn/devices/tester/ to cairn/devices/codemother/machines/tester/ with its proofs and validations; run it in CodeMother's process, not as TesterDevice; move ~/.cairn/devices/tester/0 under ~/.cairn/devices/codemother/0/machines/tester/; repoint each importer outside CodeMother through CodeMother's public interface (a tool she publishes, or the bus).",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "the tester's code, proofs and validations live at cairn/devices/codemother/machines/tester/ and cairn/devices/tester/ is gone",
+      "writes_to": [
+        "cairn/devices/codemother/machines/tester/",
+        "cairn/devices/tester/"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "no tester device stands in the rack; the tester runs inside CodeMother's process and bin/cairn test seals a proof end to end through it",
+      "writes_to": [
+        "cairn/devices/codemother/",
+        "bin/"
+      ],
+      "reads": [
+        "cairn/devices/codemother/shim.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "nothing outside CodeMother imports the tester's code except through a tool CodeMother publishes, and build_inspector's encapsulation_holds reads green",
+      "writes_to": [
+        "cairn/tools/base/",
+        "cairn/devices/recovery/",
+        "cairn/tools/validation_store/",
+        "cairn/tools/scratch/",
+        "bin/proofs/"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "the tester's instance-space lives under ~/.cairn/devices/codemother/0/machines/tester/, derived from its holder, and the old ~/.cairn/devices/tester/0 is read nowhere",
+      "writes_to": [
+        "cairn/devices/codemother/machines/tester/"
+      ],
+      "reads": [],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "hypothesis (outline 0.6.1): importers outside CodeMother reach the tester through a tool she publishes; where the encapsulation sieve forbids that, through the bus. Settled per importer at chart",
+    "lands after b38c34806116, whose clone address derives from the holder, so the move carries the clone",
+    "one tester-suite reseal at a time on akiendelllinux; the move is a suite reseal"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/tester/",
+      "cairn/devices/tester/",
+      "cairn/devices/codemother/",
+      "bin/",
+      "cairn/tools/base/",
+      "cairn/devices/recovery/",
+      "cairn/tools/validation_store/",
+      "cairn/tools/scratch/",
+      "bin/proofs/"
+    ],
+    "out": [
+      "CLAUDE.md",
+      "the outline",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "cairn/devices/tester holds 153 python files and device.py (TesterDevice); 12 python files outside it import cairn.devices.tester; no ticket in CairnCommons/tickets carries the move",
+      "how": "find cairn/devices/tester -name '*.py' | wc -l; grep -rl cairn.devices.tester --include=*.py outside it; grep -l codemother/machines/tester CairnCommons/tickets"
+    }
+  ]
+}
