@@ -1,0 +1,80 @@
+{
+  "id": "45f6d7b749c3",
+  "title": "a bare proof run is refused at import",
+  "owning_intention": "cairn/tools/scratch/intention+why.json",
+  "intention": "A proof run directly, with no bin/cairn test marker in its environment, is refused when it imports the scratch door: it prints that `bin/cairn test <its path>` is the way to run it and exits nonzero before any of its own code past the import runs.",
+  "why": "Measured 2026-12-16: a bare `python3 cairn/devices/codemother/proofs/test_codemother.py` over ssh ran its module-level code and all 34 teeth. The scratch door refused 16 of them at call time, the rest ran outside the seal, and the result (18/16) was useless. That is the fifth bare run in this register (memory a-bare-proof-run-shuts-down-the-live-bus, n=5; n=1 and n=3 replaced the live bus). dda0e72b9c67 put the refusal at the scratch door's call, and 1af0564c0db3 rewrites a bare run at PreToolUse. Neither stops a run the hook does not see (ssh-wrapped, as here) before the proof's own code runs. The rule is still prose, so under Law 4 it is a bug.",
+  "traces_to": "Law 4 (a rule that matters is enforced by physics), extending dda0e72b9c67 (a proof's isolation holds however it is invoked) and 1af0564c0db3 (the PreToolUse proof gate).",
+  "how": "In cairn/tools/scratch/scratch.py, at module import, walk the stack for the frame of a proofs/test_*.py whose globals name it __main__ (the file run as a script, never a proof imported by the inspector or another proof). If neither CAIRN_TESTER_TEST_ID nor CAIRN_TESTER_INSTANCE_SEALED=1 is set (the same two markers _refuse_outside_the_seal reads), write one line to stderr naming `bin/cairn test <path>` and this ticket, and raise SystemExit(2). The call-time OutsideTheSeal check stays as it is. The new proof writes fixture files into a scratch dir and runs them as subprocesses with both markers stripped from the environment.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a fixture proofs/test_*.py that imports the scratch door, run as python3 <path> with both tester markers stripped, exits 2 before the line after its import runs (its sentinel file is absent), and its stderr names `bin/cairn test <path>`",
+      "writes_to": [
+        "cairn/tools/scratch/scratch.py",
+        "cairn/tools/scratch/proofs/test_a_bare_proof_run_is_refused_at_import.py",
+        "cairn/tools/scratch/validations/test_a_bare_proof_run_is_refused_at_import.json"
+      ],
+      "reads": [
+        "cairn/tools/scratch/scratch.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the same fixture run with CAIRN_TESTER_TEST_ID set imports the door, writes its sentinel and exits 0",
+      "writes_to": [
+        "cairn/tools/scratch/proofs/test_a_bare_proof_run_is_refused_at_import.py",
+        "cairn/tools/scratch/validations/test_a_bare_proof_run_is_refused_at_import.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "outside the seal, a script not under proofs/ that imports the door, and a script that imports a proofs/test_*.py module without running it as __main__, both run to their end with exit 0",
+      "writes_to": [
+        "cairn/tools/scratch/scratch.py",
+        "cairn/tools/scratch/proofs/test_a_bare_proof_run_is_refused_at_import.py",
+        "cairn/tools/scratch/validations/test_a_bare_proof_run_is_refused_at_import.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the call-time OutsideTheSeal refusal in scratch_dir is not touched",
+    "the markers are read by name; scratch imports nothing from the tester (RULE 1)",
+    "the proof's fixtures run only in a scratch dir and write nothing outside it"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/scratch/scratch.py",
+      "cairn/tools/scratch/proofs/test_a_bare_proof_run_is_refused_at_import.py",
+      "cairn/tools/scratch/validations/test_a_bare_proof_run_is_refused_at_import.json"
+    ],
+    "out": [
+      "cairn/tools/bus_client/remote.py",
+      "bin/cmd/proofgate",
+      "cairn/__init__.py",
+      "cairn/devices/tester",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "a bare python3 cairn/devices/codemother/proofs/test_codemother.py over ssh ran all 34 teeth; the scratch door refused 16 at call time (OutsideTheSeal) and the run read 18/16",
+      "how": "the run's stdout, recorded as n=5 in /home/akien/.claude/projects/-home-akien-cairn/memory/a-bare-proof-run-shuts-down-the-live-bus.md"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "scratch.py checks the seal only inside scratch_dir (_refuse_outside_the_seal), so nothing refuses at import",
+      "how": "sed -n 100,160p cairn/tools/scratch/scratch.py"
+    }
+  ]
+}
