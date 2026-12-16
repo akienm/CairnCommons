@@ -1,0 +1,90 @@
+{
+  "id": "5f010cd07eae",
+  "title": "the scheduled full test run is daily at 23:00, not hourly",
+  "owning_intention": "cairn/devices/cairn/intention+why.json",
+  "intention": "Cairn's list asks the tester for one full run (run-every-proof) daily at 23:00 local as its own entry; the hourly entry is gone and sleep no longer carries the daily ask.",
+  "why": "Measured 2026-12-15: the hourly never finished inside its hour. Of the 10 runs 12-13..12-15 in ~/.cairn/reseal-yellow.jsonl, the shortest took 1.75 h and the longest 5.62 h, and they ran back to back, so the tier lock never freed and lands queued behind it. The daily that was meant to catch the rest never ran: it rides the sleep cycle's mint (device.py _handle_sleep_cycle), and grep over ~/.cairn finds no run-every-proof or daily-tier record. That is the lived symptom behind Akien's 2026-12-15 words: \"i think this hourly thing is not working. we should perhaps do dailies not hourlies\" and \"we can start those at 11pm\" (~/.akien/design/answered.md, 2026-12-15).",
+  "traces_to": "outline 9.4.2.3.7.2 (as folded, Q#342 and 2026-12-15); Law 3",
+  "how": "schedule.json: replace test-tier-hourly with test-tier-daily (cadence daily@23:00, verb ask-tester-run-every-proof). device.py: add the verb ask-tester-run-every-proof -> self._ask_tester('run-every-proof', 'daily', envelope); drop the daily ask from _handle_sleep_cycle mint. Keep ask-tester-reseal-yellow as a verb (on demand). Rewrite the two list proofs to the new entry; the reseal carries --ruling 5f010cd07eae.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "schedule.json carries test-tier-daily daily@23:00 and no test-tier-hourly, and served at a 23:00 slot the tester is asked run-every-proof once and reseal-yellow never",
+      "writes_to": [
+        "cairn/devices/cairn/0/schedule.json",
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_cairns_list_asks_the_tester_for_each_tier.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/0/schedule.json",
+        "cairn/devices/cairn/device.py",
+        "cairn/tools/base/scheduler.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "minting the sleep cycle asks the tester nothing",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/device.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a 22:00 slot asks the tester for no tier",
+      "writes_to": [
+        "cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/0/schedule.json"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "no new daemon: the entry rides the one beat through the shim's _serve_schedule",
+    "no run is killed; the change takes effect at the first pulse after the land",
+    "1ca4's proof (test_a_queued_tier_ask_stays_open_until_its_run_answers.py) is not touched here; its hourly-yield tooth reads a verb no list entry pokes after this lands (overlap noted for the 966f reshape)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/0/schedule.json",
+      "cairn/devices/cairn/device.py",
+      "cairn/devices/cairn/proofs/test_cairns_list_asks_the_tester_for_each_tier.py",
+      "cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py",
+      "cairn/devices/cairn/proofs/",
+      "cairn/devices/cairn/validations/"
+    ],
+    "out": [
+      "cairn/devices/tester/",
+      "cairn/tools/base/",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-15",
+      "saw": "10 hourly runs 12-13..12-15 took 1.75 h to 5.62 h each, back to back; the last two 6303 s and 6301 s over 374 proofs in 34 components",
+      "how": "~/.cairn/reseal-yellow.jsonl wall_seconds"
+    },
+    {
+      "when": "2026-12-15",
+      "saw": "no run-every-proof or daily-tier run record anywhere in ~/.cairn",
+      "how": "grep -rl --include=*.jsonl run-every-proof ~/.cairn (only codemother feedback records hit)"
+    },
+    {
+      "when": "2026-12-15",
+      "saw": "last_fired: sleep and test-tier-hourly both at 18:00, weekly at 12-13 02:00",
+      "how": "~/.cairn/devices/cairn/0/scheduler/last_fired.json"
+    }
+  ]
+}
