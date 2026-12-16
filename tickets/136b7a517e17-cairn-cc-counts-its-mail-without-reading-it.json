@@ -1,0 +1,85 @@
+{
+  "id": "136b7a517e17",
+  "title": "cairn cc counts its mail without reading it",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "`cairn cc` with no arguments counts the pending mail by name and parses only the five messages it shows, so its face costs the same over 17,000 messages as over five.",
+  "why": "Measured 2026-12-16: `cairn/devices/cc/0/bin/cc` took 8.91 s to print 'pending mail: 17480' and five lines, because pending_mail json-parses every message to count them and the face then shows five. On 83eb0e01ec78's voyage the same face was measured near 20 s, and 83eb was kept narrow by leaving it to this ticket. Draining the mailbox belongs to the delivered-reply ticket. This one makes the face cheap whatever the mailbox holds.",
+  "traces_to": "CP4 (19.3.4): a face that costs seconds per look makes life harder for every reader of it; Law 1 (no work spent on what is not shown).",
+  "how": "Add CCShim.mail_count(mail_dir=None), which counts msg-*.json by glob and opens none of them, and give pending_mail an optional limit that parses only the first n in sorted order (with no limit, it behaves as today). The no-arg face in cairn/devices/cc/0/bin/cc prints mail_count() and the subjects of pending_mail(limit=5). consume_mail and deliver are not touched.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "CCShim.mail_count over a scratch mailbox of 40 msg-*.json returns 40 and opens none of them (Path.read_text is called 0 times); over a missing directory it returns 0",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_cc_counts_mail_without_reading_it.py",
+        "cairn/devices/cc/validations/test_cc_counts_mail_without_reading_it.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "CCShim.pending_mail(dir, limit=5) returns the first five messages in sorted name order and opens exactly five files; with no limit it returns all 40, as today",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_cc_counts_mail_without_reading_it.py",
+        "cairn/devices/cc/validations/test_cc_counts_mail_without_reading_it.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "cairn/devices/cc/0/bin/cc with no arguments, run with HOME at a scratch home whose cc mailbox holds 40 messages (the last 35 not JSON), prints 'pending mail: 40' and the five subjects of the first five, in order",
+      "writes_to": [
+        "cairn/devices/cc/0/bin/cc",
+        "cairn/devices/cc/proofs/test_cc_counts_mail_without_reading_it.py",
+        "cairn/devices/cc/validations/test_cc_counts_mail_without_reading_it.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/0/bin/cc"
+      ],
+      "after": [
+        1,
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "consume_mail, deliver and the mail ledger are not touched",
+    "pending_mail with no limit behaves exactly as today",
+    "the face's subjects keep today's lookup (subject, then path, then '?')",
+    "every tooth runs over a scratch mailbox; the live ~/.cairn/devices/cc/0/mail is never read"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/shim.py",
+      "cairn/devices/cc/0/bin/cc",
+      "cairn/devices/cc/proofs/test_cc_counts_mail_without_reading_it.py",
+      "cairn/devices/cc/validations/test_cc_counts_mail_without_reading_it.json"
+    ],
+    "out": [
+      "~/.cairn/devices/cc/0/mail (draining it is the delivered-reply ticket's)",
+      "cairn/devices/cc/proofs/test_tmux_mode.py",
+      "cairn/devices/codemother",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "the no-arg face printed 'pending mail: 17480' and five '?' lines in 8.91 s",
+      "how": "/usr/bin/time -f '%e s' cairn/devices/cc/0/bin/cc on akiendelllinux"
+    },
+    {
+      "when": "2026-12-16",
+      "saw": "pending_mail json-parses every msg-*.json before the face slices five",
+      "how": "sed of CCShim.pending_mail in cairn/devices/cc/shim.py and lines 21-24 of cairn/devices/cc/0/bin/cc"
+    }
+  ]
+}
