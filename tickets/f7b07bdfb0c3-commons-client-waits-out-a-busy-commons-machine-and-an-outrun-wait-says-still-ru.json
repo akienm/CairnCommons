@@ -1,0 +1,68 @@
+{
+  "id": "f7b07bdfb0c3",
+  "title": "commons_client waits out a busy commons machine, and an outrun wait says still running, naming its envelope, never refused",
+  "owning_intention": "cairn/devices/codemother/tools/commons_client/intention+why.json",
+  "intention": "A commons write asked of codemother's commons machine waits as long as the bus lets an answer take (890 s), and an ask that still outruns that raises CommonsAskStillRunning, a CommonsAskRefused, whose words say the machine is still running it and name the envelope and the path, never 'refused'.",
+  "why": "Measured 2026-12-17 by CC, n=3 in about 20 minutes: TIMEOUT_S = 120.0 raised 'gave no answer ... within 120.0s' and callers printed REFUSED on c709647fa594's outline-check record (envelope 70405ff4549247b8ad66df8414399b07) and on two writes to e2efd2771343 (9220595244f24eff9dbea07e31b745a1, c6fcc5f3b29f498f8b51460df07b1d8a) while codemother's queue was busy. A diagnostic surface that says refused while the machine holds the ask sends every builder off diagnosing (orchestrator, 2026-12-17, the same why as c709647fa594).",
+  "traces_to": "Law 7 (a diagnostic surface says what is true: a queued ask is not refused); Law 3 (the bound from measured waits); ticket c709647fa594 (the same move for sail's clearance wait)",
+  "how": "In cairn/devices/codemother/tools/commons_client/client.py set TIMEOUT_S = 890.0 with the measurement and c709647fa594 in its comment. Add class CommonsAskStillRunning(CommonsAskRefused). In _ask's TimeoutError branch raise it with 'codemother machines/commons/queueme is still running the ask for <rel> (envelope <id>) after <timeout>s: it lands or refuses on its own' plus the bus words, the id from exc.envelope_id or the words' 'envelope <hex>'. Bounce and accepted-False branches stay. New proof drives _ask with a stub bus: one that raises a TimeoutError carrying envelope_id, one that bounces, one that answers accepted False, and one that records the timeout it was handed.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "commons_client's TIMEOUT_S is at least 890 s and is the timeout an ask hands the bus by default",
+      "writes_to": [
+        "cairn/devices/codemother/tools/commons_client/client.py",
+        "cairn/devices/codemother/tools/commons_client/proofs/test_a_busy_commons_machine_is_still_running_not_refused.py",
+        "cairn/devices/codemother/tools/commons_client/validations/test_a_busy_commons_machine_is_still_running_not_refused.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/tools/commons_client/client.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a timed-out ask raises CommonsAskStillRunning, which is a CommonsAskRefused, and its words say still running and name the envelope id and the path, and do not say refused",
+      "writes_to": [
+        "cairn/devices/codemother/tools/commons_client/client.py",
+        "cairn/devices/codemother/tools/commons_client/proofs/test_a_busy_commons_machine_is_still_running_not_refused.py",
+        "cairn/devices/codemother/tools/commons_client/validations/test_a_busy_commons_machine_is_still_running_not_refused.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/tools/commons_client/client.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "a bounce and an accepted False still raise plain CommonsAskRefused carrying the machine's reason",
+      "writes_to": [
+        "cairn/devices/codemother/tools/commons_client/proofs/test_a_busy_commons_machine_is_still_running_not_refused.py",
+        "cairn/devices/codemother/tools/commons_client/validations/test_a_busy_commons_machine_is_still_running_not_refused.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/tools/commons_client/client.py"
+      ],
+      "after": []
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/tools/commons_client/client.py",
+      "cairn/devices/codemother/tools/commons_client/proofs/test_a_busy_commons_machine_is_still_running_not_refused.py",
+      "cairn/devices/codemother/tools/commons_client/validations/test_a_busy_commons_machine_is_still_running_not_refused.json"
+    ],
+    "out": [
+      "cairn/tools/artifact/__main__.py (its REFUSED prefix prints the exception's words)",
+      "codemother's commons machine (its own speed, and a wedged machine)",
+      "every caller of commons_client (they catch the subclass unchanged)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "3 commons writes refused 'gave no answer ... within 120.0s' while codemother's queue held them: envelopes 70405ff4549247b8ad66df8414399b07, 9220595244f24eff9dbea07e31b745a1, c6fcc5f3b29f498f8b51460df07b1d8a; codemother's last log row 20:46 UTC, 4 commons_client posts 21:01-21:06 UTC unanswered",
+      "how": "CC: the refusals as printed by bin/cairn outlinecheck and bin/cairn artifact write; ls -t ~/.cairn/logs/codemother/0 and ~/.cairn/logs/bus/0"
+    }
+  ]
+}
