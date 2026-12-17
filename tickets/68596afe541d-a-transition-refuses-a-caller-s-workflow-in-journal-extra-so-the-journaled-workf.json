@@ -1,0 +1,67 @@
+{
+  "id": "68596afe541d",
+  "title": "a transition refuses a caller's workflow= in journal_extra, so the journaled workflow is always the one the transition rendered",
+  "owning_intention": "cairn/tools/base/intention+why.json",
+  "intention": "emit, pickup and set_phase refuse a journal_extra that carries 'workflow', before anything is written, so the workflow a transition journals is always the string it rendered and returned.",
+  "why": "Measured 2026-12-17 by CC (e2efd2771343's census): transitions.py's four record dicts (emit disposition ~1743, emit gated ~1908, pickup ~2136, set_phase ~2380) spread **journal_extra after 'workflow', and pickup(workflow=BAD) returned the good string while the projector received a record whose workflow was BAD: the history and the returned cursor disagree. No live caller passes workflow= today (cross.py:86 passes ticket, actor, why, proven_by, missing).",
+  "traces_to": "Law 7 (the record of truth and the returned cursor never disagree); ticket e2efd2771343 (the census); ticket a956b765d8b3 (the door's grammar check)",
+  "how": "One helper _refuse_rendered_keys(journal_extra) raising TypeError(\"journal_extra may not carry 'workflow': the transition renders it (68596afe541d)\"), called at the top of emit, pickup and set_phase (emit_migrated reaches emit). Proof: scratch history/state, each of the three called with workflow=BAD raises and leaves the history unchanged; a call without journals new_str equal to the return; emit with standing='x' journals standing 'x'.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "emit, pickup and set_phase each raise TypeError naming 'workflow' when journal_extra carries it, and the history is unchanged",
+      "writes_to": [
+        "cairn/tools/base/transitions.py",
+        "cairn/tools/base/proofs/test_a_callers_workflow_never_replaces_the_rendered_one.py",
+        "cairn/tools/base/validations/test_a_callers_workflow_never_replaces_the_rendered_one.json"
+      ],
+      "reads": [
+        "cairn/tools/base/transitions.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a call without it journals the rendered workflow, equal to the string returned",
+      "writes_to": [
+        "cairn/tools/base/proofs/test_a_callers_workflow_never_replaces_the_rendered_one.py",
+        "cairn/tools/base/validations/test_a_callers_workflow_never_replaces_the_rendered_one.json"
+      ],
+      "reads": [
+        "cairn/tools/base/transitions.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "emit's standing override through journal_extra still lands",
+      "writes_to": [
+        "cairn/tools/base/proofs/test_a_callers_workflow_never_replaces_the_rendered_one.py",
+        "cairn/tools/base/validations/test_a_callers_workflow_never_replaces_the_rendered_one.json"
+      ],
+      "reads": [
+        "cairn/tools/base/transitions.py"
+      ],
+      "after": []
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/base/transitions.py",
+      "cairn/tools/base/proofs/test_a_callers_workflow_never_replaces_the_rendered_one.py",
+      "cairn/tools/base/validations/test_a_callers_workflow_never_replaces_the_rendered_one.json"
+    ],
+    "out": [
+      "cairn/tools/artifact/artifact.py (a956b765d8b3)",
+      "other journal_extra keys",
+      "cairn/tools/charter/projector.py"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "artifact.judge on cairn/tools/base/history.json, verb append, a new row whose workflow is 'code-seam@v2: THINKME -> [TICKETME:bogus] -> BUILDME -> PROVEME -> PROVED', answered {'journaled': true, 'root': 'cairn'} with no refusal; pickup(workflow=BAD) returned the good string and handed the projector a record whose workflow was BAD (transitions.py record dicts at 1743, 1908, 2136, 2380 spread **journal_extra after 'workflow')",
+      "how": "CC: the history.json writers census for e2efd2771343 (its measured rows, commons 96726efb6): artifact.judge and a monkeypatched projector.append_entry over transitions.pickup"
+    }
+  ]
+}
