@@ -1,0 +1,74 @@
+{
+  "id": "3ecc37cfc29a",
+  "title": "build_inspector answers the yellow set alone, without the whole-repo shake, so the hourly tier stops starving codemother",
+  "owning_intention": "cairn/devices/codemother/machines/build_inspector/intention+why.json",
+  "intention": "build_inspector's yellow_set(root) returns exactly the list inspect() carries as 'yellow', read from the census, component_color and the two yellow scans alone, and codemother's inspect lane answers it, so a caller that needs only yellow never pays the whole-repo shake.",
+  "why": "Measured 2026-12-17: the hourly tier's whole-repo inspect (envelope f556b3784b78, 21:00:02 UTC) held codemother's bus-ask thread for ~854 s CPU every hour; at 593 s CPU (21:10) codemother had answered no commons ask since 20:46, and three commons writes were reported refused. The yellow set alone reads in 57.7 s (orchestrator, 2026-12-17: the root cause of the commons_client refusals).",
+  "traces_to": "Law 1 (the hourly re-derives a whole sweep to read one list); RULE 1 (the yellow reading stays codemother's, asked over the bus); ticket 810fb2fc4a15 (the hourly tier), ee4e874a2d61 (yellow until dependents reseal)",
+  "how": "Move inspect()'s yellow block into yellow_set(*, root=None, reds=None, rows=None): rows from device_census when not given, reds from component_color per row when not given, then a_reached_component_moved and yellow_until_dependents_reseal as today. _inspect calls it with its own rows and the component_color reds its shake found. Add 'yellow_set' to INSPECT_JUDGES in shim.py. Proof: a scratch census tree (the reseal-yellow fixture shape) with a moved reached component and a component waiting on dependents; yellow_set equals inspect()['yellow']; a spy over SIEVES sees only component_color; codemother's _handle_inspect answers judge 'yellow_set'.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "yellow_set over a scratch census equals inspect()['yellow'] over the same tree, with both kinds present",
+      "writes_to": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py",
+        "cairn/devices/codemother/machines/build_inspector/proofs/test_the_yellow_set_reads_without_a_whole_repo_inspect.py",
+        "cairn/devices/codemother/machines/build_inspector/validations/test_the_yellow_set_reads_without_a_whole_repo_inspect.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "yellow_set fires no sieve but component_color",
+      "writes_to": [
+        "cairn/devices/codemother/machines/build_inspector/proofs/test_the_yellow_set_reads_without_a_whole_repo_inspect.py",
+        "cairn/devices/codemother/machines/build_inspector/validations/test_the_yellow_set_reads_without_a_whole_repo_inspect.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "codemother's inspect lane answers judge 'yellow_set' with the list, and inspect() still carries 'yellow'",
+      "writes_to": [
+        "cairn/devices/codemother/shim.py",
+        "cairn/devices/codemother/machines/build_inspector/proofs/test_the_yellow_set_reads_without_a_whole_repo_inspect.py",
+        "cairn/devices/codemother/machines/build_inspector/validations/test_the_yellow_set_reads_without_a_whole_repo_inspect.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/shim.py"
+      ],
+      "after": []
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/build_inspector/inspector.py",
+      "cairn/devices/codemother/shim.py",
+      "cairn/devices/codemother/machines/build_inspector/proofs/test_the_yellow_set_reads_without_a_whole_repo_inspect.py",
+      "cairn/devices/codemother/machines/build_inspector/validations/test_the_yellow_set_reads_without_a_whole_repo_inspect.json"
+    ],
+    "out": [
+      "cairn/devices/tester (eea6630cd0aa)",
+      "the hourly tier's reach (Q#342, 966fd2987ee2, 8a6c2ea8f11a)",
+      "every sieve but component_color"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "the hourly tier's whole-repo inspect, envelope f556b3784b78 asked 21:00:02 UTC, held codemother's bus-ask thread at 593 s CPU at 21:10 (still running past the tier's 600 s give-up, trouble tester-refused-the-hourly-tier raised 21:10); codemother answered no commons ask 20:46-21:14 (3 commons_client refusals, 4 unanswered posts 21:01-21:06)",
+      "how": "orchestrator (bus process 259644 thread CPU, the trouble); CC: ls -t ~/.cairn/logs/codemother/0 and ~/.cairn/logs/bus/0"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "the yellow set alone, read in-process over the live tree: 92 census rows, 57.7 s wall (census 3.1, component_color 2.3, a_reached_component_moved 51.7, yellow_until_dependents_reseal 0.6), 2606 yellow, 8 components red; the whole inspect is ~854 s CPU",
+      "how": "CC: PYTHONPATH=. python3 a scratch script calling inspector.device_census, component_color, a_reached_component_moved, _reached_seals, yellow_until_dependents_reseal in inspect()'s order"
+    }
+  ]
+}
