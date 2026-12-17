@@ -1,0 +1,37 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-17 (akienasus_cc_0, logs ~/.akien/temp/fpx/f2c/land_e4b1.log and land_e4b1.try3.log): two clearance asks for e4b145028ce4, envelope ed0d1a3142ea posted 13:31:26 and 1f599d01ebdd4fa49c0adc987dd2d8c2 posted 13:38:59 (bus log ~/.cairn/logs/bus/0/20261217.203859.676698.BusDevice.post.json); sail.py printed 'clearance did not answer e4b145028ce4 within 120s' and the crossing landed at 7bfbf4641 13:42:19, 200 s after the post. The gate is a deferred FIFO worker (cairn/devices/codemother/machines/clearance/gate.py _enqueue), so the wall time a caller sees includes queueing behind other tickets' crossings and is not bounded by one crossing's cost. Per-sieve time is not recorded anywhere: ~/.cairn/logs/codemother/0 holds only clear_trouble, sealed_heard, delivery_backlog_drained, raise_trouble and bounce_sent rows, and clearance.py takes no timings; that instrument is not built yet (Law 10), so this ticket does not claim which sieve dominates.",
+    "builder_check": "Edit cairn/devices/cc/scripts/sail.py only: GATE_TIMEOUT_S rises to 890.0 (the bus socket's 900 s ceiling, the same bound CHART_TIMEOUT_S and VERDICT_TIMEOUT_S took, ticket 8b171277190c) with a comment carrying the 200 s measurement and the FIFO reason; the timeout branch in cross() prints 'clearance is still running <tid> (envelope <id>): ...the ticket's cursor is the record' with the 32-hex envelope id read out of the error, keeps rc 3, and never says 'did not answer' or 'refused'. Update tooth 1 of cairn/devices/cc/proofs/test_an_unanswered_clearance_is_not_a_refusal.py to the new words and add a proof for the bound and the envelope.",
+    "children": "none, because the change is one file, cairn/devices/cc/scripts/sail.py, and its proofs",
+    "collision_check": "8b171277190c (PROVED) raised sail's CHART wait to 890 for the same reason and left the clearance wait at 120; da29186ef039 (PROVED) made a timed-out clearance rc 3 'did not answer' instead of 'refused' and is kept (rc 3, close.sh's 'clearance unanswered' branch unchanged). The ticket machine's 'no handler took it' trouble on the same timeout (cairn/machines/ticket/ticket.py:290, 122 'the trouble ticket-unqueued-*-at-clearance is fixed' tickets in CairnCommons/tickets) is another component's and is cast separately.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "3 clauses: sail's clearance wait is at least 890 s; a timed-out clearance prints still running with the envelope id and the ticket id, rc 3, and neither 'did not answer' nor 'refused'; a refusing clearance still prints refused with the gate's reason, rc 1",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "The 'still running' words rest on the gate being deferred: a timed-out ask was posted and taken unless the bus bounced it, and a bounce returns a body, not a TimeoutError (cairn/machines/ticket/ticket.py queueme). A ConnectionError carrying an envelope id is the same unknown and takes the same branch.",
+    "node_class": "code-seam",
+    "questions": "none, because ticket 8b171277190c settled the same bound for the chart wait at cairn/devices/cc/scripts/sail.py CHART_TIMEOUT_S",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "sail's clearance wait outlasts a measured clearance, and a wait that still runs out says still running, naming its envelope",
+    "watchme": "none, because its correctness is its proof, cairn/devices/cc/proofs/test_an_unanswered_clearance_is_not_a_refusal.py, and every sail cross re-measures it",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "sail's clearance wait was 120 s against a measured 200 s crossing; the gate is a FIFO, so the wait has to cover queueing, not one crossing."
+    },
+    {
+      "stratum": "tree",
+      "text": "Clearance records no per-sieve time; 'which sieve dominates' is an unbuilt instrument, not an answer."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "d384c6295af6",
+  "skill": "sorted",
+  "title": "sail's clearance wait outlasts a measured clearance, and a wait that still runs out says still running, naming its envelope",
+  "trace_id": "747d0286cb41",
+  "when": "2026-12-17T13:55:50.355444"
+}

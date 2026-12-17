@@ -1,0 +1,79 @@
+{
+  "id": "c709647fa594",
+  "title": "sail's clearance wait outlasts a measured clearance, and a wait that still runs out says still running, naming its envelope",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "sail.py cross waits for the clearance gate as long as the bus lets a gate take (890 s, the bound CHART_TIMEOUT_S and VERDICT_TIMEOUT_S already hold), and a wait that still runs out prints that the clearance is still running, naming the ticket and the envelope it asked on, with rc 3, never 'did not answer' and never 'refused'.",
+  "why": "Measured 2026-12-17, 2 of 2 by akienasus_cc_0 (~/.akien/temp/fpx/f2c/land_e4b1.log, land_e4b1.try3.log): sail printed 'clearance did not answer e4b145028ce4 within 120s' and the crossing landed 3-4 minutes later; the second ask, envelope 1f599d01ebdd4fa49c0adc987dd2d8c2, was posted 13:38:59 and the PROVED crossing committed at 7bfbf4641 13:42:19, 200 s later. A diagnostic surface that says 'did not answer' while the gate is working sends every builder off diagnosing a failure that is not there (orchestrator, 2026-12-17). The gate is a deferred FIFO (cairn/devices/codemother/machines/clearance/gate.py _enqueue), so a caller's wall time includes queueing behind other crossings: the bound is the bus's, not one crossing's.",
+  "traces_to": "Law 7 (a diagnostic surface is loud and true: 'did not answer' is false while the gate is working); Law 3 (the bound comes from measured wall times); ticket 8b171277190c (the same bound for the chart wait)",
+  "how": "In cairn/devices/cc/scripts/sail.py set GATE_TIMEOUT_S = 890.0 with a comment carrying the 200 s measurement, the FIFO reason and 8b171277190c. In cross()'s timeout branch read the 32-hex envelope id out of the reply's error and print 'clearance is still running <tid> (envelope <id>): it crosses or refuses on its own; the ticket's cursor is the record', rc 3. close.sh's rc 3 branch is unchanged. Tooth 1 of cairn/devices/cc/proofs/test_an_unanswered_clearance_is_not_a_refusal.py moves to the new words; a new proof pins the bound and the envelope. Per-sieve clearance time is not recorded anywhere (~/.cairn/logs/codemother/0 holds no clearance timings; clearance.py takes none), so which sieve dominates is unmeasured and out of scope here.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "sail.py's clearance wait (the timeout cross() hands Ticket.queueme) is at least 890 s",
+      "writes_to": [
+        "cairn/devices/cc/scripts/sail.py",
+        "cairn/devices/cc/proofs/test_a_clearance_wait_outlasts_a_measured_clearance.py",
+        "cairn/devices/cc/validations/test_a_clearance_wait_outlasts_a_measured_clearance.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/sail.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a clearance whose ask times out makes cross() print 'still running' with the ticket id and the envelope id, return 3, and print neither 'did not answer' nor 'refused'",
+      "writes_to": [
+        "cairn/devices/cc/scripts/sail.py",
+        "cairn/devices/cc/proofs/test_a_clearance_wait_outlasts_a_measured_clearance.py",
+        "cairn/devices/cc/validations/test_a_clearance_wait_outlasts_a_measured_clearance.json",
+        "cairn/devices/cc/proofs/test_an_unanswered_clearance_is_not_a_refusal.py",
+        "cairn/devices/cc/validations/test_an_unanswered_clearance_is_not_a_refusal.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/sail.py",
+        "cairn/devices/cc/proofs/test_sail_queues_the_ticket_at_codemothers_gates.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "a clearance answering accepted False still makes cross() print 'refused' with the gate's reason and return 1",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_an_unanswered_clearance_is_not_a_refusal.py",
+        "cairn/devices/cc/validations/test_an_unanswered_clearance_is_not_a_refusal.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/sail.py"
+      ],
+      "after": []
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/scripts/sail.py",
+      "cairn/devices/cc/proofs/test_an_unanswered_clearance_is_not_a_refusal.py",
+      "cairn/devices/cc/proofs/test_a_clearance_wait_outlasts_a_measured_clearance.py",
+      "cairn/devices/cc/validations/test_an_unanswered_clearance_is_not_a_refusal.json",
+      "cairn/devices/cc/validations/test_a_clearance_wait_outlasts_a_measured_clearance.json"
+    ],
+    "out": [
+      "cairn/machines/ticket/ticket.py (its 'no handler took it' trouble on the same timeout is cast separately)",
+      "cairn/devices/codemother (the gate's own time)",
+      "close.sh (its rc 3 branch stands)",
+      "a per-sieve clearance timing instrument"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "envelope 1f599d01ebdd4fa49c0adc987dd2d8c2 posted 13:38:59; sail printed 'did not answer within 120s'; e4b145028ce4 crossed PROVED at 7bfbf4641 13:42:19 (200 s); the same shape on envelope ed0d1a3142ea at 13:31:26",
+      "how": "akienasus_cc_0's land logs ~/.akien/temp/fpx/f2c/land_e4b1.log and land_e4b1.try3.log; bus post rows ~/.cairn/logs/bus/0/20261217.203859.676698.BusDevice.post.json and 20261217.203126.956377.BusDevice.post.json; git log of 7bfbf4641"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "no per-sieve clearance timing exists: ~/.cairn/logs/codemother/0 holds clear_trouble, sealed_heard, delivery_backlog_drained, raise_trouble, bounce_sent only; clearance.py calls no clock for its sieves",
+      "how": "CC: ls and grep of the codemother log dir and of cairn/devices/codemother/machines/clearance/clearance.py"
+    }
+  ]
+}
