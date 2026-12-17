@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Guarding the state file's write path (the artifact door already refuses an unjournaled write at commit) catches the overwrite later; it was caught that way n=2 and n=3, but only after the bytes were already wrong on disk. Refusing at PreToolUse costs nothing and prevents the bad write, so the gate is the smaller fix. A generic 'no glob as argv[2]' rule is broader than measured (n=3, all json.tool or my own src/out script).",
+      "hidden_assumption": "That the shell expands the glob before json.tool sees it, so the hook must judge the unexpanded command text; a glob that matches one file today could match two tomorrow, so the gate judges the glob, not its expansion.",
+      "prior_art": "bin/cmd/deletegate and bin/cmd/proofgate are the same shape: a PreToolUse Bash gate refusing a measured command form with the way through. artifactgate gates record writes by path but does not see json.tool's outfile argument. Nothing in bin/cmd mentions json.tool (grep).",
+      "real_collision": "None: the standing approval in CLAUDE.md covers a hook registration a cast ticket names; artifactgate already gates the same tool event with a different predicate. A distinction to record, not a collision."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when the three measured shapes (json.tool tickets/<id>-*.json; json.tool tickets/<id>-*[a-z].json | head; json.tool A B) are refused at PreToolUse while json.tool <one file> and json.tool < file pass. Wrong intent if a fourth overwrite arrives through a writer that is not json.tool (then the gate belongs on the state-file write, not the reader).",
+    "from_idea": "none, because it was ordered by the orchestrator from three measured overwrites, the third during ticket 68327f31404b; its gate siblings are bin/cmd/deletegate and bin/cmd/proofgate",
+    "how": "A PreToolUse Bash gate beside deletegate and proofgate (bin/cmd/<name>, registered in .claude/settings.json under the standing approval): when the command runs json.tool with two or more path arguments, or with an unquoted glob that can expand to more than one file under a tickets/ directory, it refuses and names the one-file read (cairn codemother show artifact <id>, or json.load on one named file). Red-first proof drives the gate with the three measured command shapes and with the legal single-file and stdin forms.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 4 \u2014 a rule that matters is enforced by physics, not policy; Law 7 \u2014 a record of truth (the ticket state file) must not be silently rewritten by a read.",
+    "what": "A Bash command that passes a multi-match ticket glob to python -m json.tool is refused before it runs, so a read cannot overwrite a ticket's .state.json with its plan."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "n=3 overwrites of a ticket .state.json by json.tool's outfile argument (2026-11-18, 2026-11-20, 2026-12-17); the third came through a pipe that looked read-only."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "1ba9c63fd707",
+  "skill": "intent",
+  "title": "A Bash command that passes a multi-match ticket glob to python -m json.tool is refused before it runs, so a read cannot",
+  "trace_id": "d17783f4f2ff",
+  "when": "2026-12-17T13:44:36.284137"
+}

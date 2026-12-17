@@ -1,0 +1,72 @@
+{
+  "id": "c515a40a68da",
+  "title": "a json.tool read with a ticket glob is refused before it runs",
+  "owning_intention": "bin/intention+why.json",
+  "intention": "A Bash command that runs python -m json.tool over an unquoted glob, or over two path arguments, is refused at PreToolUse, naming the one-file read, so a read can never write a ticket's plan over its .state.json.",
+  "why": "Measured n=3 (2026-11-18 e56a68e651c2, 2026-11-20 e215f7524659, 2026-12-17 68327f31404b): json.tool took the second name a ticket glob expanded to as its OUTFILE and wrote the plan over .state.json, silently and unjournaled; the third came through a pipe that looked read-only.",
+  "traces_to": "Law 4 — a rule that matters is enforced by physics, not policy; Law 7 — a record of truth is never silently rewritten.",
+  "how": "bin/cmd/jsontoolgate, shaped as bin/cmd/deletegate: read the PreToolUse JSON on stdin, judge tool_input.command, exit 2 with the reason and the way through on stderr. Register it in .claude/settings.json (PreToolUse, matcher Bash) under CLAUDE.md's standing approval. Red-first proof drives the verdict function.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "json.tool given an unquoted glob (tickets/<id>-*.json, tickets/<id>-*[a-z].json, with or without a pipe after it) or two path arguments is refused, the reason naming cairn codemother show artifact <id> and a one-file json.load",
+      "writes_to": [
+        "bin/cmd/jsontoolgate",
+        "bin/proofs/test_a_json_tool_ticket_glob_is_refused.py"
+      ],
+      "reads": [
+        "bin/cmd/deletegate"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "json.tool over one named file, over stdin (< file, or cmd | json.tool), and a quoted glob pass",
+      "writes_to": [
+        "bin/proofs/test_a_json_tool_ticket_glob_is_refused.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "the gate is registered as a PreToolUse Bash hook in .claude/settings.json and the hook path resolves",
+      "writes_to": [
+        ".claude/settings.json",
+        "bin/proofs/test_a_json_tool_ticket_glob_is_refused.py"
+      ],
+      "reads": [
+        ".claude/settings.json"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "one predicate, no exemption roster (deletegate's lesson)",
+    "the refusal carries the way through"
+  ],
+  "bounds": {
+    "in": [
+      "bin/cmd/jsontoolgate",
+      "bin/proofs/test_a_json_tool_ticket_glob_is_refused.py",
+      ".claude/settings.json"
+    ],
+    "out": [
+      "bin/cmd/artifactgate",
+      "bin/cmd/deletegate",
+      "bin/cmd/proofgate",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "python3 -m json.tool tickets/68327f31404b-*[a-z].json | head -80 wrote the plan over .state.json",
+      "how": "commons_client's git pull --rebase refused the unstaged change; restored with git checkout --"
+    }
+  ]
+}
