@@ -2,27 +2,43 @@
   "id": "4df5829e57b8",
   "title": "a run whose teeth are all unmeasured writes no red seal",
   "owning_intention": "cairn/devices/tester/intention+why.json",
-  "intention": "A proof run that exits 0 with no tooth green and every tooth it printed UNMEASURED writes no red seal on this host and raises no red ticket; its teeth are named not-run, owed by the host that can run them.",
+  "intention": "A proof run that exits 0 with no tooth green, no FAIL, and every tooth it named UNMEASURED seals verdict 'owed' \u2014 neither green nor red \u2014 naming the host that could not measure it and each tooth's reason, and the cairn test tally and the nightly tier count it as owed. A proof nobody ran never reads as one that passed, nor as one that failed.",
   "why": "Measured 2026-12-17: cairn/devices/system_rackmount/tools/windowless_bash/validations/test_the_windowless_bash_opens_no_console.json sealed red on akiendelllinux at 01:55 with returncode 0, no tooth green and every tooth UNMEASURED (not a Windows box), so a Windows-only proof counted red in a Linux host's tally. The orchestrator ordered: a host-bound proof that can't run here doesn't count red in this host's tally; it is owed by its host's run.",
   "traces_to": "Outline 9.4.8.1: a tooth this host cannot run reads not-run, never red; its outcome is the host's. Law 9: red measures distance from the spec, and a host that measured nothing has measured no distance.",
-  "how": "In cairn/devices/tester/device.py unran_only also reads '  UNMEASURED  <tooth>' lines: when the run exited 0, no tooth printed green, and no FAIL line stands, the UNMEASURED teeth are the not-run teeth. The existing not_run_teeth path (64ae0df3f1f3) then leaves the standing seal byte-identical through both doors and tickets nothing. One proof beside the tester, modelled on test_a_run_that_cannot_run_a_tooth_writes_no_red_seal.py.",
+  "how": "device.py gains OWED and unmeasured_only(stdout, returncode, teeth_green); an owed run's evidence carries owed_teeth {tooth: reason} and unmeasured_on {host, os}, it persists, and it tickets nothing. reseal.py persists an OWED record and returns outcome 'owed', which reseal_all counts and writes. cli.py's tally becomes tally_line(), with owed its own column. tiers.py's reply and run-every-proof record carry owed apart from red. One proof beside the tester runs the real tester over fixtures.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "a run that exits 0, prints no green tooth and prints every tooth UNMEASURED leaves the standing validations file byte-identical through reseal and through run_proof --seal, names those teeth not-run, and tickets nothing",
+      "claim": "a run that exits 0, prints no green tooth and no FAIL, and names every tooth UNMEASURED seals verdict 'owed' through run_proof --seal and through reseal, naming this host and each tooth with its reason; reseal returns outcome 'owed'",
       "writes_to": [
         "cairn/devices/tester/device.py",
+        "cairn/devices/tester/reseal.py",
         "cairn/devices/tester/proofs/test_a_run_whose_teeth_are_all_unmeasured_writes_no_red_seal.py"
       ],
       "reads": [
         "cairn/devices/tester/device.py",
-        "cairn/devices/tester/reseal.py",
-        "cairn/devices/tester/proofs/test_a_run_that_cannot_run_a_tooth_writes_no_red_seal.py"
+        "cairn/devices/tester/reseal.py"
       ],
       "after": []
     },
     {
       "n": 2,
+      "claim": "the cairn test tally counts an owed proof in its own column, in neither green nor red; the nightly tier's reply and its run-every-proof record carry the owed count, red left empty",
+      "writes_to": [
+        "cairn/devices/tester/cli.py",
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_a_run_whose_teeth_are_all_unmeasured_writes_no_red_seal.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/cli.py",
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
       "claim": "a run that exits 0 and prints no tooth at all still seals red (77f15efd5a96 stands)",
       "writes_to": [
         "cairn/devices/tester/proofs/test_a_run_whose_teeth_are_all_unmeasured_writes_no_red_seal.py"
@@ -35,7 +51,7 @@
       ]
     },
     {
-      "n": 3,
+      "n": 4,
       "claim": "a run that exits non-zero with UNMEASURED lines and no FAIL line still seals red",
       "writes_to": [
         "cairn/devices/tester/proofs/test_a_run_whose_teeth_are_all_unmeasured_writes_no_red_seal.py"
@@ -51,15 +67,21 @@
   "constraints": [
     "64ae0df3f1f3's FAIL ... UNRAN reading is unchanged",
     "the seven proofs that print UNMEASURED are not edited",
-    "the windowless proof's standing seal is its host's to reseal"
+    "the windowless proof's standing seal is its host's to reseal",
+    "an owed seal is persisted (unlike timeout) and raises no trouble and no red ticket",
+    "the orchestrator for Akien, 2026-12-17: 'An all-UNMEASURED run must not leave the seal silent or green either. The seal records unmeasured here, owed by <host>. The tally counts it as owed, not red and not green, and the nightly summary prints the owed count.'"
   ],
   "bounds": {
     "in": [
       "cairn/devices/tester/device.py",
-      "cairn/devices/tester/proofs/test_a_run_whose_teeth_are_all_unmeasured_writes_no_red_seal.py"
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/cli.py",
+      "cairn/devices/tester/tiers.py",
+      "cairn/devices/tester/proofs/test_a_run_whose_teeth_are_all_unmeasured_writes_no_red_seal.py",
+      "cairn/devices/tester/validations/test_a_run_whose_teeth_are_all_unmeasured_writes_no_red_seal.json"
     ],
     "out": [
-      "cairn/devices/tester/reseal.py and tiers.py (they read not_run_teeth as they are)",
+      "codemother's build_inspector component_color (it reads owed as not green, which stands)",
       "every proof that prints UNMEASURED",
       "cairn/devices/system_rackmount/tools/windowless_bash (016e15f25c8b's)",
       "every other component"
@@ -75,6 +97,16 @@
       "when": "2026-12-17",
       "saw": "unran_only reads only lines matching '\\s*FAIL\\s' and returns [] when none stand; seven proofs print '  UNMEASURED  <tooth>' instead",
       "how": "device.py:469-479 read; grep 'raise Unmeasured' over cairn on akiendelllinux"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "component_color reads any verdict != 'green' as not green, so an owed seal reads red for component color; seals carry no host field today",
+      "how": "codemother/machines/build_inspector/inspector.py ~4421 and validation_store read on akiendelllinux"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "reseal_all's counts print every outcome on the 'reseal:' line (cli.py:353), and tiers._run's record counts only red",
+      "how": "reseal.py ~1236-1253, cli.py:353, tiers.py:341-365 read on akiendelllinux"
     }
   ]
 }
