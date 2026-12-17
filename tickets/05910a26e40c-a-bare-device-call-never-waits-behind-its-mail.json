@@ -1,0 +1,68 @@
+{
+  "id": "05910a26e40c",
+  "title": "a bare device call never waits behind its mail",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "A bare 'cairn <device>' on a shim that keeps BaseShim._bare is answered by the bus process without the shim's lock, so it answers at once while the device is taking a letter; every other verb, and a bare call on a shim whose _bare is its own, still takes the lock.",
+  "why": "Measured 2026-12-17: cairn/tools/base/validations/test_cli_reaches.json sealed red at 03:14 with 'bin/cairn tester' timed out after 30 seconds (three teeth). It ran inside the tester's run-every-proof sweep (cd40ac53f08a, commits 02:34 to 04:24). The tester takes that sweep as one letter, inside _drain, under its shim's lock, and op_verbs takes the same lock before resolving even a bare call, whose answer reads only the device's name. So the sweep's own run of test_cli_reaches waited on the sweep. The same call idle answers in 0.2s.",
+  "traces_to": "CP4: 'cairn <device>' is the cheapest question a mind asks of the rack and must not hang on unrelated work; Law 7: the diagnostic surface reads loud and true, and a 30s hang read as a broken launcher.",
+  "how": "In cairn/devices/cairn/machines/bus/server.py op_verbs: when the call carries no verbs and type(shim)._bare is BaseShim._bare, resolve and answer without _holding; otherwise unchanged. Import BaseShim from cairn.tools.base.shim. One proof beside the bus on a scratch bus, modelled on test_a_wake_never_waits_under_the_hold_lock.py: a device held inside receive() on an Event.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a bare call on a shim that keeps BaseShim._bare answers within 2s, naming the device, while that shim's device is still taking a letter",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_bare_device_call_never_waits_behind_its_mail.py"
+      ],
+      "reads": [
+        "cairn/tools/base/shim.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_wake_never_waits_under_the_hold_lock.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a bare call on a shim whose _bare wakes its device still waits for the shim's lock and answers once the letter is taken",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_bare_device_call_never_waits_behind_its_mail.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/harbor_master/shim.py",
+        "cairn/devices/librarian/shim.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "only the bare call on a base-_bare shim skips the lock; every verb and every overridden _bare keeps it",
+    "test_cli_reaches and its validation stay e9842a1838eb's to reseal",
+    "7778e24dd82e and 445e66f32ba0 stand unchanged"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/server.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_bare_device_call_never_waits_behind_its_mail.py"
+    ],
+    "out": [
+      "cairn/tools/base/shim.py (BaseShim._bare is read, not changed)",
+      "cairn/devices/tester (run-every-proof keeps taking the sweep as one letter)",
+      "cairn/tools/base/proofs/test_cli_reaches.py (e9842a1838eb's)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "test_cli_reaches sealed red at 03:14:58: 'bin/cairn tester' timed out after 30 seconds, teeth test_each_shimmed_device_resolves, test_resolution_routes_to_correct_device, test_cli_reaches; run-every-proof commits for cd40ac53f08a stood from 02:34 to 04:24 that morning",
+      "how": "cairn/tools/base/validations/test_cli_reaches.json and git log on akiendelllinux"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "'bin/cairn tester' answered in 0.2 to 0.4s over 4 idle runs; op_verbs holds _holding(shim.device_id) around resolve, _drain runs a wired shim's delivery under the same lock, and the tester's run-every-proof handler runs the sweep synchronously",
+      "how": "timed on akiendelllinux; server.py op_verbs and _drain, tester device.py _handle_run_every_proof read"
+    }
+  ]
+}

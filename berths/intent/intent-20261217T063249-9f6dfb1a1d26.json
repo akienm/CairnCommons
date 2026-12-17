@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: making run-every-proof hand its work to a thread and release the lock (wider: changes the tester's mail contract and every reply path); answering every cold read lock-free (wider: cold reads may wake a device). The bare call alone is the narrowest change that ends the measured timeout.",
+      "hidden_assumption": "That BaseShim._bare touches no device state: it returns 'device: <id>\\nclass: cairn/devices/<id>/' from device_id alone (shim.py:1381, read 2026-12-17). The four overrides were read: harbor_master and librarian wake their device, so they keep the lock; dbproxy and inferenceproxy are static but overridden and keep the lock too (harmless, narrower).",
+      "prior_art": "445e66f32ba0 removed waits under the hold lock but kept op_verbs under the shim's own lock; e9842a1838eb is the tester's red ticket for test_cli_reaches and names only the proof and its validation; grep for a lock-free verb path in server.py finds none (2026-12-17).",
+      "real_collision": "None: 7778e24dd82e and 445e66f32ba0 hold that a shim's delivery and verbs run under its own lock; a bare call on base _bare runs no delivery and no device code, so nothing they guard is reached."
+    },
+    "exit": "routed_forward",
+    "falsifier": "test_cli_reaches seals red again with 'bin/cairn tester' timing out during the next run-every-proof sweep, or a bare call on a base-_bare shim waits behind a letter. Horizon: the next nightly sweep after the land.",
+    "from_idea": "none, because it was ordered by the orchestrator on 2026-12-17 after cairn/tools/base/validations/test_cli_reaches.json sealed red with 'bin/cairn tester' timed out after 30 seconds",
+    "how": "In cairn/devices/cairn/machines/bus/server.py op_verbs: a call with no verbs on a shim that keeps BaseShim._bare resolves without taking the shim's lock; every other call, including a bare call on a shim that overrides _bare, still takes it. One proof beside the bus, on a scratch bus, with a device held inside a letter.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "CP4 and Law 7 by way of the diagnostic surface: 'cairn <device>' is how a mind asks whether a device is there, and today it hangs for the whole of the tester's nightly sweep and reds test_cli_reaches; a question that needs no state should not wait on state.",
+    "what": "A bare 'cairn <device>' answers at once even while that device is taking a long letter, when its bare answer reads nothing but the device's name."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The tester's nightly run-every-proof holds the tester shim's lock for about two hours, so every 'cairn tester' verb waits it out; the bare call is the measured victim."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "3415c3e70190",
+  "skill": "intent",
+  "title": "A bare 'cairn <device>' answers at once even while that device is taking a long letter, when its bare answer reads nothi",
+  "trace_id": "732788f4572c",
+  "when": "2026-12-17T06:32:49.827927"
+}
