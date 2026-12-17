@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Reusing consume_mail with a limit was considered: it deletes, and the orchestrator asked for a move out of the unread berth so a read certification stays on disk. Reading through the bus verb resolver (cli_main) was considered: it needs the live bus, and the face already reads the mailbox from disk (136b7a517e17).",
+      "hidden_assumption": "That a moved file is the right 'read' record and the ledger line is enough for the probe. The probe the_shim_delivers_mail counts 'consumed' lines by id and session, so read_mail writes that event.",
+      "prior_art": "136b7a517e17 counts and shows five; 5ffe256efdfb clears answers via trash; consume_mail deletes all. None reads one at a time or keeps what it read. Grep of CairnCommons/tickets for 'mail_read' and 'read_mail' found nothing.",
+      "real_collision": "consume_mail keeps its behaviour (delete all); the face keeps 136b7a517e17's count line and its subjects for records that carry one."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when `cairn cc read 5` on the Dell prints five certification lines, the unread count drops by five, the five files stand in mail_read/ and the ledger gains five consumed lines; wrong intent if after a week the read count stays near zero while certifications keep arriving (then the event moves to subscription, per 32f500e517d7).",
+    "from_idea": "none, because akiendelllinux_cc_orchestrator ordered it 2026-12-16, citing ticket 32f500e517d7",
+    "how": "In cairn/devices/cc/shim.py add CCShim.read_mail(mail_dir=None, read_dir=None, limit=None, ledger=None): for the first `limit` msg-*.json in name order (all when None) it parses the record, moves the file unchanged to the read berth (<instance>/mail_read/, same name, os.replace) and appends one 'consumed' line to the mail ledger with the id, the time, the CC session and how='read' (the shape consume_mail writes, so the mail probe counts it); an unparseable file stays where it is and is not ledgered. Add CCShim.mail_line(record): 'certified <ticket> <component> <from> -> <to>' for a certification body, else the record's subject, else its id. In cairn/devices/cc/0/bin/cc, `read [N|all]` (default 5) runs read_mail and prints one mail_line per message read, then 'read: <n> \u00b7 unread: <mail_count>'; the no-arg face keeps 'pending mail: <mail_count>' and prints mail_line for the first five. The 3,232 records already in the mailbox settle by `cairn cc read all` after PROVED, never through trash.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "32f500e517d7 (a certification reaches CC's bus address), whose WATCHME asks whether CC acts on the notices; Law 5 (the address carries what a mind needs now); Law 7 (the read is ledgered).",
+    "what": "CC reads the certifications its mailbox holds through one door: `cairn cc read [N|all]` shows each message (ticket, component, from -> to) and moves it out of the unread berth into a read berth, ledgering the read, and `cairn cc`'s face shows the unread count and the first few as certifications."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "3,232 certifications sat in CC's mailbox with 5 reads ever ledgered: a writer with no reader"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "5a34acda0b73",
+  "skill": "intent",
+  "title": "CC reads the certifications its mailbox holds through one door: `cairn cc read [N|all]` shows each message (ticket, comp",
+  "trace_id": "48c6b3d2ccd4",
+  "when": "2026-12-16T19:13:00.573755"
+}

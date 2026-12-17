@@ -1,0 +1,79 @@
+{
+  "id": "0319b5806020",
+  "title": "cc reads its certifications one at a time and keeps what it read",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "CC reads the certifications its mailbox holds through one door: `cairn cc read [N|all]` shows each message (ticket, component, from -> to) and moves it out of the unread berth into a read berth, ledgering the read, and `cairn cc`'s face shows the unread count and the first few as certifications.",
+  "why": "Measured 2026-12-16 on akiendelllinux: ~/.cairn/devices/cc/0/mail holds 3,234 msg-*.json, 3,232 of them envelopes with verb 'certified' (32f500e517d7's gate_probes), and the mail ledger holds 5 'consumed' lines in total. The only way out of the mailbox is consume_mail, which deletes every message at once, or bin/cmd/trash (5ffe256efdfb). The face prints '?' for each of its five lines because a certification carries no 'subject'. So the writer fires on every crossing and nothing reads what it wrote. The orchestrator, 2026-12-16: the writer stays; reading one ledgers it read and moves it out of the unread berth; the existing records settle through that same door on first read, not through trash.",
+  "traces_to": "32f500e517d7 (a certification reaches CC's bus address), whose WATCHME asks whether CC acts on the notices; Law 5 (the address carries what a mind needs now); Law 7 (the read is ledgered).",
+  "how": "In cairn/devices/cc/shim.py add CCShim.read_mail(mail_dir=None, read_dir=None, limit=None, ledger=None): for the first `limit` msg-*.json in name order (all when None) it parses the record, moves the file unchanged to the read berth (<instance>/mail_read/, same name, os.replace) and appends one 'consumed' line to the mail ledger with the id, the time, the CC session and how='read' (the shape consume_mail writes, so the mail probe counts it); an unparseable file stays where it is and is not ledgered. Add CCShim.mail_line(record): 'certified <ticket> <component> <from> -> <to>' for a certification body, else the record's subject, else its id. In cairn/devices/cc/0/bin/cc, `read [N|all]` (default 5) runs read_mail and prints one mail_line per message read, then 'read: <n> · unread: <mail_count>'; the no-arg face keeps 'pending mail: <mail_count>' and prints mail_line for the first five. The 3,232 records already in the mailbox settle by `cairn cc read all` after PROVED, never through trash.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "CCShim.read_mail over a scratch mailbox of 6 messages (one not JSON) with limit=2 returns the first two in name order, moves exactly those two files byte for byte into the read berth, leaves 4 unread, and appends one 'consumed' ledger line per read with its id and how='read'; with no limit it reads the rest except the unparseable one, which stays and is not ledgered",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_cc_reads_its_certifications.py",
+        "cairn/devices/cc/validations/test_cc_reads_its_certifications.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "CCShim.mail_line renders a certification record as 'certified <ticket> <component> <from> -> <to>', a record with a subject as that subject, and any other record as its id",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_cc_reads_its_certifications.py",
+        "cairn/devices/cc/validations/test_cc_reads_its_certifications.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "cairn/devices/cc/0/bin/cc run with HOME at a scratch home holding 3 certifications: with no arguments it prints 'pending mail: 3' and three certification lines; 'read 2' prints two certification lines and 'read: 2 · unread: 1', and the two files stand in the read berth; 'read all' then reads the last",
+      "writes_to": [
+        "cairn/devices/cc/0/bin/cc",
+        "cairn/devices/cc/proofs/test_cc_reads_its_certifications.py",
+        "cairn/devices/cc/validations/test_cc_reads_its_certifications.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/0/bin/cc"
+      ],
+      "after": [
+        1,
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "consume_mail and deliver are unchanged; the writer (gate_probes) stays",
+    "the face keeps 136b7a517e17's 'pending mail: <n>' line and opens at most five messages",
+    "the existing records settle through `cairn cc read all` after PROVED, never through trash"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/shim.py",
+      "cairn/devices/cc/0/bin/cc",
+      "cairn/devices/cc/proofs/test_cc_reads_its_certifications.py",
+      "cairn/devices/cc/validations/test_cc_reads_its_certifications.json"
+    ],
+    "out": [
+      "cairn/devices/cc/intention+why.json",
+      "cairn/tools/base/gate_probes.py",
+      "cairn/devices/cc/probes",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "3,234 msg-*.json in cc's mailbox, 3,232 with verb certified; 5 consumed lines in mail_ledger.jsonl",
+      "how": "glob and json.load over ~/.cairn/devices/cc/0/mail on akiendelllinux; grep -c consumed on the ledger"
+    }
+  ]
+}
