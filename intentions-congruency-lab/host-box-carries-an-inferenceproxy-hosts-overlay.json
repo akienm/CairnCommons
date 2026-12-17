@@ -1,0 +1,36 @@
+{
+  "id": "host-box-carries-an-inferenceproxy-hosts-overlay",
+  "date": "2026-12-17",
+  "owner": "CC \u2014 CC gates writes to this intention; the overlay file is the box's instance-space, written by whoever applies the recipe there.",
+  "intention": "Every box that runs the chart chain or any inference route, Windows boxes included, holds ~/.cairn/devices/inferenceproxy/0/hosts.json naming at least one host with an endpoint (the embed host, hex), so route.load_overlay does not refuse and chart learnings deposit.",
+  "why": "Measured 2026-12-09 on akienlivingroom (ticket 386108baad6e): every chart learn deposit, 7 berths, was refused by route.py with 'the machine-facts overlay is missing at C:/Users/akien/.cairn/devices/inferenceproxy/0/hosts.json'; the directory held bin, last_known.json, tools. Measured again 2026-12-12 (akienasus, trouble livingroom-inferenceproxy-has-no-hosts-overlay, fixit e294add8df87) and 2026-12-17 (CC over ssh: Test-Path False). The Linux boxes' overlay was written by hand on 2026-08-17 when the machine half moved to instance-space; nothing carried it to a new box.",
+  "traces_to": "Law 1 (a deposit that never lands leaves the next chart to re-derive) and the host-seam class's reason to exist: the intentions folder is the seed a bare box regrows from.",
+  "node_class": "host-seam",
+  "ticket": "3a7f81cd6b57 (and the trouble's fixit e294add8df87, whose proof is this recipe's verify)",
+  "cost": "One small JSON file per box; no service, no spawn after the apply.",
+  "apply": {
+    "note": "Never hand-copy a box's file without reading it first: api_key fields are secrets by reference. On 2026-12-17 every api_key on akiendelllinux was null, so the shape was copied with keys null (a keyed rung stays listed and loudly refusing until Akien lands its key on that box).",
+    "1_read_source": "On a Linux box whose overlay loads: python3 -c \"import json;d=json.load(open('$HOME/.cairn/devices/inferenceproxy/0/hosts.json'));print({k:v.get('api_key') is None for k,v in d['hosts'].items() if 'api_key' in v})\" \u2014 every value True, or strip the keys before copying.",
+    "2_check_reach": "On the target box: hex.local resolves and answers TCP 11434 (PowerShell: Test-NetConnection hex.local -Port 11434). A box that cannot reach hex names the host it can reach instead.",
+    "3_write": "Write the file only when absent, UTF-8 without a BOM (PowerShell 5's Set-Content -Encoding UTF8 writes a BOM; use [IO.File]::WriteAllBytes). Shape: {\"_why\": ..., \"hosts\": {\"hex\": {\"endpoint\": \"http://hex.local:11434\"}, \"loopback\": {\"endpoint\": \"http://127.0.0.1:11434\"}, \"ollama-cloud\": {\"endpoint\": \"https://ollama.com\", \"api_key\": null}, \"gemini\": {\"endpoint\": \"https://generativelanguage.googleapis.com\", \"api_key\": null}}}. loopback is kept for shape: route's never_routed cuts it categorically."
+  },
+  "verify": {
+    "command": "from the box's cairn checkout: PYTHONPATH=. python cairn/devices/inferenceproxy/proofs/test_this_box_holds_its_hosts_overlay.py  (prints ok test_the_live_overlay_loads_and_names_a_host_with_an_endpoint, rc 0)",
+    "note": "A live-instance proof: it reads the box it runs on, so its seal expires as the host drifts."
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "akienlivingroom 14:45 MST: hosts.json absent (dir: bin, tools, last_known.json); hex.local -> 10.0.0.100, TCP 11434 True; 127.0.0.1:11434 False (no local ollama).",
+      "how": "ssh akienlivingroom from akiendelllinux, PowerShell -EncodedCommand: Test-Path, Resolve-DnsName, Test-NetConnection"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "akienlivingroom: overlay written, 875 bytes, first byte 123 ('{', no BOM); clone C:\\automation\\local\\cairn fast-forwarded 909441495 -> a01ffddeb (clean, main); the hosts-overlay proof printed ok, rc 0.",
+      "how": "ssh, [IO.File]::WriteAllBytes from the Linux overlay with keys null; git pull --ff-only; venv python on the proof with PYTHONPATH=."
+    }
+  ],
+  "gated_by": [
+    "CC"
+  ]
+}
