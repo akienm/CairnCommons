@@ -1,0 +1,59 @@
+{
+  "id": "a65e9aacdb12",
+  "title": "the outline check stands on a ticket's answered Q#n binding instead of opening a new one each run",
+  "owning_intention": "cairn/devices/codemother/machines/outline_check/intention+why.json",
+  "intention": "cairn outlinecheck opens no new question for an open [Q#n] when this ticket's own outline_check question naming that Q#n is already answered; the answered one stands, listed as already answered.",
+  "why": "Measured 2026-12-17: cc_0 answered the Q#342 bindings open-16617befd234 (3ecc37cfc29a) and open-d3004f7b17ee (eea6630cd0aa) at 14:34 MST; the next reruns minted open-6d0b921af7ec and open-d48eb356c718 on the same Q#342, so the BUILDME lane the_ticket_has_every_answer_it_needs holds both hourly-cost fixes for as long as Q#342 stays open with Akien. The open-[Q#n] loop in _open_what_stands asks names(n) over open questions only and never reads the ticket's settled ones, which the conflict loop beside it does.",
+  "traces_to": "Law 1 — a settled answer is never re-derived; outline 9.3.5.1.3 — the check's aim is answered questions, not a repeatable read.",
+  "how": "In outline_check._open_what_stands add a lookup over `settled` (this ticket's resolved outline_check questions) with the Q#{n}(?!\\d) pattern names() uses; in the open_questions loop, after names(n) misses, an answered hit is appended to record['questions_already_answered'] and to qids, and nothing opens. Red-first proof over a scratch questions root.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a ticket whose outline_check question naming Q#n is answered opens no new question for that open Q#n on rerun; the answered id is listed in questions_already_answered and returned in qids",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_an_answered_binding_stands_on_the_rerun.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "an open binding naming Q#n still stands as questions_already_open, and an open Q#n with no binding, open or answered, still opens one",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/proofs/test_an_answered_binding_stands_on_the_rerun.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/proofs/test_the_outline_check_reuses_a_hand_opened_question.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the conflict loop and its answered()/prior() paths are unchanged",
+    "the proof stands a scratch questions root; it opens nothing in the house commons"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/outline_check/outline_check.py",
+      "cairn/devices/codemother/machines/outline_check/proofs/test_an_answered_binding_stands_on_the_rerun.py"
+    ],
+    "out": [
+      "the conflict loop",
+      "the BUILDME answers lane",
+      "726544858fbb's outline-mark redesign",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "answered binding open-16617befd234 followed by a fresh open-6d0b921af7ec on the same Q#342 at the next rerun",
+      "how": "CairnCommons/outline_checks/3ecc37cfc29a-20261217T214151.json, and outline_check.py _open_what_stands read at names(n)"
+    }
+  ]
+}
