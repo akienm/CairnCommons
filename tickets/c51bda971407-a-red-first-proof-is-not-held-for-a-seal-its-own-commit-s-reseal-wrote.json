@@ -1,0 +1,61 @@
+{
+  "id": "c51bda971407",
+  "title": "a red-first proof is not held for a seal its own commit's reseal wrote",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A red-first commit seals its new proof and stages the validation with it: the pre-commit reseal does not hold a proof for a dirty file that is a seal this same reseal run wrote, while a dirty file the run did not write still holds it.",
+  "why": "Measured 2026-12-16 on akiendelllinux: 12 of 63 red-first logs under ~/.akien/temp/fpx/*/redfirst.log show the new proof's validation HELD, so no red seal was recorded (latest 8c1999f78ca5, 948ea93389e7, b47708649ef3). In de3881d49dee's log the same hook run STAGED test_a_proof_declares_its_own_time_limit.json and HELD the new proof 'unstaged: test_a_proof_declares_its_own_time_limit.json'. Cause read from the code: a new proof has no seal, so its closure defaults to the whole component root (dirty_against_index), and the sibling proof that reads every proof file ran first in reseal_all and wrote its own validation. The hook held the proof for its own write, and the red-first evidence fell back on the hollow reading.",
+  "traces_to": "Law 8 (a proof is sealed before it is leaned on); Law 3 (the red-first seal is the measurement).",
+  "how": "In cairn/devices/tester/reseal.py, reseal_all collects the validation paths each earlier proof in the run wrote (outcome resealed/sealed/red) and passes them to reseal(); the index_only pre-run hold (reseal.py ~740-756) subtracts that set from dirty_against_index's answer before deciding 'held'. stage_clean_seals then stages the new proof's seal under its own, now-recorded closure, after the sibling seals it ran behind (same order, so the sibling's seal is already staged when the new proof's closure is checked). dirty_against_index itself is unchanged, so the hold and the stage still share one predicate.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "under the pre-commit reseal, a new proof whose only unstaged closure files are seals an earlier proof in the same run wrote is run and sealed, and its validation is staged with the commit",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_a_new_proof_is_not_held_for_a_seal_its_own_commit_wrote.py",
+        "cairn/devices/tester/validations/test_a_new_proof_is_not_held_for_a_seal_its_own_commit_wrote.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a new proof whose closure carries an unstaged file the run did not write (code, or a seal already dirty before the run) is still held before it runs, naming that file",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_new_proof_is_not_held_for_a_seal_its_own_commit_wrote.py",
+        "cairn/devices/tester/validations/test_a_new_proof_is_not_held_for_a_seal_its_own_commit_wrote.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "dirty_against_index stays the one predicate the hold and the stage share",
+    "ordinary commits whose closures are clean keep today's STAGED/HELD lines byte for byte"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/proofs/test_a_new_proof_is_not_held_for_a_seal_its_own_commit_wrote.py",
+      "cairn/devices/tester/validations/test_a_new_proof_is_not_held_for_a_seal_its_own_commit_wrote.json"
+    ],
+    "out": [
+      "cairn/devices/tester/intention+why.json",
+      "cairn/devices/tester/cli.py",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "12 of 63 redfirst.log files show the new proof HELD; de3881d49dee's run STAGED the very sibling it held for",
+      "how": "grep HELD ~/.akien/temp/fpx/*/redfirst.log on akiendelllinux"
+    }
+  ]
+}
