@@ -1,0 +1,79 @@
+{
+  "id": "eea6630cd0aa",
+  "title": "the hourly tier asks codemother for the yellow set alone, never the whole-repo inspect",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "The hourly tier reads its yellow set from codemother's yellow_set judge, never the whole-repo inspect, so an hourly run costs codemother about a minute instead of ~14.",
+  "why": "Measured 2026-12-17: the hourly tier's whole-repo inspect (envelope f556b3784b78, 21:00:02 UTC) held codemother's bus-ask thread for ~854 s CPU every hour; at 593 s CPU (21:10) codemother had answered no commons ask since 20:46, and three commons writes were reported refused. The yellow set alone reads in 57.7 s (orchestrator, 2026-12-17: the root cause of the commons_client refusals).",
+  "traces_to": "ticket 3ecc37cfc29a (the judge it asks); ticket 810fb2fc4a15 (the hourly tier); RULE 1 (asked over the bus, nothing of codemother's imported)",
+  "how": "tiers.reseal_yellow: ask_judge('yellow_set', root) through ask_inspect's two routes (scratch inspect_wire, live bus) with the same InspectRefused on any failure; yellow_proofs reads the list. Update the two reseal-yellow proofs' fixture asks from 'inspect' to 'yellow_set'. New proof: a recording bus sees reseal_yellow ask judge 'yellow_set' and never 'inspect'.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "reseal_yellow asks codemother's judge 'yellow_set' and never 'inspect'",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_the_hourly_tier_asks_the_yellow_set_not_the_whole_inspect.py",
+        "cairn/devices/tester/validations/test_the_hourly_tier_asks_the_yellow_set_not_the_whole_inspect.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the reseal-yellow fixture reseals the same proofs it did, its yellow read through yellow_set",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_reseal_yellow_reseals_yellow_and_its_dependents.py",
+        "cairn/devices/tester/validations/test_reseal_yellow_reseals_yellow_and_its_dependents.json",
+        "cairn/devices/tester/proofs/test_reseal_yellow_names_an_orphan_and_never_aborts_on_one_component.py",
+        "cairn/devices/tester/validations/test_reseal_yellow_names_an_orphan_and_never_aborts_on_one_component.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "a refusing codemother still raises InspectRefused and reseals nothing",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_the_hourly_tier_asks_the_yellow_set_not_the_whole_inspect.py",
+        "cairn/devices/tester/validations/test_the_hourly_tier_asks_the_yellow_set_not_the_whole_inspect.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": []
+    }
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/tiers.py",
+      "cairn/devices/tester/proofs/test_the_hourly_tier_asks_the_yellow_set_not_the_whole_inspect.py",
+      "cairn/devices/tester/validations/test_the_hourly_tier_asks_the_yellow_set_not_the_whole_inspect.json",
+      "cairn/devices/tester/proofs/test_reseal_yellow_reseals_yellow_and_its_dependents.py",
+      "cairn/devices/tester/validations/test_reseal_yellow_reseals_yellow_and_its_dependents.json",
+      "cairn/devices/tester/proofs/test_reseal_yellow_names_an_orphan_and_never_aborts_on_one_component.py",
+      "cairn/devices/tester/validations/test_reseal_yellow_names_an_orphan_and_never_aborts_on_one_component.json"
+    ],
+    "out": [
+      "codemother (3ecc37cfc29a)",
+      "the daily and weekly tiers",
+      "the hourly tier's reach (Q#342)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "the hourly tier's whole-repo inspect, envelope f556b3784b78 asked 21:00:02 UTC, held codemother's bus-ask thread at 593 s CPU at 21:10 (still running past the tier's 600 s give-up, trouble tester-refused-the-hourly-tier raised 21:10); codemother answered no commons ask 20:46-21:14 (3 commons_client refusals, 4 unanswered posts 21:01-21:06)",
+      "how": "orchestrator (bus process 259644 thread CPU, the trouble); CC: ls -t ~/.cairn/logs/codemother/0 and ~/.cairn/logs/bus/0"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "the yellow set alone, read in-process over the live tree: 92 census rows, 57.7 s wall (census 3.1, component_color 2.3, a_reached_component_moved 51.7, yellow_until_dependents_reseal 0.6), 2606 yellow, 8 components red; the whole inspect is ~854 s CPU",
+      "how": "CC: PYTHONPATH=. python3 a scratch script calling inspector.device_census, component_color, a_reached_component_moved, _reached_seals, yellow_until_dependents_reseal in inspect()'s order"
+    }
+  ]
+}
