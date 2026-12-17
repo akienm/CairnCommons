@@ -5,11 +5,11 @@
   "intention": "hollow_lacks words hollow_evidence_absent by its measured cause: a reading committed on the proof's validation and later dropped by a seal over moved code is named voided with that commit; only a proof whose validation never carried one is told none was taken.",
   "why": "Measured 2026-12-08: clearance refused 9157e6a83ff9 and cda2dec497f1 on hollow_evidence_absent with 'the green on this proof has never been distinguished', though 9157's reading was sealed at 48927d3c7 and voided by the reseal 5d8c6e9ca (fingerprint d8a6bd96 -> db4d0e85), and cda2's at bbd8ec020, voided by 0a9c30e60 (2c583cf0 -> 2b0ff4a0). Both expiries were correct (Law 3); the stated cause was false (Law 7), and it sent CC to dig fingerprints out of git to learn what the seal writer's HOLLOW VOIDED line (d5a05b6d1752) had already said.",
   "traces_to": "Law 7",
-  "how": "In hollow_lacks, before emitting hollow_evidence_absent, run git -C repo_root log -S<tid> -1 --format=%h -- <the proof's validation path> (timeout 30). A hash: the detail says the reading taken at a commit carrying this ticket's id (<hash>) expired when a later seal over moved code replaced it (Law 3). Empty output: no hollow reading has been taken on this proof's seal. git fails: say git could not be read, and do not say never. The FIX command stays. Red-first proof calls hollow_lacks over a scratch git repo with seal_reader injected.",
+  "how": "In hollow_lacks, before emitting hollow_evidence_absent, read the standing seal's evidence.hollow_voided[<tid>], which the validation store's carry writes when a reseal drops a reading (c1f4737ead44, PROVED 2026-12-17). Present: the detail says a hollow reading was taken and voided by a later seal over moved code (Law 3), naming the reading's fingerprint and the new seal's. Absent: the detail says this seal records no hollow reading for the ticket and no voiding of one, and does not say never (a voiding before c1f4 left no trace). No git at read time. The FIX command stays. Red-first proof calls hollow_lacks with seal_reader injected.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "over a scratch git repo where a validation committed with evidence.hollow[T] is replaced by a committed seal without it, hollow_lacks's hollow_evidence_absent detail names the earlier commit's short hash and says voided by a later seal over moved code",
+      "claim": "over a standing seal carrying evidence.hollow_voided[T], hollow_lacks's hollow_evidence_absent detail says the reading was voided by a later seal over moved code and names the reading fingerprint and the new seal fingerprint",
       "writes_to": [
         "cairn/devices/codemother/machines/clearance/clearance.py",
         "cairn/devices/codemother/machines/clearance/proofs/test_a_voided_hollow_is_named_voided.py"
@@ -21,7 +21,7 @@
     },
     {
       "n": 2,
-      "claim": "over a validation that never carried T, the detail says no hollow reading has been taken on this proof's seal and names no commit",
+      "claim": "over a seal carrying neither evidence.hollow[T] nor evidence.hollow_voided[T], the detail says this seal records no hollow reading and no voiding for T, and does not say never",
       "writes_to": [
         "cairn/devices/codemother/machines/clearance/clearance.py",
         "cairn/devices/codemother/machines/clearance/proofs/test_a_voided_hollow_is_named_voided.py"
@@ -33,7 +33,7 @@
     },
     {
       "n": 3,
-      "claim": "when repo_root is not a git checkout, the detail says git could not be read and does not say never",
+      "claim": "hollow_lacks reads the cause from the seal alone: with subprocess.run made to raise, both details above are unchanged",
       "writes_to": [
         "cairn/devices/codemother/machines/clearance/clearance.py",
         "cairn/devices/codemother/machines/clearance/proofs/test_a_voided_hollow_is_named_voided.py"
@@ -73,5 +73,6 @@
       "saw": "hollow_evidence_absent said 'never been distinguished' for two readings that had been taken and voided by reseals over moved code",
       "how": "git log -S<tid> over bin/validations/test_a_bash_write_around_the_door_is_named_after_it_runs.json and bin/validations/test_cairn_runs_from_cmd_with_no_bash.json, and comparing evidence.hollow_fingerprint[tid] with the replacing seal's source_fingerprint"
     }
-  ]
+  ],
+  "builder_notes": "Reshaped 2026-12-17 (orchestrator): parked until c1f4737ead44 landed, then moved off git-at-read-time onto evidence.hollow_voided, which c1f4's carry writes at the moment a reading is dropped. The earlier build (wt-069d bd7e0c297, git log -S) is superseded."
 }
