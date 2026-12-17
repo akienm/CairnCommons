@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "A retention rule that settles answered records on a beat was weighed; it keeps writing 17k files nobody reads and adds a clock. Not writing them is smaller.",
+      "hidden_assumption": "That no reader needs a reply in the mailbox. Grep over cairn finds no code that reads reply_to from cc's mailbox; the cc face and mailcheck read subjects only.",
+      "prior_art": "The bus's own rule (6b1e13704e17) that a reply is never handed to the no-receiver branch; this applies it at cc's delivery hook. bin/cmd/trash is the existing door for the clearing.",
+      "real_collision": "None; the 'delivered' ledger events the mail probe reads are unchanged for letters, and 'answered' is a new event the probe ignores."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when a reply delivered to cc writes no file and ledgers answered, a letter and a bounce still berth, answered_mail names exactly the berthed replies, and after the trash pass the mailbox holds no reply. Wrong intent if some reader is found that needs the reply copy in the mailbox.",
+    "from_idea": "none, because the orchestrator ordered it fifth on 2026-12-16 after measuring the mailbox, with 6b1e13704e17 as the bus-side ruling it extends (cast ticket 6b1e13704e17)",
+    "how": "In cairn/devices/cc/shim.py, a module helper _is_answer(envelope) is true when reply_to is set and body.is_bounce is not. deliver() checks it first: a reply appends {event: answered, envelope, reply_to, at, from} to the mail ledger and returns persisted False, writing no msg-*.json; a letter and a bounce berth as today. A new static CCShim.answered_mail(mail_dir) returns the berthed msg-*.json whose envelope is an answer, in name order, opening each and removing none. After PROVED the standing replies are cleared by feeding answered_mail's paths to bin/cmd/trash, the recoverable delete.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 5 (the address carries what a mind needs now, not everything that ever happened): the mailbox is where cc reads what waits for it.",
+    "what": "cc's mailbox berths no copy of a reply its asker already took off the bus: deliver ledgers a reply as answered instead, and answered_mail names the replies already berthed so they leave through bin/cmd/trash."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "14,297 of cc's 17,519 berthed messages were replies their asker had already taken off the bus"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "56a34b76ee5f",
+  "skill": "intent",
+  "title": "cc's mailbox berths no copy of a reply its asker already took off the bus: deliver ledgers a reply as answered instead,",
+  "trace_id": "ff56c3fccf79",
+  "when": "2026-12-16T17:44:44.279670"
+}

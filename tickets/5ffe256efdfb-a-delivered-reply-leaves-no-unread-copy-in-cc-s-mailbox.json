@@ -1,0 +1,62 @@
+{
+  "id": "5ffe256efdfb",
+  "title": "a delivered reply leaves no unread copy in cc's mailbox",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "cc's mailbox berths no copy of a reply its asker already took off the bus: deliver ledgers a reply as answered instead, and answered_mail names the replies already berthed so they leave through bin/cmd/trash.",
+  "why": "Measured 2026-12-16: ~/.cairn/devices/cc/0/mail held 17,519 msg-*.json. 14,297 were codemother replies (kind record, reply_to set), 3,215 cairn certified records with no reply_to, and 7 replies from tester, harbor_master and inference_domain. The asker correlates a reply by reply_to and takes it from the bus (bus.request reads reply_to=eid), so the berthed copy is read by nobody and the cc face lists their subjects as '?'. The bus already rules a reply is its asker's to take (ticket 6b1e13704e17) for its no-receiver branch; cc's delivery hook berthed it anyway.",
+  "traces_to": "Law 5 (the address carries what a mind needs now, not everything that ever happened): the mailbox is where cc reads what waits for it.",
+  "how": "In cairn/devices/cc/shim.py, a module helper _is_answer(envelope) is true when reply_to is set and body.is_bounce is not. deliver() checks it first: a reply appends {event: answered, envelope, reply_to, at, from} to the mail ledger and returns persisted False, writing no msg-*.json; a letter and a bounce berth as today. A new static CCShim.answered_mail(mail_dir) returns the berthed msg-*.json whose envelope is an answer, in name order, opening each and removing none. After PROVED the standing replies are cleared by feeding answered_mail's paths to bin/cmd/trash, the recoverable delete.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "deliver of an envelope with reply_to set and no is_bounce writes no msg-*.json and ledgers one answered line naming it and its reply_to; a letter and a bounce still berth",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_a_delivered_reply_leaves_no_unread_copy.py",
+        "cairn/devices/cc/validations/test_a_delivered_reply_leaves_no_unread_copy.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "answered_mail returns exactly the berthed replies in name order, not a letter, a bounce or an unparseable file, and removes none",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_a_delivered_reply_leaves_no_unread_copy.py",
+        "cairn/devices/cc/validations/test_a_delivered_reply_leaves_no_unread_copy.json"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "a bounce still berths: a returned letter must reach its sender",
+    "the standing replies leave through bin/cmd/trash after PROVED, never by hand"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/shim.py",
+      "cairn/devices/cc/proofs/test_a_delivered_reply_leaves_no_unread_copy.py",
+      "cairn/devices/cc/validations/test_a_delivered_reply_leaves_no_unread_copy.json"
+    ],
+    "out": [
+      "cairn/devices/cc/intention+why.json",
+      "cairn/devices/cairn/machines/bus/bus.py",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-16",
+      "saw": "17,519 msg-*.json in cc's mailbox, 14,297 of them codemother replies with reply_to set",
+      "how": "a read of every envelope's from, kind and reply_to in ~/.cairn/devices/cc/0/mail"
+    }
+  ]
+}
