@@ -1,0 +1,81 @@
+{
+  "id": "bf66856e64d9",
+  "title": "one reseal-yellow pass seals dependencies before their dependents and names the cycles it crosses",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "One reseal-yellow pass orders the components it reseals by the reached graph, each sealed after every component it reaches that the pass also reseals; ties stay alphabetical; a cycle is named in the reply and sealed in a stated order; and a dependent sealed before a component whose seal then moved in the same pass is resealed in that pass, so the next pass over an unchanged tree finds nothing the pass itself caused.",
+  "why": "Measured 2026-12-17/18 by akienasus_cc_0 (Q#342, open-6951cd6293d9, its two notes): the hourly reseal-yellow tier on an unchanged tree does not converge. Run 1 resealed 108 components (18:22-23:22), run 2 72 (00:17-04:37, every one also in run 1), run 3 began 04:55. The house tree is dirty the whole time, so every crossing that needs a clean tree is refused (5283c90876ef PROVEME refused 18:31 'uncommitted changes — the house tree'), and the tester-suite slot queue behind it stands still. Cause (1) of two, measured with fpdrift.py: across the 72, 1,864 (proof, reached-component) digests differ between the run-1 and run-2 seals, while only 6 proofs' own source_fingerprint moved. tiers._run seals components in path order (sorted(groups, key=as_posix)), so run 1 sealed bin and aider_shim before their dependencies' seals moved later in the same pass (cairn/tools/base 63rd, skills/* last). Measured 2026-12-18 by cc_0 (reachcyc.py over every validations/*.json evidence.reached on main): 110 components, 2,673 reach edges, and ONE strongly connected component of 84 (aider_shim, cairn, bus, codemother, ...). So a pure dependency order exists only around that cycle; inside it, order alone cannot avoid sealing a dependent before a dependency.",
+  "traces_to": "Law 3 (a seal measures the code it names, the same way twice); outline 9.4.2.3.7.2, 9.4.2.3.3; Q#342 (open-6951cd6293d9)",
+  "how": "Build in tiers.py (yellow_proofs / _run order). (1) Read the reached graph from the seals the pass is about to reseal (each validation's evidence.reached, the same record build_inspector reads), restricted to the components in the pass. (2) Order: condense strongly connected components (Tarjan), seal the condensation in dependency-first order, ties alphabetical by path. Inside a cycle seal alphabetically and name the cycle (its members) in the reply under 'cycles'. (3) Settle: after the ordered pass, recompute seal_digest for every component the pass resealed; any component sealed in this pass whose recorded reached digest of another pass member no longer matches is resealed once more in this pass. seal_digest is [stem, verdict, source_fingerprint] (validation_store.seal_digest), not the reached digests, so a reseal with no code change does not move it, and the settle step ends once ticket B holds; bound it anyway (at most one settle round per cycle member) and name in the reply anything still moving when the bound is hit, never loop silently. (4) Prove red-first over a fixture world: components P reaches Q, both yellow, P alphabetically first; one pass, then inspect reports no yellow caused by the pass; and a two-member cycle is named in the reply. Base tiers.py: P sealed first, still yellow after the pass (red). Builder question already measured: the reached graph has one 84-member cycle today; base <-> cairn is inside it.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "one pass seals each component after every component it reaches that the pass also reseals, ties alphabetical",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_one_reseal_yellow_pass_seals_dependencies_before_dependents.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/device.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a cycle in the reached graph among the pass's components is named in the reply, members listed, and sealed in a stated order",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_one_reseal_yellow_pass_seals_dependencies_before_dependents.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "after one pass over a fixture world with closures held fixed, inspect reports no yellow whose reached component's seal moved during that pass",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/proofs/test_one_reseal_yellow_pass_seals_dependencies_before_dependents.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": [
+        1,
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "the fix stays inside the tester (Rule 1)",
+    "the tier's reach is unchanged; Q#342 stays Akien's",
+    "ticket B lands before or with ticket A"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/tiers.py",
+      "cairn/devices/tester/proofs/test_one_reseal_yellow_pass_seals_dependencies_before_dependents.py",
+      "cairn/devices/tester/validations/test_one_reseal_yellow_pass_seals_dependencies_before_dependents.json"
+    ],
+    "out": [
+      "every other component",
+      "the tier's reach (Q#342)"
+    ]
+  },
+  "writes_to": [
+    "cairn/devices/tester/tiers.py",
+    "cairn/devices/tester/proofs/test_one_reseal_yellow_pass_seals_dependencies_before_dependents.py",
+    "cairn/devices/tester/validations/test_one_reseal_yellow_pass_seals_dependencies_before_dependents.json"
+  ],
+  "measured": [
+    {
+      "when": "2026-12-18",
+      "saw": "1,864 reached digests differ between run-1 and run-2 seals while 6 own fingerprints moved; the reached graph holds one 84-member cycle of 110 components",
+      "how": "fpdrift.py (akienasus_cc_0, notes of CairnCommons/questions/open-6951cd6293d9.json); reachcyc.py (cc_0) over evidence.reached of every validations/*.json on main"
+    }
+  ]
+}
