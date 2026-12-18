@@ -1,0 +1,97 @@
+{
+  "id": "d87f262cbb99",
+  "title": "fleet scratch berths outside akien's scratch dir and a stray copy there is named and swept",
+  "owning_intention": "cairn/tools/scratch/intention+why.json",
+  "intention": "CC-made scratch berths in a fleet-owned place outside Akien's ~/.akien, through a scratch-tool door; a cairn/CairnCommons copy found under ~/.akien is named on the beat and, once its work is done, swept recoverably through bin/cmd/trash.",
+  "why": "Measured 2026-12-17 on akiendelllinux: ~/.akien held 453,869 files, 451,587 of them under ~/.akien/temp, almost all CC-made build and worktree copies (fpx/<id> 158,782; wt-a3ac 26,870; tmp.Ef8OFkeiaY 25,384; and more). outside_readers.default_roots walks ~/.akien, so test_a_census_names_every_outside_reader took 826s alone, against PROOF_TIMEOUT_S 300 (137s on 11-20), and redded the a956 reseal. Akien's scratch dir had silently become the fleet's, and nothing named it.",
+  "traces_to": "Law 6 (a tool's ongoing state berths under its holder, and the person's dir is his), Law 9 (a stray is red until swept), and the scratch tool's own why: a scratch author cannot forget a cleanup the door already registered.",
+  "how": "In cairn/tools/scratch/scratch.py add three public functions: fleet_scratch(name) returns and creates account_home()/.cairn/devices/cc/0/tools/scratch/0/work/<name>/. stray_checkouts(root) walks root to depth 4 for a dir named cairn or CairnCommons containing .git and returns each container (the parent), outermost only. sweep_strays(root, *, worktrees=None, trash=None, now=None) leaves a stray that a process holds (_posix_holders), that is a registered worktree, or that changed within 24h, and moves every other through trash (default: bin/cmd/trash). It returns {moved: [...], left: [[path, reason], ...]}. Add the probe probes/fleet_scratch_stays_off_akiens_dir.py: it reads stray_checkouts(account_home()/'.akien') on the beat and carries the list to the watch when it is non-empty. It moves nothing (no authority). Red-first proof first, over fixture roots only.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "stray_checkouts names each container under a root that holds a cairn or CairnCommons git checkout, outermost only, and never names a loose file or a dir without one",
+      "writes_to": [
+        "cairn/tools/scratch/scratch.py",
+        "cairn/tools/scratch/proofs/test_fleet_scratch_stays_off_akiens_dir.py"
+      ],
+      "reads": [
+        "cairn/tools/scratch/scratch.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "sweep_strays moves through its trash door every stray that no process holds, that is not a registered worktree, and that is quiet for 24h, and leaves each of the others named with its reason",
+      "writes_to": [
+        "cairn/tools/scratch/scratch.py",
+        "cairn/tools/scratch/proofs/test_fleet_scratch_stays_off_akiens_dir.py"
+      ],
+      "reads": [
+        "cairn/tools/scratch/scratch.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "fleet_scratch(name) returns a created dir under the holder's tool state (~/.cairn/devices/cc/0/tools/scratch/0/work/<name>), never under ~/.akien",
+      "writes_to": [
+        "cairn/tools/scratch/scratch.py",
+        "cairn/tools/scratch/proofs/test_fleet_scratch_stays_off_akiens_dir.py"
+      ],
+      "reads": [
+        "cairn/tools/scratch/scratch.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 4,
+      "claim": "the probe fleet_scratch_stays_off_akiens_dir carries the stray list to the watch when a stray stands, carries nothing when none does, and moves nothing",
+      "writes_to": [
+        "cairn/tools/scratch/probes/fleet_scratch_stays_off_akiens_dir.py",
+        "cairn/tools/scratch/proofs/test_fleet_scratch_stays_off_akiens_dir.py"
+      ],
+      "reads": [
+        "cairn/tools/scratch/probes/windows_proof_runs_stay_off_live_cairn.py",
+        "cairn/tools/base/probe.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the proof never reads or moves the live ~/.akien: every tooth runs over a scratch_dir fixture root",
+    "no delete anywhere: a sweep moves only through the injected trash callable, default bin/cmd/trash",
+    "loose files and dirs without a cairn/CairnCommons checkout are never touched (Akien's scripts and archives)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/scratch/scratch.py",
+      "cairn/tools/scratch/proofs/test_fleet_scratch_stays_off_akiens_dir.py",
+      "cairn/tools/scratch/probes/fleet_scratch_stays_off_akiens_dir.py"
+    ],
+    "out": [
+      "every other component",
+      "outside_readers.py and the census proof's budget"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-17",
+      "saw": "~/.akien 453,869 files; ~/.akien/temp 451,587; fpx 158,782, wt-a3ac 26,870, tmp.Ef8OFkeiaY 25,384",
+      "how": "find <dir> -type f | wc -l per top-level dir"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "test_a_census_names_every_outside_reader 826s alone, green, load 1.2, against PROOF_TIMEOUT_S 300",
+      "how": "solo timing script /tmp/claude-1000/s/566862833287/scratchpad/solo_timings.sh, run outside :00-:17"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "409 unregistered, unheld, quiet dirs (212,916 files) moved to ~/.fleet-scratch-held/2026-12-17/; 16 registered worktrees left; ~/.akien down to 240,956 files",
+      "how": "/proc cwd+fd scan, git worktree list --porcelain, find -newermt; MOVED.txt beside them"
+    }
+  ]
+}
