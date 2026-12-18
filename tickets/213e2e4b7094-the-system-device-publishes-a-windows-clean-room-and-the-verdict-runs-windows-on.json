@@ -1,19 +1,19 @@
 {
   "id": "213e2e4b7094",
-  "title": "the system device publishes a Windows clean room and the verdict runs Windows-only instruments in it",
-  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
-  "intention": "The system device (system_rackmount) publishes run_clean(argv, *, scratch, env) -> {result, leftovers} in tools/clean_room, backed on Windows by a Job Object plus private scratch folders (Windows Sandbox only for a run that needs a clean registry), and the verdict runs a Windows-only proof's instrument through it on akienlivingroom (outline 9.4.8.1.4.1). The Windows half of 8f2d0095bb43.",
+  "title": "the clean room machine creates a Windows test environment, owns it until it destroys it, and the verdict asks it for its instrument run",
+  "owning_intention": "cairn/machines/clean_room/intention+why.json",
+  "intention": "The clean room is a public encapsulation machine at cairn/machines/clean_room/ (Akien, open-714ddeead640, 2026-12-17). It creates a test environment, hands it to its asker, owns it until cleanup, then destroys it. The system and cairn imports that an environment needs happen inside the machine, so the tester, the verdict and other devices never import those devices for it. Interface: open_room(*, scratch, env) -> Room; room.run(argv) -> result; leaving the room (a context manager) destroys it and records room.leftovers. On Windows it is backed by a Job Object plus private scratch folders (Windows Sandbox only for a run that needs a clean registry), and the verdict runs a Windows-only proof's instrument in it on akienlivingroom (outline 9.4.8.1.4.1). The Windows half of 8f2d0095bb43.",
   "why": "The isolation is for debris, not containment (Akien, 9.4.8.1.4.1). Measured 2026-12-09: 016e15f25c8b (a windowless bash.exe) sits at PROVEME with no box able to run its verdict: its proof drives SetWinEventHook and CreateProcessW, host-bound on a Linux verifier, and on akienlivingroom the verdict has no bwrap. Split from 8f2d0095bb43 per platform on 2026-12-11; the Linux half was dropped (556ce40b4851): Linux backing: no consumer yet; nested bwrap refused under the tester; overlay of $HOME and /tmp works outside it (measured below, 2026-12-11).",
-  "traces_to": "Law 8 (a proof no box can verdict never proves) and Law 3; outline 9.4.8.1.4.1 and 6.6.3.8.",
-  "how": "A Haiku builder needs: (a) cairn/devices/system_rackmount/tools/clean_room/clean_room.py and its charter cairn/devices/system_rackmount/tools/clean_room/intention+why.json (published_by_device true, so the verdict may import it under RULE 1) exposing run_clean(argv, *, scratch, env) -> {result, leftovers, backing}; the backing is chosen by host.os_id() (cairn/devices/system_rackmount/tools/host/host.py), never a flag; on an OS family with no backing yet it raises a named refusal. (b) Windows hypothesis 1: CreateJobObjectW with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, the child created suspended, assigned, resumed; a private scratch folder as TEMP/TMP/cwd; snapshot processes and the files under the user profile before and after; anything left (other than scratch) is a leftover. (c) Windows hypothesis 2: Windows Sandbox (.wsb) only for a run that declares a clean registry; first measure whether WindowsSandbox.exe exists on Windows 11 Pro 26100 and can be launched and awaited; if not, record the kill and refuse that run by name. (d) verdict.py asks the clean room for a Windows-only instrument's run; a run it cannot make clean still reads NOT RUN, loudly. Build and prove on akienlivingroom; run only via bin/cairn test, never a whole suite on Windows. Do not build the Linux backing here: Linux backing: no consumer yet; nested bwrap refused under the tester; overlay of $HOME and /tmp works outside it (measured below, 2026-12-11); a fresh ticket is cast when a Linux consumer appears.",
+  "traces_to": "Law 8 (a proof no box can verdict never proves), Law 3, Law 6 (owning the environment between create and destroy is what makes it a machine, not a tool), RULE 1; outline 9.4.8.1.4.1 and 6.6.3.8 as reshaped under open-714ddeead640.",
+  "how": "A Haiku builder needs: (a) cairn/machines/clean_room/clean_room.py and its charter cairn/machines/clean_room/intention+why.json (node_class machine; no published_by_device, because it sits outside every device, which is why any device may import it). It exposes open_room(*, scratch, env) -> Room, a context manager. Room.run(argv) -> {result, backing} runs one command in the environment. Leaving the context destroys the environment and sets room.leftovers (empty when clean). The machine owns the environment from open_room to exit; nothing else may delete or reuse it. The backing is chosen by os_id() from the system device's PUBLISHED host tool (cairn.devices.system_rackmount.tools.host.host, cairn/devices/system_rackmount/tools/host/host.py; measured 2026-12-17: its charter says published_by_device true and carries no users list, so encapsulation_holds and only_named_users_import_a_tool both admit an import from cairn/machines/), never a flag. On an OS family with no backing yet, open_room raises a named refusal. (b) Windows hypothesis 1: CreateJobObjectW with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, the child created suspended, assigned, then resumed; a private scratch folder as TEMP/TMP/cwd; snapshot processes and the files under the user profile at open and at exit; anything left (other than scratch) is a leftover. (c) Windows hypothesis 2: Windows Sandbox (.wsb) only for a room that declares a clean registry. First measure whether WindowsSandbox.exe exists on Windows 11 Pro 26100 and can be launched and awaited; if not, record the kill and refuse that room by name. (d) verdict.py ASKS the clean room for a room (open_room) and runs a Windows-only instrument in it; it imports cairn.machines.clean_room only, never system_rackmount. A run it cannot make clean still reads NOT RUN, loudly. Build and prove on akienlivingroom; run only via bin/cairn test, never a whole suite on Windows. Do not build the Linux backing here: Linux backing: no consumer yet; nested bwrap refused under the tester; overlay of $HOME and /tmp works outside it (measured 2026-12-11); a fresh ticket is cast when a Linux consumer appears.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "on Windows, run_clean(argv, *, scratch, env) runs a command in a Job Object (JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE) with a private scratch folder as TEMP/TMP/cwd and returns {result, leftovers}; a stand-in run that leaves a process or a file outside its scratch is red, naming what it left (hypothesis 1, measured on akienlivingroom); on any other OS family run_clean refuses by name, never runs bare",
+      "claim": "on Windows, open_room(*, scratch, env) creates an environment the machine owns until exit: room.run(argv) runs in a Job Object (JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE) with a private scratch folder as TEMP/TMP/cwd, and leaving the room destroys it and sets room.leftovers. A stand-in run that leaves a process or a file outside its scratch is red, naming what it left (hypothesis 1, measured on akienlivingroom). On any other OS family open_room refuses by name and never runs bare",
       "writes_to": [
-        "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
-        "cairn/devices/system_rackmount/tools/clean_room/intention+why.json",
-        "cairn/devices/system_rackmount/tools/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
+        "cairn/machines/clean_room/clean_room.py",
+        "cairn/machines/clean_room/intention+why.json",
+        "cairn/machines/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
       ],
       "reads": [
         "cairn/devices/system_rackmount/tools/host/host.py"
@@ -22,10 +22,10 @@
     },
     {
       "n": 2,
-      "claim": "a run that declares it needs a clean registry runs in Windows Sandbox where WindowsSandbox.exe exists and can be launched and awaited from a script, and a registry key it leaves reds it; where Sandbox is absent the clean room refuses that run by name and the measurement that killed it is recorded (hypothesis 2, measured on akienlivingroom)",
+      "claim": "a room that declares it needs a clean registry runs in Windows Sandbox where WindowsSandbox.exe exists and can be launched and awaited from a script, and a registry key it leaves reds it; where Sandbox is absent, open_room refuses that room by name and the measurement that killed it is recorded (hypothesis 2, measured on akienlivingroom)",
       "writes_to": [
-        "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
-        "cairn/devices/system_rackmount/tools/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
+        "cairn/machines/clean_room/clean_room.py",
+        "cairn/machines/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
       ],
       "reads": [],
       "after": [
@@ -34,10 +34,10 @@
     },
     {
       "n": 3,
-      "claim": "the verdict asks the system device's clean room for its instrument run on Windows: on akienlivingroom a criterion whose instrument is a Windows-only proof records run (pass or fail), not NOT RUN; on Linux the same criterion reads host-bound NOT RUN, unchanged",
+      "claim": "the verdict ASKS the clean room for an environment (open_room) for its instrument run on Windows, importing cairn.machines.clean_room and nothing under cairn/devices/system_rackmount: on akienlivingroom a criterion whose instrument is a Windows-only proof records run (pass or fail), not NOT RUN; on Linux the same criterion reads host-bound NOT RUN, unchanged",
       "writes_to": [
         "cairn/devices/codemother/machines/verdict/verdict.py",
-        "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_runs_its_instrument_in_the_system_devices_clean_room.py"
+        "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_asks_the_clean_room_for_its_instrument_run.py"
       ],
       "reads": [
         "cairn/devices/codemother/machines/verdict/verdict.py"
@@ -48,26 +48,28 @@
     }
   ],
   "constraints": [
-    "one interface across platforms; the backing is chosen by OS family from the system device, never a flag",
+    "one interface across platforms; the backing is chosen by OS family through the system device's published host tool, never a flag",
+    "the clean room is a machine: it owns each environment from open_room to exit and destroys it at exit (Law 6 test; Akien, open-714ddeead640)",
+    "encapsulation is the point: the system/cairn imports an environment needs live inside cairn/machines/clean_room/, and no asker imports those devices for it",
     "the isolation is for debris, not containment (9.4.8.1.4.1)",
     "both Windows backings are hypotheses: each outcome records the measurement that confirms or kills it",
     "no toolchain installed; enabling the Windows Sandbox feature is a host change and goes to Akien, never done by the build",
     "the Linux backing is out: Linux backing: no consumer yet; nested bwrap refused under the tester; overlay of $HOME and /tmp works outside it (measured below, 2026-12-11)"
   ],
   "writes_to": [
-    "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_runs_its_instrument_in_the_system_devices_clean_room.py",
+    "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_asks_the_clean_room_for_its_instrument_run.py",
     "cairn/devices/codemother/machines/verdict/verdict.py",
-    "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
-    "cairn/devices/system_rackmount/tools/clean_room/intention+why.json",
-    "cairn/devices/system_rackmount/tools/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
+    "cairn/machines/clean_room/clean_room.py",
+    "cairn/machines/clean_room/intention+why.json",
+    "cairn/machines/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
   ],
   "bounds": {
     "in": [
-      "cairn/devices/system_rackmount/tools/clean_room/clean_room.py",
-      "cairn/devices/system_rackmount/tools/clean_room/intention+why.json",
-      "cairn/devices/system_rackmount/tools/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py",
+      "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_asks_the_clean_room_for_its_instrument_run.py",
       "cairn/devices/codemother/machines/verdict/verdict.py",
-      "cairn/devices/codemother/machines/verdict/proofs/test_the_verdict_runs_its_instrument_in_the_system_devices_clean_room.py"
+      "cairn/machines/clean_room/clean_room.py",
+      "cairn/machines/clean_room/intention+why.json",
+      "cairn/machines/clean_room/proofs/test_the_windows_clean_room_reds_a_run_that_leaves_debris.py"
     ],
     "out": [
       "the Linux backing (no consumer yet; a fresh ticket when one appears)",
@@ -76,6 +78,8 @@
       "Recovery's use of the clean room",
       "the tester's seal format",
       "enabling Windows features on any box",
+      "any import of cairn/devices/system_rackmount or cairn/devices/cairn outside cairn/machines/clean_room/",
+      "moving the ten published_by_device tools out of their devices (measured separately, not cast)",
       "every other component"
     ]
   },
@@ -104,6 +108,12 @@
       "when": "2026-12-11",
       "saw": "Linux backing (c): verdict.py runs every instrument through the tester's published sealed exec (2c9eeab2da87), so nothing on Linux consumes a clean room yet",
       "how": "grep -n 'sealed exec' cairn/devices/codemother/machines/verdict/verdict.py (lines ~290-322)"
+    },
+    {
+      "when": "2026-12-17",
+      "saw": "cairn/devices/system_rackmount/tools/host/intention+why.json: published_by_device true, no users list; encapsulation_holds admits an import of a published tool from outside every device, and only_named_users_import_a_tool checks only charters that carry users",
+      "how": "read the charter; cairn/devices/codemother/machines/build_inspector/inspector.py _published_tool and only_named_users_import_a_tool"
     }
-  ]
+  ],
+  "builder_notes": "Reshaped 2026-12-17 (orchestrator, on Akien's answer to open-714ddeead640, commons 6f222232e): moved from cairn/devices/system_rackmount/tools/clean_room/ (a device-published tool) to cairn/machines/clean_room/ (a public machine), with create/own/destroy as the interface. Outcome 3's proof was renamed to test_the_verdict_asks_the_clean_room_for_its_instrument_run.py. The host-facts route was measured as an import of the published host tool, not a bus call."
 }
