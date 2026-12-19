@@ -1,0 +1,92 @@
+{
+  "id": "f94c3532a16f",
+  "title": "a malformed PROVES is named, never silently dropped",
+  "owning_intention": "cairn/tools/proof_coverage/intention+why.json",
+  "intention": "proof_coverage names a PROVES that is not shaped {ticket_id: {clause: tooth}} as a malformed declaration, in its own words at the coverage check, instead of reading it as a proof that declares nothing.",
+  "why": "Measured 2026-12-19: declared() (cairn/tools/proof_coverage/proof_coverage.py:288-313) drops a non-dict PROVES value silently, so ticket 71ff46bd8f47's flat PROVES read as 'declares nothing for this ticket' (proof_coverage.py:732-738), a lack naming the wrong cause. It surfaced only after red-first was on main and cost a rung-4 ruling (5599097f6, d5eacd718, 582d8b74f). Coverage that quietly reads zero at a diagnostic surface is a Law 7 defect (orchestrator 2026-12-19).",
+  "traces_to": "Law 7 (errors are loud at diagnostic surfaces); Law 8 (a hollow read at the coverage check); RULE 1 (a separate component from ticket 395b97633146, which shares the cause)",
+  "how": "Add a published malformed(proof_path) -> list[str] beside declared() in cairn/tools/proof_coverage/proof_coverage.py that reads PROVES by ast and names each way it fails the shape: not a literal, not a dict, a value that is not a dict, a clause or tooth that is not a string; [] for a well-formed or absent PROVES. At the coverage check (proof_coverage.py:732) a non-empty malformed() is its own lack, proves_is_well_formed, carrying those words, in place of proof_declares_the_ticket. declared() keeps its return contract exactly. A red-first proof under cairn/tools/proof_coverage/proofs/ over scratch proof files.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "malformed() names each malformed PROVES shape (non-literal, non-dict, a flat value, a non-string clause or tooth) and returns [] for a well-formed or absent PROVES",
+      "writes_to": [
+        "cairn/tools/proof_coverage/proof_coverage.py",
+        "cairn/tools/proof_coverage/proofs/test_a_malformed_proves_is_named_never_dropped.py"
+      ],
+      "reads": [
+        "cairn/tools/proof_coverage/proof_coverage.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the coverage check over a ticket whose proof has a flat PROVES reports a proves_is_well_formed lack naming the malformed shape, not 'declares nothing'",
+      "writes_to": [
+        "cairn/tools/proof_coverage/proof_coverage.py",
+        "cairn/tools/proof_coverage/proofs/test_a_malformed_proves_is_named_never_dropped.py"
+      ],
+      "reads": [
+        "cairn/tools/proof_coverage/proof_coverage.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "declared() returns exactly what it returns today over the same files",
+      "writes_to": [
+        "cairn/tools/proof_coverage/proofs/test_a_malformed_proves_is_named_never_dropped.py"
+      ],
+      "reads": [
+        "cairn/tools/proof_coverage/proof_coverage.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "declared() keeps its return contract: it has eleven callers (cairn/tools/base/transitions.py:1131 and :1548, cairn/devices/tester/reseal.py:607, cairn/devices/tester/conditions.py:94, cairn/devices/tester/hollow.py:1346 and :1476, proof_coverage.py:732 among them) that read {} for nothing",
+    "the proof writes scratch proof files and never reads a house proof",
+    "low priority, queued after 395b97633146 (orchestrator 2026-12-19)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/proof_coverage/proof_coverage.py",
+      "cairn/tools/proof_coverage/proofs/test_a_malformed_proves_is_named_never_dropped.py",
+      "cairn/tools/proof_coverage/validations/test_a_malformed_proves_is_named_never_dropped.json",
+      "cairn/tools/proof_coverage/proofs/",
+      "cairn/tools/proof_coverage/validations/"
+    ],
+    "out": [
+      "cairn/devices/tester/ (ticket 395b97633146's)",
+      "every other caller of declared()",
+      "CLAUDE.md",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-19",
+      "saw": "declared() returns {} for a non-literal or non-dict PROVES and skips each non-dict value, so a flat PROVES reads as declaring nothing",
+      "how": "read of cairn/tools/proof_coverage/proof_coverage.py lines 288-313"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "the coverage check names a missing declaration as 'the proof declares nothing for this ticket' (proof_declares_the_ticket), the only words a flat PROVES gets",
+      "how": "read of proof_coverage.py lines 732-738"
+    },
+    {
+      "when": "2026-12-18",
+      "saw": "red-first 5599097f6 sealed ticket 71ff46bd8f47's proof with a flat PROVES {\"1\",\"2\",\"3\"}; re-keyed at d5eacd718; the build reseal refused at rung 4 and needed the orchestrator's ruling before 582d8b74f",
+      "how": "git show of the three commits; orchestrator's report 2026-12-19"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "declared() has eleven callers outside proofs",
+      "how": "grep -rn 'declared(' over cairn, bin, skills, proofs excluded"
+    }
+  ]
+}
