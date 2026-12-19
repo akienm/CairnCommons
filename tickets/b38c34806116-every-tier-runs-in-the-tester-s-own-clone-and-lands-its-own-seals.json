@@ -4,7 +4,7 @@
   "owning_intention": "cairn/devices/tester/intention+why.json",
   "intention": "The tester runs every tier in its own clone at repos/cairn under the tester's own instance home (address.instance_path of its holder; today ~/.cairn/devices/tester/0) against a pinned commit, each seal names that commit, and it lands its seals on origin/main by rebase, never forced, retrying or re-testing a component whose seal conflicts.",
   "why": "Measured 2026-12-14: the 04:12 hourly wrote its seals into ~/dev/src/cairn for 5.2 h, two crossings refused on working_tree_clean, and its 98 commits reached origin only on a builder's push. Outline 19.9 (Akien's desk answer 'devices own their clones').",
-  "traces_to": "outline 19.9 and 19.6; Law 8 (a seal names what it measured)",
+  "traces_to": "outline 19.9 and 19.6; Law 8 (a seal names what it measured). The unattended push to origin main traces to 19.9 verbatim: \"a device that writes code or seals works in its own clone at ~/.cairn/devices/<device>/<instance>/repos/<repo>, against a pinned commit, and lands its commits on origin by rebase, never forced; a conflict is retried or re-tested, never refused (19.8).\" Akien's answer on the desk, 2026-12-14 (\"devices own their clones\").",
   "how": "A clone.py in the tester makes or fast-forwards the clone, pins origin/main's head at the run's start, and hands that path to the tier as its repo; seals carry the pinned commit; after each component's commit the clone lands it with fetch, rebase and push, never forced; a rebase conflict on a seal re-runs that component on the new head and tries again, bounded, then raises a trouble naming it.",
   "outcomes": [
     {
@@ -98,6 +98,21 @@
       "when": "2026-12-16",
       "saw": "the 12-15 23:00 run-every-proof held ~/dev/src/cairn dirty from 23:00 past 01:34 (reseal commits cd40ac53f08a ... dbproxy at 01:34), and d00f4c3d3fb0's BUILDME land waited on it the whole time",
       "how": "git log --grep run-every-proof in ~/dev/src/cairn; ~/.akien/temp/fpx/d00f4c3d3fb0/gap.log (quiet=0 every minute)"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "a first clone of origin main from GitHub took 254.23 s and 229 MB; one fetch on it afterwards took 0.53 s",
+      "how": "/usr/bin/time over git clone --branch main and git fetch in ~/.cairn/devices/cc/0/tools/scratch/0/work/b38c-clone-timing-080128 (trashed after)"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "test_a_tier_runs_in_the_testers_own_clone.py read 3/3 red on A's head a18d0eedb and 3/3 green on the build; with the six tier proofs beside it, 7/7 green",
+      "how": "PYTHONPATH=. bin/cairn test in wt-b38c, diagnostic and unsealed"
     }
-  ]
+  ],
+  "decisions": [
+    "the workflow change it makes: a tier's seals land on origin main, not in the house tree, so a house push after a tier needs pull --rebase first, and the house sees new seals only after it pulls",
+    "named, not fixed here (bounds out): readers of seals in the house tree that read stale until a pull after a tier lands: verdict host_bound_reading (cairn/devices/codemother/machines/verdict/verdict.py:453, the PROVED crossing's UNRAN cover), clearance standing() (cairn/devices/codemother/machines/clearance/gate.py:171), build_inspector component_color (cairn/devices/codemother/machines/build_inspector/inspector.py:4331) over the house root, and the tester probe cairn/devices/tester/probes/proven_space_stays_populated.py. Nothing in code pulls the house tree: a grep for pull finds only cairn/devices/cc/scripts/memory_sync.py and cairn/devices/codemother/machines/commons/gate.py, and neither pulls the cairn house tree"
+  ],
+  "builder_notes": "WATCH, not yet a probe: UNMEASURED until that hourly answers: a full tier through the real child process (tiers._spawn; the proof injects an in-process spawn), and the live codemother inspect over a clone root (the hourly asks inspect with root = clone/cairn). The measurement is the first hourly tier after b38c lands: asus reads tester_answered and counts the seal commits it pushed to origin main, and reports both against this ticket to the orchestrator."
 }
