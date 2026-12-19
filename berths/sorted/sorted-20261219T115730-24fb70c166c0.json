@@ -1,0 +1,33 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-19 by CC from ~/.cairn/logs/bus.log (lines 26592-26627), ~/.cairn/devices/cairn/machines/bus/0/stops.jsonl and the bus logs under ~/.cairn/logs/bus/0: the live bus went stale by code at 10:57:35 local (c6cb3f1ec landed in the house) and, at 11:12:48, logged 'bus: drain cut 3 request(s): call, call, 2 ask(s) unanswered', stop cause 'stale, drained'. CAIRN_BUS_DRAIN_S is unset in the unit's environment, so the cap is the default 600 s (server.py _drain_cap) and the drain began about 11:02:48. The hourly tier's ask 3986a3c830764de3a111a32967b17b19 to codemother was posted at 18:00:45Z and was still unanswered when the drain began; the new bus took it over (delivered 18:13:00Z). The start check, _end_if_stale_and_drained at cairn/devices/cairn/machines/bus/server.py:865, reads held.count and held.draining only, never the ask book bus._asked (cairn/devices/cairn/machines/bus/bus.py:226); the wait reads asks, but the cap (600 s) is shorter than codemother's inspect ask (430-789 s measured 2026-12-18..19). Assumption: the cut 'call's were requests admitted during the drain (the door stays open by design, ticket 1029d5146152), one of them asus's BUILDME crossing for bf66856e64d9, refused 'the bus process closed the socket without an answer'.",
+    "builder_check": "A Haiku builder needs: (1) _end_if_stale_and_drained begins the drain only when held.count is 0 AND the bus's ask book (bus._asked) is empty; (2) a stale drain (cause 'stale, drained', not the shutdown verb) that reaches its cap with a request or ask still standing does not exit: it raises one trouble naming what stands and keeps serving, ending when both reach zero; the shutdown verb's cap stays as it is; (3) the 503a3f419f29 proof's teeth still hold; (4) a red-first proof under cairn/devices/cairn/machines/bus/proofs/ that starts a real bus at a scratch home through a driver like test_a_stale_live_bus_ends_itself_when_drained.py's (testing ops for a slow request and a standing ask), with CAIRN_BUS_DRAIN_S set small. The ticket carries all four.",
+    "children": "none, because the change is the stale drain's start check and its cap in cairn/devices/cairn/machines/bus/server.py, and its proof",
+    "collision_check": "Refines ticket 503a3f419f29 (a stale live bus ends itself once drained): 'drained' gains the ask book at the start and loses the cap for a stale drain. Keeps ticket 1029d5146152 (a draining bus serves everyone, so no caller spawns against a held lock) and ticket ffc5f97a4382 (the door-shut phase counts every connection accepted). No collision with Law 7: a stale drain that cannot end is said by a trouble, not hidden.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "3 clauses: a stale live bus with no request held but an ask standing does not begin its drain, and begins it once the ask is answered; a stale drain past its cap with a slow request still held does not exit, raises a trouble naming it, and answers the request, then exits; the 503a3f419f29 teeth still pass. Horizon: the build, then the next house landing: bus.log carries no 'drain cut' under a stale drain.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "Whether a stale drain can stand forever under continuous load is a hypothesis: the hourly ask runs 430-789 s, leaving gaps each hour; the cap-time trouble makes a drain that never ends loud. The spawn race at the unit name (10:22:01 'Unit cairn-bus.service was already loaded') is a separate cost at the client and is out.",
+    "node_class": "code-seam",
+    "questions": "none, because the orchestrator ordered the ticket on 2026-12-19 from the measured cut beside ticket 503a3f419f29",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "a stale bus does not end itself while a request is in flight",
+    "watchme": "none, because its proof (to be written beside cairn/devices/cairn/machines/bus/server.py) is the whole of its correctness, and ~/.cairn/devices/cairn/machines/bus/0/stops.jsonl records every stop the next landing makes",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "a stale bus begins its drain with an ask standing and cuts it at the 600 s cap: the hourly's inspect ask outlives the cap"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "a6cd23ee9768",
+  "skill": "sorted",
+  "title": "a stale bus does not end itself while a request is in flight",
+  "trace_id": "bc6dc34fd418",
+  "when": "2026-12-19T11:57:30.282282"
+}

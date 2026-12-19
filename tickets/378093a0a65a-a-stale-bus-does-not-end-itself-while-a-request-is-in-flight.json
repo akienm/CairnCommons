@@ -1,0 +1,86 @@
+{
+  "id": "378093a0a65a",
+  "title": "a stale bus does not end itself while a request is in flight",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "A live bus stale by its code begins its drain only when it holds no request and its ask book is empty, and a stale drain never exits at its cap while a request or ask still stands: it raises a trouble naming what stands, serves on, and ends when both reach zero.",
+  "why": "Measured 2026-12-19: the live bus drain-exited at 10:22:03 and 11:12:48 (stops.jsonl, cause 'stale, drained'). At 11:12:48 it logged 'bus: drain cut 3 request(s): call, call, 2 ask(s) unanswered' and cut asus's BUILDME crossing for bf66856e64d9 mid commons-write: 'the bus process closed the socket without an answer'. The drain began about 11:02:48 with the hourly tier's ask to codemother (3986a3c830764de3a111a32967b17b19, posted 18:00:45Z) still standing, because the start check reads held requests only, and the 600 s cap is shorter than that ask (430-789 s measured).",
+  "traces_to": "Law 7 (a cut request is a record lost without a word to its caller); ticket 503a3f419f29 (a stale live bus ends itself once drained), which this refines; tickets 1029d5146152 (a draining bus serves everyone) and ffc5f97a4382 (a stale drain strands nothing), which it keeps",
+  "how": "In cairn/devices/cairn/machines/bus/server.py: _end_if_stale_and_drained (line 865) returns while held.count, held.draining, or the bus's ask book (process.bus._asked) is non-empty, and is also checked when an ask is answered, so the drain begins at the first moment both are zero. _drain_then_stop learns its cause: for a stale drain, the cap passing with something standing raises one trouble (bus-stale-drain-held-past-its-cap, naming what stands) and the wait goes on with no cap until nothing stands; the shutdown verb's capped drain is unchanged. Proof: a real bus at a scratch home through a driver like test_a_stale_live_bus_ends_itself_when_drained.py's, with testing ops for a slow request and a standing ask, CAIRN_BUS_DRAIN_S small.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a live bus stale by code, holding no request but with an ask standing in its ask book, does not begin its drain; it begins once the ask is answered, and exits",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_stale_bus_never_ends_itself_while_a_request_or_ask_stands.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_stale_bus_never_ends_itself_while_a_request_or_ask_stands.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a stale drain whose cap passes with a slow request still held does not exit: it raises one trouble naming the request, answers it, then exits with cause 'stale, drained' and no 'drain cut'",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_stale_bus_never_ends_itself_while_a_request_or_ask_stands.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_stale_bus_never_ends_itself_while_a_request_or_ask_stands.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "the shutdown verb's drain still exits at its cap, cutting what stands as today",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/proofs/test_a_stale_bus_never_ends_itself_while_a_request_or_ask_stands.py",
+        "cairn/devices/cairn/machines/bus/validations/test_a_stale_bus_never_ends_itself_while_a_request_or_ask_stands.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "a draining bus still serves every caller, so none spawns against a held lock (ticket 1029d5146152)",
+    "the door-shut phase still counts every connection accepted before the exit (ticket ffc5f97a4382)",
+    "the teeth of cairn/devices/cairn/machines/bus/proofs/test_a_stale_live_bus_ends_itself_when_drained.py still pass",
+    "the proof starts its bus at a scratch home, never the live one"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/server.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_stale_bus_never_ends_itself_while_a_request_or_ask_stands.py",
+      "cairn/devices/cairn/machines/bus/validations/test_a_stale_bus_never_ends_itself_while_a_request_or_ask_stands.json"
+    ],
+    "out": [
+      "the bus client's spawn race at the unit name (10:22:01 'Unit cairn-bus.service was already loaded')",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-19",
+      "saw": "two drain-exits of the live bus: 10:22:03 local (stale since 71ff's build d2022f42f, 09:21:54; no cut logged) and 11:12:48 (stale since c6cb3f1ec, 10:57:35; 'bus: drain cut 3 request(s): call, call, 2 ask(s) unanswered'); journalctl shows Consumed then a lazy restart for each, no Stop",
+      "how": "CC: ~/.cairn/logs/bus.log lines 26592-26627; ~/.cairn/devices/cairn/machines/bus/0/stops.jsonl; journalctl --user -u cairn-bus.service; code_stamp values dated with date -d @"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "the hourly ask 3986a3c830764de3a111a32967b17b19 to codemother posted 18:00:45Z was still unanswered when the drain began (~11:02:48 local, the default 600 s cap back from the cut; CAIRN_BUS_DRAIN_S unset in the unit); the new bus took it over and delivered it at 18:13:00Z",
+      "how": "CC: ~/.cairn/logs/bus/0 post/delivered records for that pointer; /proc/<bus pid>/environ"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "asus's BUILDME crossing for bf66856e64d9 refused mid commons-write at 11:12:59 with 'the bus process closed the socket without an answer'; CC's chart draft for 3ecc37cfc29a refused with the same words at about 11:12",
+      "how": "orchestrator relay of asus's error line; CC's own run of skills.chart.live draft"
+    }
+  ]
+}
