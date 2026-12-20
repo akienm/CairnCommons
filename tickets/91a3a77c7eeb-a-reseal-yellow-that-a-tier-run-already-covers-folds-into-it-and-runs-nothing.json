@@ -1,0 +1,84 @@
+{
+  "id": "91a3a77c7eeb",
+  "title": "a reseal-yellow that a tier run already covers folds into it and runs nothing",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A reseal-yellow ask that a tier run already covers, because the run began after the ask was posted or is running when it arrives, answers folded into that run and runs no proof, so stacked asks collapse to one run.",
+  "why": "Measured 2026-12-19: four hourly reseal-yellow asks stacked in the bus behind a 4 h run and would each run a full tier back-to-back, leaving no clean house gap for any land. Nothing can withdraw them, and a bus restart kills the running tier; the tester folding what is covered is the only drain that kills nothing.",
+  "traces_to": "ticket 810fb2fc4a15 (the hourly reseal-yellow tier), whose lock it keeps; ticket 9091a747be36 (Cairn posts no hourly while one is open), which it complements for asks already posted; CP4 (a stacked run spends the box and returns nothing)",
+  "how": "tiers._locked writes a run stamp {run, tier, started} to the tester home on taking the lock. TesterDevice._handle_reseal_yellow compares the envelope's 'date' with the stamp: a run started at or after the post, or a held lock, answers {folded: run, tier, started, posted} and runs nothing. A red-first proof under cairn/devices/tester/proofs/ drives the handler at a scratch home with a stub run.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a reseal-yellow posted before the last tier run began answers folded into that run and runs no proof",
+      "writes_to": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_reseal_yellow_posted_before_a_tier_run_began_folds_into_it.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py",
+        "cairn/devices/tester/device.py",
+        "cairn/devices/cairn/machines/bus/bus.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a reseal-yellow arriving while a tier run holds the lock answers folded into the running run instead of refused, and runs no proof",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_reseal_yellow_posted_before_a_tier_run_began_folds_into_it.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/tiers.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a reseal-yellow posted after the last tier run began runs as it does today",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_reseal_yellow_posted_before_a_tier_run_began_folds_into_it.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "run-every-proof and weekly-run still answer refused under a held lock",
+    "the hunk in cairn/devices/tester/tiers.py stays inside _locked: tickets eea6 and b38c34806116 also edit tiers.py",
+    "the proof runs at a scratch tester home with a stub run and holds every diagnostic; it never takes the live tier lock",
+    "a commit under cairn/devices/tester/ is a tester-suite reseal: it takes the integrator's slot, one at a time"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/tiers.py",
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/proofs/test_a_reseal_yellow_posted_before_a_tier_run_began_folds_into_it.py",
+      "cairn/devices/tester/validations/test_a_reseal_yellow_posted_before_a_tier_run_began_folds_into_it.json"
+    ],
+    "out": [
+      "Cairn's side of the ask (ticket 9091a747be36)",
+      "withdrawing a queued envelope from the bus",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-19",
+      "saw": "the reseal-yellow ran inside the bus process on its backlog thread holding the tester's shim lock since 13:07 MST, and the hourly asks posted at 21:00Z-00:00Z waited undelivered in the bus's in-memory queue",
+      "how": "sudo py-spy dump --pid 3552062; ls ~/.cairn/logs/bus/0 for each ask id"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "no bus or base-shim verb withdraws or disposes a queued envelope",
+      "how": "grep -n 'def (withdraw|dispose|cancel|retract|drop)' over cairn/devices/cairn/machines/bus/*.py and cairn/tools/base/shim.py returned nothing"
+    }
+  ]
+}

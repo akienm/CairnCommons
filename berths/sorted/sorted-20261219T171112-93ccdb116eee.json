@@ -1,0 +1,33 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-19 by CC with py-spy on the live bus (pid 3552062): the tester's reseal-yellow runs inside the bus process on its backlog thread and has held the tester's shim lock since 13:07 MST; the hourly asks posted at 21:00Z, 22:00Z, 23:00Z and 00:00Z have bus post records and no delivered record, so they wait in the bus's in-memory _queues['tester'] and will each run a full reseal-yellow back-to-back when it ends. No bus or base-shim verb withdraws a queued envelope, and a bus restart kills the running tier and redelivers them from the transit table. Load-bearing assumption: a tier run that began after an ask was posted reseals every yellow standing at that ask's post, because every tier (reseal-yellow, run-every-proof, weekly-run) reads its set at its own start. The envelope's 'date' (bus.post, local time to the second) is the ask's post time.",
+    "builder_check": "A Haiku builder needs: (1) tiers._locked writes a run stamp {run: uuid hex, tier: name, started: local iso to the second} to the tester home (beside reseal-yellow.lock) the moment it takes the lock, before run(); (2) TesterDevice._handle_reseal_yellow reads the envelope's 'date'; if the stamp's 'started' >= that date, it returns {folded: run, tier, started, posted} and runs nothing; on ResealYellowBusy it returns the same shape naming the stamp's run instead of {refused}; (3) the proof works at a scratch tester home with a stub run (no real reseal), drives the device's handler directly with envelopes carrying dates, and holds every diagnostic; (4) tiers.py is also edited by tickets eea6 (ask_yellow) and b38c34806116 (clone): keep this hunk inside _locked so the merge stays one-sided.",
+    "children": "none, because the change is the run stamp in cairn/devices/tester/tiers.py, the fold in cairn/devices/tester/device.py, and its proof",
+    "collision_check": "Keeps ticket 810fb2fc4a15 (reseal-yellow) and the one tier lock (tiers.LOCK_NAME): the fold reads the lock and a run stamp, and never runs a tier outside it. Replaces the {refused} answer for a reseal-yellow under a held lock only; run-every-proof and weekly-run still refuse under a held lock. Complements ticket 9091a747be36 (Cairn stops posting while an hourly is open), which cannot reach asks already posted.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "3 clauses: a reseal-yellow posted before the last tier run began answers {folded: <run>} and runs no proof; a reseal-yellow arriving while a tier run holds the lock answers {folded: <running run>} instead of {refused} and runs no proof; a reseal-yellow posted after the last run began runs as today. Horizon: the build, then the next stack: the tester's logs show one run for the stacked asks, and each other ask answered folded.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "An ask that arrives while a run started BEFORE its post still holds the lock is not wholly covered: yellow that appeared after that run began waits for the next hourly. The orchestrator ruled it folds into the running run (2026-12-19), and the reply carries the run's start and the ask's post so the gap is visible, never hidden. Cairn's side needs no change: CairnDevice.receive reads any reply without 'refused' or 'queued' as answered.",
+    "node_class": "code-seam",
+    "questions": "none, because the orchestrator ordered the ticket on 2026-12-19 beside ticket 9091a747be36, including the fold into a running run",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "a reseal-yellow that a tier run already covers folds into it and runs nothing",
+    "watchme": "none, because its proof (to be written beside cairn/devices/tester/device.py) is the whole of its correctness, and ~/.cairn/logs/tester/0 records every run the next stack takes",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "stacked reseal-yellow asks each run a full tier: the tester folds an ask a run already covers, the only drain that kills nothing"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "d88e6d686035",
+  "skill": "sorted",
+  "title": "a reseal-yellow that a tier run already covers folds into it and runs nothing",
+  "trace_id": "771a9ec08eb3",
+  "when": "2026-12-19T17:11:12.892142"
+}
