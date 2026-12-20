@@ -1,0 +1,78 @@
+{
+  "id": "4a2ea166a202",
+  "title": "a green reseal never seals a smaller closure than the seal it replaces while that seal still holds",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "When a proof reseals green and the seal it replaces still holds (its source_fingerprint recomputes equal over its own fingerprint_closure now), the new seal's closure is the union of the old closure and what this run read, and its fingerprint is taken over that union; so a run that reads less than the last one leaves the seal's fingerprint, and its component's seal_digest, where they were.",
+  "why": "Measured 2026-12-20 over git, read-only (scratch scripts moved.py / edges_at.py, recomputing validation_store.seal_digest from the git tree at each pass boundary): the hourly reseal-yellow tier does not converge. The 13:00 tier on 2026-12-19 ran 181 components in 45139 s (pass 1: 107, 13:30-20:03; settle round: 73, 20:25-01:59); the 03:00 tier on 2026-12-20 ran 88 components in pass 1 (03:09-08:35) and moved 0 of ~1000 seals, then began a settle round. The tier holds the one lock, so every land waits. Cause (2), the hub flip, caused by a pass's own commit: a reseal whose fingerprint_closure varies run to run moves its component's seal_digest when no code moved. cairn/tools/base test_console_pane sealed a 14-file closure in 11 of its last 12 seals; at 17:39 (373d4169b) it read cairn/tools/base/scheduler.py too (15 files), and at 00:26 (fd6628c58) it dropped it again. base is reached by 694 seals in 80 components, so each flip re-yellowed 80 components: the flip back left all 80 stale at 03:00 (54 of the 88 pass-1 components, 1.53 h), and in-pass moves of this kind gave the 73-component settle round. 71ff46bd8f47 (an incomplete reading is named, never sealed smaller) is the precedent; this is the same rule for a complete reading that happened to read less.",
+  "traces_to": "Law 3 (a seal measures the code it names, the same way twice); outline 9.4.2.3.3, 9.4.2.3.7.2; precedent 71ff46bd8f47",
+  "how": "In device.py where the closure is sealed (the block that sets evidence['source_fingerprint'] and evidence['fingerprint_closure']): read the proof's current seal through the validation store; when its verdict is green, this run is green, and its source_fingerprint recomputes equal over its own fingerprint_closure now, seal closure = sorted(old closure | this run's closure) and the fingerprint over that. When the old seal no longer holds (a closure file changed or is gone), seal this run's closure alone, as today: a code change may shrink the closure. A red run, an incomplete reading (reach_unread, 71ff) and a moved tree keep their present paths. Record what the union added in evidence (e.g. 'closure_kept_from': the prior seal's date) so the widening is visible (Law 7). Do not touch seal_digest or evidence.reached. Prove red-first over a fixture subject whose proof imports a module M only when a flag file exists: seal with the flag, then without it, then change M.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a proof sealed green with module M in its closure, resealed green on an unchanged tree by a run that did not read M, keeps M in its closure and the same source_fingerprint",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_reseal_never_seals_a_smaller_closure_than_a_seal_that_still_holds.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "its component's seal_digest is the same after that second reseal as after the first",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_reseal_never_seals_a_smaller_closure_than_a_seal_that_still_holds.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "once a file of the old closure has changed (the old seal no longer holds), the next green reseal seals only what that run read: the union never outlives a code change",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_reseal_never_seals_a_smaller_closure_than_a_seal_that_still_holds.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the union only while the replaced seal still holds; a code change seals the fresh closure",
+    "reach_unread and tree-moved keep 71ff46bd8f47's paths",
+    "seal_digest and evidence.reached unchanged; the fix stays inside the tester (Rule 1)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/proofs/test_a_reseal_never_seals_a_smaller_closure_than_a_seal_that_still_holds.py",
+      "cairn/devices/tester/validations/test_a_reseal_never_seals_a_smaller_closure_than_a_seal_that_still_holds.json"
+    ],
+    "out": [
+      "every other component",
+      "the tier's reach (Q#342)"
+    ]
+  },
+  "writes_to": [
+    "cairn/devices/tester/device.py",
+    "cairn/devices/tester/proofs/test_a_reseal_never_seals_a_smaller_closure_than_a_seal_that_still_holds.py",
+    "cairn/devices/tester/validations/test_a_reseal_never_seals_a_smaller_closure_than_a_seal_that_still_holds.json"
+  ],
+  "measured": [
+    {
+      "when": "2026-12-20",
+      "saw": "cairn/tools/base test_console_pane: closure 14 files in 11 of 12 seals, 15 (with scheduler.py) at 2026-12-19T17:39 (373d4169b), 14 again at 2026-12-20T00:26 (fd6628c58), source_fingerprint 9d6f2667 -> 28b5c15b -> 9d6f2667; at 03:00 (cc9446cae) 694 reach entries in 80 components held base's old digest",
+      "how": "git show of the validations file at each reseal-yellow commit; edges_at.py over the tree at cc9446cae"
+    }
+  ]
+}
