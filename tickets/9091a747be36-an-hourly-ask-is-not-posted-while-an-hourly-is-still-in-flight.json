@@ -1,0 +1,86 @@
+{
+  "id": "9091a747be36",
+  "title": "an hourly ask is not posted while an hourly is still in flight",
+  "owning_intention": "cairn/devices/cairn/intention+why.json",
+  "intention": "A due hourly tier yields while any tier ask, hourly or daily, is still open in Cairn's ask book, and an open ask past a stale bound leaves the book loudly, so a lost answer cannot hold the hourly off for good.",
+  "why": "Measured 2026-12-19: the 13:00 MST reseal-yellow ran over 4 h inside the bus process, and the hourly kept asking at 14:00, 15:00, 16:00 and 17:00. Those asks stack in the bus's memory behind the running tier and will run back-to-back, leaving no clean house gap for any land. Every stacked hourly is wasted, because the next run reseals every yellow anyway. Ticket 7f744cd1da4b made the hourly yield to a daily in flight, never to an hourly.",
+  "traces_to": "ticket 7f744cd1da4b (one test tier per slot; the hourly yields to a daily in flight), which this extends; ticket 1ca434d1d73e (a queued tier ask stays open until its run answers), whose ask book the yield reads; Law 7 (a dropped ask is said by a trouble)",
+  "how": "In cairn/devices/cairn/device.py, _handle_ask_reseal_yellow yields to any open tier ask in self._asks, not only a daily. _ask_tester stamps each ask with the time it opened. An ask older than the stale bound (class attribute TIER_ASK_STALE_S, default 43200 s, overridable by env CAIRN_TIER_ASK_STALE_S) is removed from _asks with one raise_trouble naming its verb, tier and envelope, and is not yielded to. A red-first proof under cairn/devices/cairn/proofs/ copies the scratch-bus and stub-tester harness of test_one_test_tier_runs_per_slot.py.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "with an hourly ask open (asked or queued, unanswered), a due hourly posts nothing to the tester and answers outcome 'yielded', naming the open ask",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_an_hourly_ask_is_not_posted_while_an_hourly_is_in_flight.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "an open tier ask older than the stale bound leaves the ask book with one trouble naming it, and the due hourly asks the tester",
+      "writes_to": [
+        "cairn/devices/cairn/device.py",
+        "cairn/devices/cairn/proofs/test_an_hourly_ask_is_not_posted_while_an_hourly_is_in_flight.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/device.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "once the open hourly ask is answered, the next due hourly asks the tester again",
+      "writes_to": [
+        "cairn/devices/cairn/proofs/test_an_hourly_ask_is_not_posted_while_an_hourly_is_in_flight.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/proofs/test_a_queued_tier_ask_stays_open_until_its_run_answers.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the hourly still yields to a daily in flight (ticket 7f744cd1da4b): the teeth of cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py still pass",
+    "a queued ask stays open until its run answers (ticket 1ca434d1d73e): the teeth of cairn/devices/cairn/proofs/test_a_queued_tier_ask_stays_open_until_its_run_answers.py still pass",
+    "the proof copies its harness and never imports a sibling proof (RULE 1); every diagnostic is held, so no trouble reaches the live logs tree",
+    "the stale bound is CC's hypothesis (outline 0.6.1), set above the longest measured tier run, the daily of about 9 h on 2026-12-19"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/device.py",
+      "cairn/devices/cairn/proofs/test_an_hourly_ask_is_not_posted_while_an_hourly_is_in_flight.py",
+      "cairn/devices/cairn/validations/test_an_hourly_ask_is_not_posted_while_an_hourly_is_in_flight.json"
+    ],
+    "out": [
+      "draining the asks already stacked in the bus's queue (no door withdraws a queued envelope; a bus restart kills the running tier)",
+      "folding duplicate reseal-yellow asks at the tester (tester-owned)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-19",
+      "saw": "CairnDevice.tester_asked (hourly, reseal-yellow) at 20:00Z, 21:00Z, 22:00Z, 23:00Z and 00:00Z, and no tester_answered after 16:02Z",
+      "how": "ls ~/.cairn/logs/cairn/0 | grep tester_"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "the bus's bus-backlog thread was inside the tester's _handle_reseal_yellow -> tiers.reseal_yellow -> reseal_all, holding the tester's shim lock since the bus came up at 13:07 MST; two op_hold requests waited on that lock; the asks posted from 21:00Z on had post records and no delivered record, so they wait in the bus's in-memory _queues['tester']",
+      "how": "sudo py-spy dump --pid 3552062; ls ~/.cairn/logs/bus/0 for each ask id"
+    },
+    {
+      "when": "2026-12-19",
+      "saw": "asks a8c54b6a3078... and 050374fbcc80... were delivered at 18:10Z and 19:22Z to the bus replaced at 20:07Z and never answered, so they stand open in CairnDevice._asks in the ground_loop (pid 5630) for good",
+      "how": "grep -l <ask id> ~/.cairn/logs/{bus,tester}/0/20261219.*; the four tester reply_disposed events at 19:24Z and 19:42Z reply to other envelopes"
+    }
+  ]
+}

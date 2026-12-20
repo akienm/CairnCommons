@@ -1,0 +1,37 @@
+{
+  "answers": {
+    "assumption_check": "Measured 2026-12-19 by CC. (a) ~/.cairn/logs/cairn/0 holds CairnDevice.tester_asked (hourly, reseal-yellow) at 20:00Z, 21:00Z, 22:00Z, 23:00Z and 00:00Z (13:00-17:00 MST) and no tester_answered after 16:02Z. (b) py-spy dump of the live bus (pid 3552062, up since 13:07 MST): its bus-backlog thread is inside the tester's _handle_reseal_yellow -> tiers.reseal_yellow -> reseal_all, holding the tester's shim lock, so the asks posted after it (bus/0 post logs, no delivered record) wait in the bus's in-memory _queues['tester'] and will run back-to-back when it finishes; two op_hold requests also wait on that lock. (c) The asks a8c5... and 0503... were delivered at 18:10Z and 19:22Z to the bus replaced at 20:07Z and were never answered, so they stand open in CairnDevice._asks (held by the long-lived ground_loop, pid 5630) for good. The load-bearing assumption is that an open ask in _asks means a tier is still running or queued; (c) shows it can also mean an answer was lost, which is why outcome 2 bounds it.",
+    "builder_check": "A Haiku builder needs: (1) in CairnDevice._handle_ask_reseal_yellow (cairn/devices/cairn/device.py) the yield reads any open tier ask, daily or hourly, not daily only; the answer stays shaped as today with outcome 'yielded' and names the open ask; (2) _ask_tester records when each ask was opened; an ask older than the stale bound (class attribute, overridable by env CAIRN_TIER_ASK_STALE_S, default 43200 s) is removed from _asks with one raise_trouble naming verb, tier and envelope, and does not cause a yield; (3) the proof copies the scratch-bus and stub-tester harness of cairn/devices/cairn/proofs/test_one_test_tier_runs_per_slot.py (RULE 1: copy, never import a sibling proof), holds every diagnostic, and sets the bound small; (4) the teeth of test_one_test_tier_runs_per_slot.py and test_a_queued_tier_ask_stays_open_until_its_run_answers.py still pass.",
+    "children": "none, because the change is the hourly's yield and the ask book's stale bound in cairn/devices/cairn/device.py, and its proof",
+    "collision_check": "Extends ticket 7f744cd1da4b (the hourly yields to a daily in flight) to an hourly in flight; keeps ticket 1ca434d1d73e (a queued ask stays open until its run answers), whose open-ask book is what the yield reads. No collision with Law 7: a stale ask dropped from the book raises a trouble, never silently.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "3 clauses: with an hourly ask open (asked or queued, unanswered) a due hourly posts nothing and answers outcome 'yielded' naming the open ask; an open tier ask past its stale bound leaves the book with one trouble naming it and the due hourly asks; once the open hourly is answered the next due hourly asks. Horizon: the build, then the next hourly run longer than an hour: ~/.cairn/logs/cairn/0 shows hourly_yielded, not tester_asked, for each slot it spans.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "The stacked asks already queued in the bus are not drained by this ticket: no door withdraws a queued envelope (no withdraw/dispose verb in the bus or base shim), and a bus restart kills the running tier because the tester runs inside the bus process. Folding duplicate reseal-yellow asks at the tester is a separate tester-owned change and is out. The stale bound's value (12 h) is a hypothesis (outline 0.6.1), set above the longest measured tier run (the daily, about 9 h on 2026-12-19).",
+    "node_class": "code-seam",
+    "questions": "none, because the orchestrator ordered the ticket on 2026-12-19 and the stale bound is CC's hypothesis (outline 0.6.1), measured against the 9 h daily in ~/.cairn/logs/cairn/0",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "an hourly ask is not posted while an hourly is still in flight",
+    "watchme": "none, because its proof (to be written beside cairn/devices/cairn/device.py) is the whole of its correctness, and ~/.cairn/logs/cairn/0 records hourly_yielded and tester_asked for every slot",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "the tester's tiers run inside the bus process on its backlog thread: a 4 h reseal-yellow holds the tester's shim lock, later asks stack in the bus's memory, and a bus restart kills the run"
+    },
+    {
+      "stratum": "code",
+      "text": "two hourly asks lost their answers to the 13:07 bus restart and stand open in Cairn's ask book for good: an in-memory yield needs a stale bound"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "3ab5cb153a47",
+  "skill": "sorted",
+  "title": "an hourly ask is not posted while an hourly is still in flight",
+  "trace_id": "7e567ad66ac3",
+  "when": "2026-12-19T17:08:59.696953"
+}
