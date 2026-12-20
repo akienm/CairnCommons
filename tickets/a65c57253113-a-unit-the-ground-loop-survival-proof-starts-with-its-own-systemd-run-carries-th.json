@@ -1,0 +1,79 @@
+{
+  "id": "a65c57253113",
+  "title": "a unit the ground-loop survival proof starts with its own systemd-run carries the run's test id",
+  "owning_intention": "cairn/devices/recovery/intention+why.json",
+  "intention": "Every unit test_ground_loop_survives_its_caller.py starts with its own systemd-run (the wedges, the direct loser, the taken-name placeholders) carries the tester run's CAIRN_TESTER_TEST_ID, so when a tester timeout kills that proof the run's kill (runs.stop_its_units) stops them and the killed run leaves no unit. A scope stays unmarked (it dies with its processes); a bare run, with no test id, is unchanged; no CollectMode is added (the wedge-b arm measures a failed unit holding its name).",
+  "why": "test_a_unit_a_test_run_starts_is_the_runs sealed RED at 2026-12-20 14:00 (2ac2f9070, green at 08:57): tooth 3 'the inner run timed out=True; units it left: [cairn-proof-loop-457092-4.service]'. The knock-on red test_launchers_moved_to_their_devices tooth_files_are_home reads that validation's verdict (ticket 9f18c99c7832). journalctl --user 2026-12-20: the 14:00 recovery reseal's tooth 3 (test_a_run_killed_by_its_timeout_leaves_no_unit) ran `cairn test --timeout 25` over test_ground_loop_survives_its_caller.py; that inner proof (pid 457092, caller-1 scope 13:59:10.6) started cairn-proof-loop-457092-4.service (/bin/sleep 60, the bare systemd-run at line 589) at 13:59:29.9; the 25 s kill landed about 13:59:35; the unit was stopped only at 13:59:44.7 by the outer tooth's own cleanup, after the tooth had read it as left. runs.py:172 stop_its_units stops only units whose Environment carries the run's id (_units_carrying); the proof's bare systemd-run calls (lines 476, 482, 489, 491, 495, 500, 555, 589, 630) carry none. The 08:55 green: loop-1 ran the full 25 s (08:55:47 -> 08:56:12) so the kill landed before step 4 and no loop-4 unit was made: the leak was hidden by timing, not absent. CODE, not tooth (outline 9.4.2.3.7.6), ruled by the orchestrator (akiendelllinux_cc_orchestrator, speaking for Akien) 2026-12-20 on this measurement, verified by it on disk: the tooth test_a_run_killed_by_its_timeout_leaves_no_unit stays exactly as it is; the fix is the --setenv mark in the ground-loop proof's own systemd-run calls.",
+  "traces_to": "Law 7 (a run leaves no unit it cannot account for); outline 9.4.2.3.7.6 (code or tooth); tickets f04d5ef26a48, c64adc092835",
+  "how": "In test_ground_loop_survives_its_caller.py, _run passes its argv through a new _marked(argv): when CAIRN_TESTER_TEST_ID is set, argv[0] is 'systemd-run' and '--scope' is not in argv, insert '--setenv=CAIRN_TESTER_TEST_ID=<id>' after argv[0]; otherwise return argv unchanged. The SYSTEMD_RUN scope call (line ~320) does not go through _run and stays as it is. No CollectMode. DETERMINISTIC RED-FIRST (orchestrator: the red-first may not ride the clock): add a hold, CAIRN_GROUND_LOOP_HOLD_AT_TAKEN: when it is set, the taken-name arm sleeps (600 s) right after it starts cairn-proof-loop-<pid>-4, so a tester timeout always lands while that unit is up. The hold is set only by the person demonstrating red-first, never by a proof; the tester hands the subject the caller's env, so `CAIRN_GROUND_LOOP_HOLD_AT_TAKEN=1 PYTHONPATH=. bin/cairn test cairn/devices/recovery/proofs/test_a_unit_a_test_run_starts_is_the_runs.py` reaches the inner run through tooth 3. At the base commit with the hold: tooth 3 red, naming loop-<pid>-4. With the fix and the hold: tooth 3 green. Then without the hold: all teeth of both proofs green.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "with CAIRN_GROUND_LOOP_HOLD_AT_TAKEN set, a tester timeout kills the ground-loop survival proof while its taken-name unit is up, deterministically: at the base commit tooth 3 of cairn/devices/recovery/proofs/test_a_unit_a_test_run_starts_is_the_runs.py is red naming that unit",
+      "writes_to": [
+        "cairn/devices/recovery/proofs/test_ground_loop_survives_its_caller.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/proofs/test_ground_loop_survives_its_caller.py",
+        "cairn/devices/recovery/proofs/test_a_unit_a_test_run_starts_is_the_runs.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "every unit the ground-loop survival proof starts with its own systemd-run inside a tester run carries the run's test id, so a run killed by its timeout leaves no unit: tooth 3 of the fixes proof is green, with the hold and without it",
+      "writes_to": [
+        "cairn/devices/recovery/proofs/test_ground_loop_survives_its_caller.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/proofs/test_ground_loop_survives_its_caller.py",
+        "cairn/devices/tester/runs.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "outside a tester run nothing changes: a bare run of the ground-loop survival proof issues the same systemd-run argv as before, scopes stay unmarked, and its own teeth stay green",
+      "writes_to": [
+        "cairn/devices/recovery/proofs/test_ground_loop_survives_its_caller.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/proofs/test_ground_loop_survives_its_caller.py"
+      ],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "the tooth test_a_run_killed_by_its_timeout_leaves_no_unit is unchanged (ruling 2026-12-20)",
+    "--setenv mark only: no CollectMode, scopes unmarked, a bare run unchanged",
+    "CAIRN_GROUND_LOOP_HOLD_AT_TAKEN is set by no proof; it exists for the red-first demonstration"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/recovery/proofs/test_ground_loop_survives_its_caller.py",
+      "cairn/devices/recovery/validations/test_a_unit_a_test_run_starts_is_the_runs.json",
+      "cairn/devices/recovery/validations/test_ground_loop_survives_its_caller.json"
+    ],
+    "out": [
+      "every other component",
+      "the fixes proof's teeth"
+    ]
+  },
+  "writes_to": [
+    "cairn/devices/recovery/proofs/test_ground_loop_survives_its_caller.py"
+  ],
+  "fixes": [
+    "cairn/devices/recovery/proofs/test_a_unit_a_test_run_starts_is_the_runs.py"
+  ],
+  "measured": [
+    {
+      "when": "2026-12-20",
+      "saw": "journalctl --user 2026-12-20: the 14:00 recovery reseal's tooth 3 (test_a_run_killed_by_its_timeout_leaves_no_unit) ran `cairn test --timeout 25` over test_ground_loop_survives_its_caller.py; that inner proof (pid 457092, caller-1 scope 13:59:10.6) started cairn-proof-loop-457092-4.service (/bin/sleep 60, the bare systemd-run at line 589) at 13:59:29.9; the 25 s kill landed about 13:59:35; the unit was stopped only at 13:59:44.7 by the outer tooth's own cleanup, after the tooth had read it as left. runs.py:172 stop_its_units stops only units whose Environment carries the run's id (_units_carrying); the proof's bare systemd-run calls (lines 476, 482, 489, 491, 495, 500, 555, 589, 630) carry none. The 08:55 green: loop-1 ran the full 25 s (08:55:47 -> 08:56:12) so the kill landed before step 4 and no loop-4 unit was made: the leak was hidden by timing, not absent.",
+      "how": "journalctl --user -o short-precise 13:59-14:05 and 08:55-09:00; the red seal's stdout_tail; runs.py read"
+    }
+  ]
+}

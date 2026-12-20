@@ -1,0 +1,33 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: the tester's kill finds units only by the run's id in their Environment (cairn/devices/tester/runs.py:156 _units_carrying, :172 stop_its_units); the tester hands the subject the caller's env (device.py ~1097 pinned env), so a hold set on the outer run reaches the inner proof through tooth 3's `cairn test`. --setenv is accepted by systemd-run for service units (the launcher already uses it, cairn/tools/base/shim.py:207).",
+    "builder_check": "In test_ground_loop_survives_its_caller.py, _run passes its argv through a new _marked(argv): when CAIRN_TESTER_TEST_ID is set, argv[0] is 'systemd-run' and '--scope' is not in argv, insert '--setenv=CAIRN_TESTER_TEST_ID=<id>' after argv[0]; otherwise return argv unchanged. The SYSTEMD_RUN scope call (line ~320) does not go through _run and stays as it is. No CollectMode. DETERMINISTIC RED-FIRST (orchestrator: the red-first may not ride the clock): add a hold, CAIRN_GROUND_LOOP_HOLD_AT_TAKEN: when it is set, the taken-name arm sleeps (600 s) right after it starts cairn-proof-loop-<pid>-4, so a tester timeout always lands while that unit is up. The hold is set only by the person demonstrating red-first, never by a proof; the tester hands the subject the caller's env, so `CAIRN_GROUND_LOOP_HOLD_AT_TAKEN=1 PYTHONPATH=. bin/cairn test cairn/devices/recovery/proofs/test_a_unit_a_test_run_starts_is_the_runs.py` reaches the inner run through tooth 3. At the base commit with the hold: tooth 3 red, naming loop-<pid>-4. With the fix and the hold: tooth 3 green. Then without the hold: all teeth of both proofs green.",
+    "children": "none, because the fix is one helper in one proof file",
+    "collision_check": "Collides with nothing. It applies f04d5ef26a48 / 2120e74dcf44 (a unit a test run starts is the run's) to this proof's own stand-in units, as d50d162c5428 did for the unit-mark proof. The constraint 'a deterministic red is fixed or carries a decision' holds: the red is fixed in code; the tooth is unchanged. CODE, not tooth (outline 9.4.2.3.7.6), ruled by the orchestrator (akiendelllinux_cc_orchestrator, speaking for Akien) 2026-12-20 on this measurement, verified by it on disk: the tooth test_a_run_killed_by_its_timeout_leaves_no_unit stays exactly as it is; the fix is the --setenv mark in the ground-loop proof's own systemd-run calls.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Tooth 3 of the fixes proof (test_a_run_killed_by_its_timeout_leaves_no_unit), unchanged: red at the base under CAIRN_GROUND_LOOP_HOLD_AT_TAKEN, green after the fix under the hold and without it. Horizon: the next tier that reseals recovery seals it green, and test_launchers_moved_to_their_devices with it.",
+    "gates_bound": "bug: BUILDME entry gate (rule y: fixes names the red proof), PROVEME proof gate, PROVED exit gate",
+    "missing_check": "Named: (1) the tooth is not touched (ruling). (2) the wedge arm keeps its CollectMode-free argv, so a failed wedge-b still holds its name. (3) 64db27776707 edits arm 4 of the same file and lands after this, rebased onto it. (4) the knock-on red 9f18c99c7832 clears when this seals.",
+    "node_class": "bug",
+    "questions": "none, because the code-or-tooth choice was ruled by the orchestrator on the measurement (recorded in why), and no outline line is open on it",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "a unit the ground-loop survival proof starts with its own systemd-run carries the run's test id",
+    "watchme": "none, because its proof cairn/devices/recovery/proofs/test_a_unit_a_test_run_starts_is_the_runs.py (tooth 3, run by every tier that reseals recovery) is the whole of its correctness",
+    "workflow": "bug@v1: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "A proof's own bare systemd-run units carried no test id, so a tester timeout leaked them; a slow first step hid it until 12-20."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "2f16b8405bc6",
+  "skill": "sorted",
+  "title": "a unit the ground-loop survival proof starts with its own systemd-run carries the run's test id",
+  "trace_id": "fc4e7e4d6123",
+  "when": "2026-12-20T14:45:53.343211"
+}
