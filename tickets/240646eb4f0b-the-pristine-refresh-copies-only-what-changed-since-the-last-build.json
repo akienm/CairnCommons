@@ -1,0 +1,83 @@
+{
+  "id": "240646eb4f0b",
+  "title": "the pristine refresh copies only what changed since the last build",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "When the tester's pristine copy of ~/.cairn passes its age bound, it is brought up to date by copying only the files that changed, appeared or went away in the live root since it was built, not by copying all of it again; a reader holding a lease on the copy still gets a whole one.",
+  "why": "Orchestrator ruling 2026-12-21 on 3be2b40b8c31: keep the 60 s age bound (the beat tooth reads copy age + beat age <= 60 s + time into the proof, < 180 s only at 60 s) and make the rebuild cheap instead of the copy staler. 3be2b40b8c31 rebuilds the whole pristine every 60 s: measured 2026-12-21 a rebuild of the live ~/.cairn (689 MB after _snapshot_ignore) took 13.7, 6.8 and 5.4 s with a tier running, and the last four tiers ran 990-1156 proofs in 20594-45139 s, so the rebuilds add about rebuild/60 of a tier's wall, +9% to +23% (roughly 30 min to 2.9 h a tier), while tiers already outrun the land gaps. Measured the same morning with the tier lock held: in 60 s windows exactly one file (2398 bytes, under devices/cairn/0) changed, none appeared or went away, and a size+mtime walk of the 46829 files the snapshot keeps took 0.42-0.56 s. A friction reducer: ranked right after 3be2b40b8c31 in the tester slot.",
+  "traces_to": "Law 3 (a seal reads the world as it is); outline 9.4.2.3.7.5; ruling on 3be2b40b8c31 2026-12-21",
+  "how": "isolation.py only; lands on 3be2b40b8c31 (its lock, leases and retire, its _PRISTINE_MAX_AGE_S) and branches from it. At each pristine build record a manifest of the live root as copied: relative path -> (size, st_mtime_ns, kind) for every entry _snapshot_ignore keeps (a bulk folder: the empty directory only). When the copy is past its age bound and the top-level set is unchanged, refresh instead of rebuild: walk the live root the same way, copy each file whose (size, mtime) differs or that is new, remove each entry the live root no longer has, create new directories, and re-run _still_the_schedules over the copy (a refreshed scheduler/last_fired.json must still read nothing-due). All under _pristine_lock. A copy is refreshed in place only while no lease is held on it; while a lease is held, refresh into a fresh copy instead (the full rebuild of 3be2b40b8c31, or a reflink/hardlink-free copy of the old pristine then refreshed) and retire the old one, so a reader mid-cp never sees a file change under it. A top-level change still rebuilds whole. pristine_stats gains a refresh count and the bytes and seconds of the last refresh, riding into the seal's evidence as today. pristine_snapshot keeps its str return. Prove red-first over a fixture root (the shape of test_a_seal_reads_a_live_record_newer_than_the_pristine.py), the age crossed by setting _pristine['built'] back rather than by waiting.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "past the age bound, a file changed in the live root and a file new in it arrive in the pristine, a file deleted from the live root leaves it, and a file that did not change is not copied (it keeps its inode)",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_the_pristine_refresh_copies_only_what_changed.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a reader holding a lease on the pristine while it is refreshed gets a whole copy, byte-equal to the pristine as it was when the lease was taken",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_the_pristine_refresh_copies_only_what_changed.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a refreshed copy keeps the snapshot's rules: bulk folders arrive empty, a scheduler/last_fired.json changed in the live root reads nothing-due in the copy, and a top-level change still rebuilds whole",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_the_pristine_refresh_copies_only_what_changed.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "lands on 3be2b40b8c31 and keeps its lock, leases, retire and 60 s bound",
+    "a leased copy is never changed in place",
+    "isolation.py only, plus its proof (Rule 1)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/isolation.py",
+      "cairn/devices/tester/proofs/test_the_pristine_refresh_copies_only_what_changed.py",
+      "cairn/devices/tester/validations/test_the_pristine_refresh_copies_only_what_changed.json"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "writes_to": [
+    "cairn/devices/tester/isolation.py",
+    "cairn/devices/tester/proofs/test_the_pristine_refresh_copies_only_what_changed.py",
+    "cairn/devices/tester/validations/test_the_pristine_refresh_copies_only_what_changed.json"
+  ],
+  "measured": [
+    {
+      "when": "2026-12-21",
+      "saw": "three full pristine builds of the live ~/.cairn (689 MB after _snapshot_ignore): 13.7, 6.8, 5.4 s with a tier running; last four tiers 990-1156 proofs in 20594-45139 s",
+      "how": "timed pristine_snapshot() against the live root; ~/.cairn/reseal-yellow.jsonl"
+    },
+    {
+      "when": "2026-12-21",
+      "saw": "with reseal-yellow.lock held (a tier running), three 60 s windows: 1 file changed (2398 bytes, devices/cairn/0), 0 new, 0 gone each; walk of 46829 kept files (594 MB by size) 0.42-0.56 s",
+      "how": "scratch delta.py: os.walk honouring isolation._snapshot_ignore, (size, st_mtime_ns) per file, compared 60 s apart"
+    }
+  ]
+}

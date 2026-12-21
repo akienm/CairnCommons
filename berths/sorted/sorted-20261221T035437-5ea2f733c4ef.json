@@ -1,0 +1,33 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: 3be2b40b8c31 lands first with its lock and leases (built in wt-3be2, accepted 2026-12-21); _snapshot_ignore defines what the pristine holds; the live root moves little minute to minute during a tier (measured: 1 file a minute, 3 windows); mtime_ns+size marks a change.",
+    "builder_check": "isolation.py only; lands on 3be2b40b8c31 (its lock, leases and retire, its _PRISTINE_MAX_AGE_S) and branches from it. At each pristine build record a manifest of the live root as copied: relative path -> (size, st_mtime_ns, kind) for every entry _snapshot_ignore keeps (a bulk folder: the empty directory only). When the copy is past its age bound and the top-level set is unchanged, refresh instead of rebuild: walk the live root the same way, copy each file whose (size, mtime) differs or that is new, remove each entry the live root no longer has, create new directories, and re-run _still_the_schedules over the copy (a refreshed scheduler/last_fired.json must still read nothing-due). All under _pristine_lock. A copy is refreshed in place only while no lease is held on it; while a lease is held, refresh into a fresh copy instead (the full rebuild of 3be2b40b8c31, or a reflink/hardlink-free copy of the old pristine then refreshed) and retire the old one, so a reader mid-cp never sees a file change under it. A top-level change still rebuilds whole. pristine_stats gains a refresh count and the bytes and seconds of the last refresh, riding into the seal's evidence as today. pristine_snapshot keeps its str return. Prove red-first over a fixture root (the shape of test_a_seal_reads_a_live_record_newer_than_the_pristine.py), the age crossed by setting _pristine['built'] back rather than by waiting.",
+    "children": "none, because it is one intention in one file; 3be2b40b8c31 is its precedent, not a child",
+    "collision_check": "Collides with nothing. It keeps 3be2b40b8c31's ruling (60 s bound, lock, leases, the tooth on the ground loop unchanged) and changes only how the copy is brought up to date. 1c4ae8f053fe (the pristine cache) and d388aa882d62 (bulk folders empty) keep their rules; outcome 3 is their tooth on the refreshed copy. 71ff46bd8f47 (nothing due in a sealed run) is kept by re-stamping the schedules after a refresh.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "3 clauses over a fixture root: changed/new arrive, deleted leaves, unchanged keeps its inode; a leased reader's swap equals the pre-refresh pristine; bulk folders empty, last_fired still nothing-due, top-level change rebuilds. Horizon: the first tier after landing records refreshes in the seal evidence, each under a second, and its wall per proof returns to the 12-19..12-21 range (19-39 s).",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate",
+    "missing_check": "Named: (1) mtime+size can miss a same-size rewrite within the mtime granularity; ns mtimes on ext4 make that a same-nanosecond rewrite, and the builder measures whether any live writer does it. (2) A file being written while it is copied is read as it stood, as the full copy does today. (3) The fallback while a lease is held costs a full rebuild; today no caller holds a lease across a 60 s boundary in a tier (proofs run in sequence), so it is measured, not assumed, how often it fires (the refresh count rides in the evidence).",
+    "node_class": "code-seam",
+    "questions": "none, because the bound and the order are the orchestrator's ruling on 3be2b40b8c31 (2026-12-21) and no spec choice is left open",
+    "skill": "sorted",
+    "task_or_ticket": "ticket",
+    "title": "the pristine refresh copies only what changed since the last build",
+    "watchme": "none, because pristine_stats rides into every seal's evidence under cairn/devices/*/validations/ and ~/.cairn/reseal-yellow.jsonl records each tier's wall; the refresh count and seconds are read there",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "A tier rebuilt a 689 MB copy of ~/.cairn every minute once copies got an age; only ~2 KB a minute actually changes, so a refresh copies that instead."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "5e1ba60561bd",
+  "skill": "sorted",
+  "title": "the pristine refresh copies only what changed since the last build",
+  "trace_id": "30ec82f3cb52",
+  "when": "2026-12-21T03:54:37.955364"
+}
