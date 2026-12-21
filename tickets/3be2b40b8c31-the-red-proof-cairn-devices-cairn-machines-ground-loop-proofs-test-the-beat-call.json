@@ -1,17 +1,21 @@
 {
   "id": "3be2b40b8c31",
   "title": "the red proof cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py is sealed green and hollow-measured",
-  "owning_intention": "cairn/devices/cairn/machines/ground_loop/intention+why.json",
-  "intention": "cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py is sealed green and hollow-measured, so the red the tester found is not lost.",
-  "why": "Outline 9.4.2.3.7.5 (reds don't get lost): the tester measured it. cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py ran red; teeth red: test_the_live_heartbeat_beats_without_triggers.",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A sealed proof reads the instance root as it stood within a minute: the tester's pristine copy is rebuilt once it is older than 60 s, and a rebuild never removes a copy another thread is still copying a swap out of.",
+  "why": "Ruled CODE 2026-12-21 by the orchestrator (the tooth stays as it is). Outline 9.4.2.3.7.5: the tester measured cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py red. The cause is in the tester, not the ground loop: isolation.py keeps one pristine copy of ~/.cairn per process and rebuilt it only when the live top-level names moved. A tier runs inside the bus process, so the copy lived as long as the bus. The ground loop's live tooth (beat < 180 s, pid == MainPID) then read a beat hours old. The bus is threaded and the tester declares run and exec beside its tier verbs, so the rebuild's removal of the old copy is kept off any reader: the orchestrator's condition on the ruling.",
   "traces_to": "Law 7 (errors are permanent in records of truth); outline 9.4.2.3.7.5",
-  "how": "Find why cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py reds. Outline 9.4.2.3.7.6: \"A red is first a question: is the code wrong, or is the tooth measuring the wrong thing? An LLM reads the work against the component's why, the tooth's why and CP1-CP6, because even the Laws rest finally on the core principles. Either the code or the tooth changes, and a tooth change carries that decision in the same act (corrosion, 17.11.6). A tooth a hollow build could pass is worthless at every tier (Law 8).\" For this ticket: a code fix widens writes_to to the code it changes. A tooth change is written in the proof itself, whose why names this ticket, what it tests, why it changed and any tooth it removed (17.11.7.2), and it passes corrosion in the same act (9.4.2.3.7.6, 17.11.6). PROVED is: the proof is sealed green and its hollow is measured: with the fix taken away it reds (9.4.2.3.7.5); a proof whose hollow is empty stands only on Akien's answered approval (9.4.2.3.8). Keys: red:cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py::test_the_live_heartbeat_beats_without_triggers.",
+  "how": "isolation.py only. _PRISTINE_MAX_AGE_S = 60 (the beat, heartbeat.CADENCE_S); pristine_snapshot rebuilds a copy older than that. One threading.Lock covers the choice of copy and every removal; snapshot_instance_space takes a lease on its copy under the lock, cps outside it, and releases after; a replaced copy with a lease outstanding is retired and removed on the last release. pristine_snapshot keeps its signature and still returns a str path, for the five proofs that call it or _pristine directly. Red-first proof cairn/devices/tester/proofs/test_a_seal_reads_a_live_record_newer_than_the_pristine.py (two teeth; red at main on both).",
   "bounds": {
     "in": [
+      "cairn/devices/tester/isolation.py",
+      "cairn/devices/tester/proofs/test_a_seal_reads_a_live_record_newer_than_the_pristine.py",
+      "cairn/devices/tester/validations/test_a_seal_reads_a_live_record_newer_than_the_pristine.json",
       "cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py"
     ],
     "out": [
-      "every other component"
+      "every other component",
+      "the fixes proof's teeth"
     ]
   },
   "measured": [
@@ -19,6 +23,26 @@
       "when": "2026-11-23",
       "saw": "cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py ran red; teeth red: test_the_live_heartbeat_beats_without_triggers",
       "how": "the tester's run, record C:/automation/local/cairn/cairn/devices/cairn/machines/ground_loop/validations/test_the_beat_calls_nothing.json; keys red:cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py::test_the_live_heartbeat_beats_without_triggers"
+    },
+    {
+      "when": "2026-12-21",
+      "saw": "bus pid 308380 (up since 12-20 09:30) built its pristine /var/tmp/cairn-instance-pristine-308380-xv3n5avs at 12-20 10:08:44 and reused it 2221 times (seal evidence: builds 1, reuses 2221); its beat.json last_run 2026-12-20T10:08:12 while the live one read 2026-12-21T03:21:27, pid 5630 = MainPID; the 01:19 seal of the fixes proof read a beat 54697 s old",
+      "how": "stat of the pristine dir, its beat.json against ~/.cairn's, the pristine_stats in the seal's evidence"
+    },
+    {
+      "when": "2026-12-21",
+      "saw": "the bus server is ThreadingUnixStreamServer/ThreadingTCPServer (server.py:1157-1162); tier verbs exclude each other by a non-blocking flock and run proofs sequentially; no code sends the tester run or exec verbs today; the pristine is never bound, only per-proof swaps cp'd from it. So a rebuild during another thread's cp is reachable through the interface, not exercised by today's callers",
+      "how": "read of server.py and tester device/tiers/reseal/runs; grep for senders of run/exec"
+    },
+    {
+      "when": "2026-12-21",
+      "saw": "red-first: at main both teeth red (a swap 61 s later carried FIRST; the rebuild removed the old copy mid-read); with the fix 6 proofs green (the new one, test_isolation, waiting_metrics, swaps_on_a_disk, closure_same_on_two_runs, bulk_folders)",
+      "how": "PYTHONPATH=. bin/cairn test in wt-3be2, main's isolation.py swapped in for the red run"
+    },
+    {
+      "when": "2026-12-21",
+      "saw": "a pristine rebuild of the live ~/.cairn (689 MB after _snapshot_ignore) took 13.7, 6.8 and 5.4 s with a tier running; the last four tiers ran 990-1156 proofs in 20594-45139 s (19-39 s a proof). At most one rebuild per 60 s, so a tier pays about c/60 of its wall: +9% to +23% (roughly 30 min to 2.9 h a tier)",
+      "how": "three timed pristine_snapshot() builds against the live root; ~/.cairn/reseal-yellow.jsonl"
     }
   ],
   "fixes": [
@@ -27,17 +51,36 @@
   "outcomes": [
     {
       "n": 1,
-      "claim": "the proof is sealed green and its hollow is measured: with the fix taken away it reds",
-      "writes_to": [],
-      "reads": [],
+      "claim": "a record changed in the live root after the first snapshot is what a swap made more than 60 s later carries (wall clock, nothing patched), while a swap inside the bound reuses the copy (builds stays 1)",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_a_seal_reads_a_live_record_newer_than_the_pristine.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py"
+      ],
       "after": []
     },
     {
       "n": 2,
-      "text": "D1 (the /sorted builder_check): Find why cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py reds. For this ticket: a code fix widens writes_to to the code it changes. A tooth change is written in the proof itself, whose why names this ticket, what it tests, why it changed and any tooth it removed (17.11.7.2), and it passes corrosion in the same act (9.4.2.3.7.6, 17.11.6). PROVED is: the proof is sealed green and its hollow is measured: with the fix taken away it reds (9.4.2.3.7.5); a proof whose hollow is empty stands only on Akien's answered approval (9.4.2.3.8). Keys: red:cairn/devices/cairn/machines/ground_loop/proofs/test_the_beat_calls_nothing.py::test_the_live_heartbeat_beats_without_triggers.",
-      "writes_to": [],
-      "reads": [],
-      "after": []
+      "claim": "while one thread is cp-ing a swap out of the pristine, a rebuild in another thread leaves the old copy in place; the reader's swap arrives whole, and the old copy is removed once the reader is done",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_a_seal_reads_a_live_record_newer_than_the_pristine.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": [
+        1
+      ]
     }
+  ],
+  "constraints": [
+    "the tooth test_the_live_heartbeat_beats_without_triggers is unchanged (ruling 2026-12-21)",
+    "writes isolation.py only, plus its red-first proof",
+    "pristine_snapshot() still returns a str path; _pristine keeps its keys and _drop_pristine stays",
+    "the pristine itself is never bound into a sandbox; the per-proof swap copied from it is"
   ]
 }
