@@ -1,0 +1,79 @@
+{
+  "id": "fd515be1da4b",
+  "title": "a proofs-only hollow reads a recorded red-first pair as its measurement",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "When a proofs-only build leaves the hollow no subject to revert, the hollow accepts a recorded red-first pair from the proof's seal history as its measurement: a red seal naming a tooth this ticket declares, then a later green seal without it, with no per-ticket answered question.",
+  "why": "Akien answered open-3b931bbc451f on 2026-12-21 with 'option A': when the fix is the tooth itself, a red-first pair is the measurement. Measured: hollow.measure_subject (cairn/devices/tester/hollow.py:1385) records UNMEASURED for a proofs-only build when readings is empty unless answered_question() finds an Akien answer bound to the ticket. So a65c57253113 needed open-3b931bbc451f bound by hand (commons 80bf5d279), and 00b9507d055b and 607be82223f4 stand on the same lack. The pair is already on disk: a65c's validation cairn/devices/recovery/validations/test_ground_loop_survives_its_caller.json is red at 55a312835 with teeth_red = [PROVES a65c tooth 2, verbatim] and green at 198c09585 (CairnCommons/measurements/questions/open-eeea28df63f6-measured.md).",
+  "traces_to": "Law 10 (a red-first pair is a measurement already taken), Law 8 (nothing enters proven-space without a proof a hollow build couldn't pass); Akien's answer open-3b931bbc451f.",
+  "how": "Add red_first_pair(rel, teeth, repo_root) to cairn/devices/tester/hollow.py. Path: the proof's sibling validations/<stem>.json. Walk `git log --format=%H -- <validation>` oldest-first and read each version's last record via `git show`. Find a version with verdict red whose evidence.teeth_red holds a tooth in `teeth` (declared_teeth[rel], the PROVES values for this ticket, string equality), then a later version with verdict green in which that tooth is absent from teeth_red. The red commit must pass `git merge-base --is-ancestor red green`. Return {proof, tooth, red, green} or None. In measure_subject's `if not readings` arm, try it for each proof before answered_question. If any pair is found, it rides the return as red_first_pair and no UNMEASURED reason is added. Otherwise the answered_question path follows unchanged. Red-first proof: a scratch git repo with a proof's validation JSON committed in versions, calling red_first_pair directly.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a validation history red on a declared tooth and then green yields the pair, naming both shas and the tooth",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_a_recorded_red_first_pair_measures_a_proofs_only_hollow.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "only-green, red on a tooth this ticket does not declare, and red with no later green each yield no pair",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_recorded_red_first_pair_measures_a_proofs_only_hollow.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "measure_subject with no subject readings and a recorded pair returns no reasons and carries red_first_pair; with neither a pair nor an answered question it still returns UNMEASURED",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_a_recorded_red_first_pair_measures_a_proofs_only_hollow.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "readings from a revert come first; the pair is read only when there are none",
+    "answered_question stays as the other door, unchanged",
+    "the proof uses scratch git repos and never a real tester run or the house history",
+    "the build is under cairn/devices/tester/, so it is one tester-suite reseal and waits for the integrator's slot"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/hollow.py",
+      "cairn/devices/tester/proofs/test_a_recorded_red_first_pair_measures_a_proofs_only_hollow.py",
+      "cairn/devices/tester/validations/"
+    ],
+    "out": [
+      "every other component",
+      "the tickets a65c57253113, 00b9507d055b and 607be82223f4 (they ride this after it lands)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-21",
+      "saw": "a65c's validation of test_ground_loop_survives_its_caller.py: last record at 55a312835 verdict red, teeth_red = ['inside a tester run, a unit this proof starts with its own systemd-run carries the run's test id'] (PROVES a65c tooth 2, line 84, verbatim); at 198c09585 teeth_red = [] with 32 green",
+      "how": "git show <sha>:cairn/devices/recovery/validations/test_ground_loop_survives_its_caller.json, last record's evidence"
+    },
+    {
+      "when": "2026-12-21",
+      "saw": "measure_subject's `if not readings` arm passes only through answered_question(); hollow.py:1477 builds declared_teeth from PROVES values",
+      "how": "read cairn/devices/tester/hollow.py 1317-1393 and 1477"
+    }
+  ]
+}
