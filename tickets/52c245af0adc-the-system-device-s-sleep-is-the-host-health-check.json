@@ -1,0 +1,108 @@
+{
+  "id": "52c245af0adc",
+  "title": "The system device's sleep is the host health check",
+  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
+  "intention": "Each box's system device declares the sleep verb, so Cairn's sleep rotation hands it the token, and its sleep is a host health check: cleanup, the update run's record, a reboot when the host needs one and the box is idle, and every host-seam intention's verify; each failed step raises one trouble, and the token is answered either way.",
+  "why": "The orchestrator, for Akien, 2026-12-22, with the tiers-off casts: nightly health = cleanup, update, reboot if needed, host-seam verify, a trouble on failure. With no scheduled test tier (363e0c8415aa, 93d96791abf7), nothing re-measures a drifting host at night: host-seam seals expire as the host drifts, and the update timer's failures land only in a log no one reads. And the sleep rotation Cairn mints at 23:00 hands to nobody: no rack device declares sleep.",
+  "traces_to": "CP6, Law 7 (a failure is a trouble at the diagnostic surface), Law 3 (host-seam verify re-measures a host that drifts).",
+  "how": "Red-first proof cairn/devices/system_rackmount/proofs/test_the_system_devices_sleep_is_the_host_health_check.py. Add a sleep verb to SystemRackmountDevice with injection seams (host reader, runner, rebooter, clock). Steps in order: cleanup (stub until d87f262cbb99, then its sweep door), update (read ~/<hostname>/logs/updates.log: Finished timestamp within 26 h and overall SUCCESS, else trouble; absent on Windows reads unmeasured), reboot (/var/run/reboot-required present and _presence idle: reboot through sudo_relay's public interface if it offers one, else trouble 'reboot required, no door'), host-seam (each CairnCommons/intentions-not-beside-code/*.json with node_class host-seam and verify.command: `bin/cairn test --host-seam <path> --seal`, trouble each red). Trouble identities sleep-health:<step>:<host>. Answer the token per token.py's contract even when a step raises.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "the system device's verb menu carries sleep, so token.roster lists it",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_the_system_devices_sleep_is_the_host_health_check.py"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/cairn/machines/sleep_cycle/token.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a sleep with an update record older than 26 h or not SUCCESS raises trouble sleep-health:update:<host>; a box with no record answers the step unmeasured and raises nothing",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_the_system_devices_sleep_is_the_host_health_check.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "with reboot-required present the box reboots only when idle; when present it does not reboot; with no reboot door it raises trouble sleep-health:reboot:<host>",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_the_system_devices_sleep_is_the_host_health_check.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "each host-seam intention's verify runs through `cairn test --host-seam <path> --seal` and each red raises trouble sleep-health:host-seam:<host> naming the intention",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_the_system_devices_sleep_is_the_host_health_check.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 5,
+      "claim": "the sleep answers the token with every step's result even when a step raises, so the rotation moves on",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_the_system_devices_sleep_is_the_host_health_check.py"
+      ],
+      "reads": [],
+      "after": [
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "constraints": [
+    "no proof reboots, updates or seals the real host: every host touch is an injected seam",
+    "host-seam verify through the tester's CLI, reboot through sudo_relay's public interface, troubles through BaseDevice.raise_trouble (RULE 1)",
+    "the cleanup step is a stub until d87f262cbb99 lands"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/system_rackmount/rackmount.py",
+      "cairn/devices/system_rackmount/proofs/test_the_system_devices_sleep_is_the_host_health_check.py"
+    ],
+    "out": [
+      "cairn/devices/cairn/ (the token and idle.pulse are read, not changed)",
+      "cairn/devices/tester/",
+      "cairn/devices/sudo_relay/",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-22",
+      "saw": "no cairn/devices/*/device.py declares a sleep verb; system_rackmount (rackmount.py) declares none",
+      "how": "grep for '\"sleep\"' over cairn/devices/*/device.py and declared_verbs in rackmount.py"
+    },
+    {
+      "when": "2026-12-22",
+      "saw": "~/akiendelllinux/logs/updates.log ends 'Finished 2026-12-21 06:00:22 MST, overall: SUCCESS', 'No reboot required.'; daily-auto-update.timer next 06:00",
+      "how": "tail of the log; systemctl list-timers"
+    },
+    {
+      "when": "2026-12-22",
+      "saw": "7 files in CairnCommons/intentions-not-beside-code carry a verify field, 6 host-seam intentions plus the charter",
+      "how": "grep -l '\"verify\"' over the folder"
+    }
+  ]
+}

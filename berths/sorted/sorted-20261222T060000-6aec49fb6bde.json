@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: (1) no rack device declares the sleep verb today, measured 2026-12-22 by grep for '\"sleep\"' over cairn/devices/*/device.py (none) and token.roster reading verb menus. (2) system_rackmount runs one instance per box on the rack, so declaring sleep puts every box on the rotation; the builder confirms against the rack roster before relying on it. (3) sudo_relay can run a reboot: unmeasured, the builder reads its allowlist first, and if it cannot, the reboot step reports 'reboot required, no door' as a trouble instead of rebooting. (4) the update record is at ~/<hostname>/logs/updates.log with an 'overall:' line, measured 2026-12-22 on akiendelllinux ('Finished 2026-12-21 06:00:22 MST, overall: SUCCESS').",
+    "builder_check": "A Haiku builder needs: (a) the verb name sleep and the token contract, read in cairn/devices/cairn/machines/sleep_cycle/token.py (SLEEP_VERB, roster, receive_answer); (b) the four steps' exact reads: ~/<hostname>/logs/updates.log 'overall:' line and 'Finished' timestamp, /var/run/reboot-required, every CairnCommons/intentions-not-beside-code/*.json with node_class host-seam and a verify.command, and how to run `bin/cairn test --host-seam <path> --seal`; (c) trouble identities: 'sleep-health:<step>:<host>'; (d) injection seams for the proof (host reader, clock, runner, rebooter) so no proof reboots or seals the real host; (e) the cleanup step is a stub until d87f262cbb99 lands. The ticket carries all five.",
+    "children": "none, because the cleanup step rides d87f262cbb99's door, already cast, and everything else is inside system_rackmount",
+    "collision_check": "With the 2026-11-24 daily-auto-update design (never auto-reboots): the orchestrator's relay for Akien (2026-12-22) asks for 'reboot if needed'; the reboot is gated on idleness and reboot-required, a distinction recorded, not exclusive. With 5.3.3.2 (what each device does in its sleep depends on the device): this is exactly that, for the system device. With RULE 1: host-seam verify through `cairn test --host-seam`, the tester's CLI; reboot through sudo_relay's public interface; troubles through BaseDevice.raise_trouble.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: a red-first proof under cairn/devices/system_rackmount/proofs/ with teeth: (1) the device's verb menu carries sleep; (2) a sleep envelope with an injected host (stale update log, reboot-required present and box idle, one red verify) answers with each step's result and raises three troubles named for the step and host; (3) with the box present (not idle), reboot-required present raises no reboot; (4) the handler answers the token even when a step raises. Red at main: no sleep verb. Horizon: BUILDME commit. Wrong-intent signal: a reboot inside a human-use window, or a trouble every night for a step that is not broken.",
+    "gates_bound": "code-seam's gate-set: proved by a red-first proof under cairn/devices/system_rackmount/proofs/, sealed green at the commit tier with its hollow measured; on failure it feeds back to this ticket (FIXME), Laws 3 and 8.",
+    "missing_check": "The token answer: the handler must answer the token through token.receive_answer's contract (sleep-token verb on the cairn device) so the rotation moves on, success or failure; a step that raises still answers. Windows boxes: no update log and no reboot-required file, so those steps read unmeasured, never red. The cleanup step waits for d87f262cbb99 and is a no-op until then. 'Sleep opening' is idle.pulse's decision on the cairn device; the system device reads presence through its own _presence predicate (idle threshold) instead of reaching into Cairn.",
+    "node_class": "code-seam",
+    "questions": "none, because the spec choice (reboot if needed) was relayed for Akien by the orchestrator with the tiers-off cast, sibling 363e0c8415aa (CairnCommons/tickets/363e0c8415aa-cairn-s-list-asks-the-tester-for-no-test-tier.json), and the rest is CC's hypothesis carried in the ticket",
+    "task_or_ticket": "ticket",
+    "title": "The system device's sleep is the host health check",
+    "watchme": "none, because the health check's every failure is itself a trouble (cairn/devices/trouble/trouble.py raise_trouble), which reaches the operator inbox; a quiet week of sleep replies is read from the cairn device's sleep-cycle record (cairn/devices/cairn/machines/sleep_cycle/token.py standing)",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The sleep rotation's roster is empty today; the system device becomes its first member."
+    },
+    {
+      "stratum": "tree",
+      "text": "Reboot is gated on reboot-required and idleness; if sudo_relay has no reboot door, the step troubles instead."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "2849555dc224",
+  "skill": "sorted",
+  "title": "The system device's sleep is the host health check",
+  "trace_id": "85d4f838842a",
+  "when": "2026-12-22T06:00:00.187934"
+}
