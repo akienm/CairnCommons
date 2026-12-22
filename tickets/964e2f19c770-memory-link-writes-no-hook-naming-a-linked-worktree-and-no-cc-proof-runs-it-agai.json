@@ -1,0 +1,97 @@
+{
+  "id": "964e2f19c770",
+  "title": "memory_link writes no hook naming a linked worktree, and no cc proof runs it against the live HOME",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "cc's memory_link never writes a Claude Code hook naming a linked git worktree's memory_sync.py, and no cc proof runs memory_link against the live HOME.",
+  "why": "Measured 2026-12-21 (Akien saw the Stop failure; the orchestrator repaired ~/.claude/settings.json by hand): the memory_sync SessionStart and Stop hooks named /home/akien/dev/src/wt-5f01/cairn/cairn/devices/cc/scripts/memory_sync.py, and wt-5f01's removal broke every Stop. memory_link.py writes SYNC = Path(__file__).parent / 'memory_sync.py', and ticket 089ad920fcc5's is_transient guard covers only the system temp root. The route: cairn/devices/cc/proofs/test_a_class_verb_the_floor_links_is_executable_in_git.py's test_superclaude_launches_over_a_scratch_box runs `superclaude --dry-run` with the live HOME, and superclaude.py runs _memlink (line 405) before its dry_run check (line 436), so whichever checkout runs that proof rewrites the live hooks with its own path. Second instance of 089ad920fcc5's failure (11-05, a /tmp hollow tree).",
+  "traces_to": "Law 7 (a silent write surfaced as a Stop error on every session) and Law 6 (a proof writes its own scratch, never the operator's live settings).",
+  "how": "memory_link.py resolves the hook target through git: when `git rev-parse --path-format=absolute --git-dir` differs from `--git-common-dir` (a linked worktree), SYNC is the main checkout's cairn/devices/cc/scripts/memory_sync.py (the parent of --git-common-dir), and when that file is absent no hooks are written and memory_link says so; outside any repo, or in the main checkout, SYNC stays HERE/memory_sync.py; is_transient stays. The floor-links proof's _env sets HOME and USERPROFILE to its scratch home. Red-first proof: a scratch repo with a linked worktree, memory_link run from the worktree under a scratch HOME.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "memory_link run from a linked worktree writes SessionStart and Stop hooks naming the main checkout's memory_sync.py, never the worktree's",
+      "writes_to": [
+        "cairn/devices/cc/scripts/memory_link.py",
+        "cairn/devices/cc/proofs/test_memory_link_names_the_main_checkout_from_a_worktree.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/memory_link.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "run from a linked worktree whose main checkout has no memory_sync.py, memory_link writes no settings.json",
+      "writes_to": [
+        "cairn/devices/cc/scripts/memory_link.py",
+        "cairn/devices/cc/proofs/test_memory_link_names_the_main_checkout_from_a_worktree.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/memory_link.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "run from the main checkout, memory_link writes hooks naming its own memory_sync.py, as today",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_memory_link_names_the_main_checkout_from_a_worktree.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/memory_link.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "the floor-links proof's superclaude env carries a scratch HOME and USERPROFILE, never the live home",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_a_class_verb_the_floor_links_is_executable_in_git.py",
+        "cairn/devices/cc/proofs/test_memory_link_names_the_main_checkout_from_a_worktree.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/proofs/test_a_class_verb_the_floor_links_is_executable_in_git.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "is_transient and ticket 089ad920fcc5's three runs keep their behaviour; its proof cairn/devices/cc/proofs/test_memory_link_writes_only_from_a_durable_tree.py stays green",
+    "every proof run uses a scratch HOME and scratch git repos; none reads or writes the live ~/.claude",
+    "superclaude.py is not changed (whether --dry-run should run _memlink is a separate question, recorded as a bullet at /sorted)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/scripts/memory_link.py",
+      "cairn/devices/cc/proofs/test_memory_link_names_the_main_checkout_from_a_worktree.py",
+      "cairn/devices/cc/proofs/test_a_class_verb_the_floor_links_is_executable_in_git.py",
+      "cairn/devices/cc/validations/"
+    ],
+    "out": [
+      "cairn/devices/cc/superclaude.py",
+      "~/.claude/settings.json (repaired by hand by the orchestrator, 2026-12-21)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-21",
+      "saw": "~/.claude/settings.json memory_sync hooks named wt-5f01's memory_sync.py; after the orchestrator's repair both name /home/akien/dev/src/cairn/cairn/devices/cc/scripts/memory_sync.py, which exists, and no wt- path remains",
+      "how": "grep memory_sync ~/.claude/settings.json; ls the named file"
+    },
+    {
+      "when": "2026-12-21",
+      "saw": "git rev-parse --git-dir vs --git-common-dir: ~/dev/src/cairn reads .git / .git; ~/dev/src/wt-f94c/cairn reads .git/worktrees/cairn23 / ~/dev/src/cairn/.git; the same from cairn/devices/cc/scripts in each; a non-repo dir fails",
+      "how": "git -C <dir> rev-parse --path-format=absolute --git-dir / --git-common-dir"
+    },
+    {
+      "when": "2026-12-21",
+      "saw": "superclaude.main runs s['memlink'] (line 405) before `if o['dry_run']` (line 436); the floor-links proof's _env keeps HOME; no log of the run that wrote wt-5f01's path was found",
+      "how": "read cairn/devices/cc/superclaude.py and the proof's _env; grep ~/.cairn/devices for wt-5f01"
+    }
+  ]
+}
