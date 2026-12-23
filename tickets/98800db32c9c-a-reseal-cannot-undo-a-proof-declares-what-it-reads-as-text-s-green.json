@@ -2,29 +2,27 @@
   "id": "98800db32c9c",
   "title": "a reseal cannot undo a_proof_declares_what_it_reads_as_text's green",
   "owning_intention": "cairn/devices/codemother/machines/build_inspector/intention+why.json",
-  "intention": "a_proof_declares_what_it_reads_as_text gives the same verdict on a proof before and after a reseal that changes nothing the proof reads, so its green is never withdrawn by the next seal.",
+  "intention": "a_proof_declares_what_it_reads_as_text credits a text read through the proof's latest seal's closure only while that seal still holds over the proof's current bytes, so a declaration removed from the proof reads red before the commit, not after the reseal.",
   "why": "Measured 2026-12-22: the sieve credited outline_address's text read of cairn/devices/inferenceproxy/intention+why.json because the 16:56 seal (cbb756e6f) held it in fingerprint_closure; the 17:14, 18:22 and 18:25 seals did not, and the PROVED gate redded 607be82223f4 on the same unchanged read. That made two refused closes in one day. A green a reseal can undo is a false green a peer leans on (Law 8).",
   "traces_to": "Law 8: nothing is leaned on that a hollow (here, a reseal) can withdraw. Law 1: the same read was settled covered, then re-asked.",
-  "how": "Outcome 1 measures first: n>=3 reseals of outline_address, recording per seal whether each text-read file is in fingerprint_closure and whether it came from the trace or from _union_with_holding (closure_kept_from). The measurement picks A (the tester's trace records every opened file) or B (the sieve drops closure credit; SCANS or an import is the only declaration), and the pick plus numbers go to the orchestrator before building. Red-first proof beside the sieve plants two seal fixtures that differ only in whether the closure holds F.",
+  "how": "In inspector.py _text_read_sealed_closure, return the latest seal's closure only when its source_fingerprint recomputes equal over its own closure now (validation_store's sealed_fingerprint_now, the reader the tester's _union_with_holding already uses); otherwise return the empty set. Red-first proof beside the sieve: a scratch component whose proof reads F as text, sealed while SCANS named F; the proof's bytes then change to drop F from SCANS, and the sieve must name F. A second tooth: with the proof unchanged since that seal, the closure still covers F.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "over n>=3 reseals of test_the_proxy_stands_at_its_outline_address.py with nothing it reads changed, the record names, per seal, each text-read file's presence in fingerprint_closure and its source (trace or union), and that record picks A or B",
+      "claim": "a proof whose bytes changed since its latest seal gets no closure credit from that seal: a text read of F that only the stale seal's closure covers is named by the sieve",
       "writes_to": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py",
         "cairn/devices/codemother/machines/build_inspector/proofs/test_a_reseal_cannot_undo_the_text_read_sieves_green.py"
       ],
       "reads": [
-        "cairn/devices/codemother/machines/build_inspector/inspector.py",
-        "cairn/devices/tester/device.py"
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
       ],
       "after": []
     },
     {
       "n": 2,
-      "claim": "a proof reading file F as text with no SCANS entry and no import gets the same sieve finding under a seal whose closure holds F and under a reseal whose closure does not",
+      "claim": "a proof unchanged since its latest seal still gets that seal's closure as credit: the same read of F is covered and not named",
       "writes_to": [
-        "cairn/devices/codemother/machines/build_inspector/inspector.py",
-        "cairn/devices/tester/device.py",
         "cairn/devices/codemother/machines/build_inspector/proofs/test_a_reseal_cannot_undo_the_text_read_sieves_green.py"
       ],
       "reads": [
@@ -36,20 +34,20 @@
     }
   ],
   "constraints": [
-    "measure before picking; do not pre-decide A or B (orchestrator 2026-12-22)",
-    "if B: count the proofs covered only by closure credit before the build lands, and declare their SCANS in the same build or name the count to the orchestrator",
-    "4a2ea166a202's union rule (no smaller closure while the old seal holds) is not weakened",
+    "outcome 1 of the first cast (measure n>=3 reseals and let the record pick) is discharged by the measurement recorded on 2026-12-22 (22 seals, tracer stable, defect = stale credit); the orchestrator ruled the narrow fix over dropping closure credit (B), keeping d6b28bb73a08's legitimate covers",
+    "the tester is not touched: no change to cairn/devices/tester (the duplicate-SCANS refusal is its own ticket)",
+    "the hold test reuses validation_store's published reader (RULE 1), never re-derives a fingerprint",
     "one tooth per outcome; the proof plants seal fixtures in a scratch component and calls the sieve directly"
   ],
   "bounds": {
     "in": [
       "cairn/devices/codemother/machines/build_inspector/inspector.py",
-      "cairn/devices/tester/device.py",
       "cairn/devices/codemother/machines/build_inspector/proofs/test_a_reseal_cannot_undo_the_text_read_sieves_green.py",
       "cairn/devices/codemother/machines/build_inspector/validations/test_a_reseal_cannot_undo_the_text_read_sieves_green.json"
     ],
     "out": [
-      "every other component's proofs except SCANS additions B makes necessary, named to the orchestrator first"
+      "cairn/devices/tester",
+      "every other component"
     ]
   },
   "measured": [
