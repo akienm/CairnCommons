@@ -1,0 +1,79 @@
+{
+  "id": "facc427a5070",
+  "title": "the reseal door names a proof whose wall passed its budget at its own moment of measurement",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "When the reseal door runs a proof and the run timed out, or completed with a wall past the budget it ran under (its declared PROOF_TIMEOUT_S, else the door's 120 s default), the door records the wall and the budget on its diagnostic surfaces (the returned result and the filed finding) and names the proof; the at-rest tooth that read walls from seals retires into a door tooth.",
+  "why": "Measured 2026-12-23 on b1a374460d47's build: hook commit 853266b24 timed four tester proofs out at 120 s and, by design, wrote no seal, so their over-budget walls never reached any record; test_a_proof_declares_its_own_time_limit then sealed green at 19:17 over the stale 55-92 s walls, and b1a3's gate passed while that tooth was red in fact. Declaring tester/validations/*.json in its SCANS is circular: every tester reseal writes those files, its own validation included, so it would stale itself and never read green at rest (orchestrator ruling 2026-12-23). The event that matters is the door's own measurement.",
+  "traces_to": "Law 7 (errors loud at diagnostic surfaces: a timeout was silent in the record); Law 4 (a rule enforced at the event, not by an at-rest poll); Law 8 (the at-rest tooth sealed a hollow green).",
+  "how": "In reseal.py, after tester.run_proof: read evidence.wall_s and evidence.conditions.timeout. On TIMEOUT add wall_s and budget to the trouble detail and the returned dict; on a completed run whose wall exceeds its budget, file a finding naming the proof, wall and budget and carry it in the returned dict (the verdict and seal are unchanged). If cairn test --seal or the hollow time proofs without the door, put the check in tester.run_proof instead. New proof drives reseal() with stand-in tester/raiser over fixture records. Retire test_the_slow_tester_proofs_declare_a_limit: repoint its PROVES keys (8383a32d20c5 #5, 9d6a99d336bd #1, df5bc66e8afa) to the new door tooth, the decision written in the proof's why.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a reseal whose run timed out returns and files the proof's wall_s and the budget it ran under, and still writes no seal",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_the_reseal_door_names_a_wall_past_its_budget.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/device.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a reseal whose run completed with a wall past its budget (declared, else the 120 s default) returns and files a finding naming the proof, wall and budget; a run under budget carries no such finding",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_the_reseal_door_names_a_wall_past_its_budget.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "the at-rest tooth test_the_slow_tester_proofs_declare_a_limit is retired from test_a_proof_declares_its_own_time_limit.py and the PROVES keys naming it are repointed to the door tooth, the decision carried in the proof's why",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_proof_declares_its_own_time_limit.py",
+        "cairn/devices/tester/proofs/test_the_reseal_door_names_a_wall_past_its_budget.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_a_proof_declares_its_own_time_limit.py"
+      ],
+      "after": [
+        1,
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "the door's declining-to-write clause stands: a timeout writes no seal",
+    "no SCANS over tester/validations (circular)",
+    "every tester/ commit is a suite reseal in asus's slot",
+    "queued after 96bbadca3c0b and ahead of 93d96791abf7"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/proofs/test_the_reseal_door_names_a_wall_past_its_budget.py",
+      "cairn/devices/tester/validations/test_the_reseal_door_names_a_wall_past_its_budget.json",
+      "cairn/devices/tester/proofs/test_a_proof_declares_its_own_time_limit.py",
+      "cairn/devices/tester/validations/test_a_proof_declares_its_own_time_limit.json"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-23",
+      "saw": "853266b24's hook: 4 timeout, no seal written; time-limit proof sealed green 19:17 over walls 55.6-91.8 s; after the 900 s reseal (7632e2418) its tooth's read names the four while its seal reads green; SCANS = [cairn/devices/tester/proofs/*.py]",
+      "how": "git show of the four validations at 853266b24 and 7632e2418; in-process _short_of_their_walls; grep of SCANS"
+    }
+  ]
+}
