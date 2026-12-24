@@ -2,7 +2,7 @@
   "id": "a30ba9281f28",
   "title": "a close that has crossed never reports failure",
   "owning_intention": "cairn/devices/cc/intention+why.json",
-  "intention": "When clearance's reply misses sail.py's 120 s window but the gate still crosses the ticket PROVED, close.sh reads the cursor over a bounded wait and exits 0 'crossed, reply late', so its exit code and the ticket's cursor agree.",
+  "intention": "When clearance's reply misses sail.py's 120 s window but the gate still crosses the ticket PROVED, close.sh reads the cursor over a bounded wait and exits 0 'crossed, reply late', so its exit code and the ticket's cursor agree; and it pushes only once the gate's house commit 'crossing records: <id> passed into PROVED' stands and nothing is staged, so that commit is never left unpushed.",
   "why": "Measured 2026-12-22..24, n=5 closes (607b, b1a3, 96bb, facc and one earlier): close.sh exited 3 'clearance unanswered' and the gate crossed the ticket PROVED 20 s to minutes later. Two callers retried and drew 'refused ... stands at PROVED'. da29186ef039 named the timeout honestly and left the cursor read to the caller; at n=5 the read belongs in the door. The orchestrator ruled 2026-12-24 that a longer timeout alone is not the fix.",
   "traces_to": "Law 7: errors are loud at diagnostic surfaces and permanent in records of truth; a close printing failure over a crossing that happened is a false diagnostic.",
   "how": "In cairn/devices/cc/scripts/close.sh's RC 3 branch, before 'clearance unanswered': loop up to CLOSE_LATE_WAIT_S (default 360) in 10 s steps (CLOSE_LATE_STEP_S), each step pulling the house commons through close.sh's own sync_repo and reading the cursor from $CC/tickets/$ID-*.state.json (the bracket token, as grep -o '\\[[A-Z]*[]:]'). On [PROVED]: commit_all 'crossed, reply late', echo '--- CROSSED PROVED, CLEARANCE REPLY LATE (waited N s)', exit 0. At the bound: today's branch unchanged, exit 3. New proof beside test_an_unanswered_clearance_is_not_a_refusal.py borrows the scratch world of test_a_close_names_the_crossing_the_gate_answered.py by path, with X a stub sail.py that exits 3 and rewrites (or not) the scratch commons state file.",
@@ -29,6 +29,20 @@
       ],
       "reads": [
         "cairn/devices/cc/proofs/test_an_unanswered_clearance_is_not_a_refusal.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "when the cursor reaches [PROVED] before the gate's house commit 'crossing records: <id> passed into PROVED' lands (its records staged meanwhile), the close commits and pushes nothing until that commit stands in the house cairn after BASE (the house HEAD recorded before the cross, so an older crossing of a recrossed id never counts) and the index is clean, then commits 'crossed, reply late' and exits 0",
+      "writes_to": [
+        "cairn/devices/cc/scripts/close.sh",
+        "cairn/devices/cc/proofs/test_a_crossed_close_never_reports_failure.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/close.sh"
       ],
       "after": [
         1
@@ -63,6 +77,11 @@
       "when": "2026-12-24",
       "saw": "b1a374460d47 and 96bbadca3c0b: close1 rc=3, close2 refused 'stands at PROVED'",
       "how": "fpx/<id>/close1.log and close2.log on akiendelllinux"
+    },
+    {
+      "when": "2026-12-24",
+      "saw": "03fccf65a952's close hit rc=3; the cursor went PROVED +10 s but the gate's house commit 'crossing records: 03fccf65a952 passed into PROVED' landed after close.sh's last pull, so its final push missed it; while that commit was pending tester's history and state were staged and a pull failed with 'unstaged changes'",
+      "how": "akienasus's close log, reported to akiendelllinux_cc_0 at 14:55; the orchestrator folded it into this ticket as outcome 3 (same intention: a close that crossed completes)"
     }
   ]
 }
