@@ -1,0 +1,78 @@
+{
+  "id": "3b1b9f8272eb",
+  "title": "a hollow reports each run as it goes, with what its copy cost",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A hollow reading prints a planned line and then one flushed line per proof run naming its wall and instance-copy seconds, and the tester's record carries the copy seconds, so a long hollow is watchable and its cost measured.",
+  "why": "Measured 2026-12-23: f942a413f26d's hollow ran 11:29-16:13 with hollow.log empty until the end (cli.py logs through print, block-buffered under nohup, and only per subject). The lander checkpointed by guess. The per-proof instance-space cp -a is a true copy on this host (isolation.py: ext4/tmpfs, no reflink) and has never been timed per run. The orchestrator asked for this cast 2026-12-23.",
+  "traces_to": "Law 3: nothing is known until measured (the copy cost is a hypothesis today); Law 7: a diagnostic surface silent for hours is not loud.",
+  "how": "device.py: time snapshot_instance_space() at its two call sites and put snapshot_s (0.0 when the outer swap is reused) in evidence beside wall_s. hollow.py: one helper wraps every tester.run_proof call in measure (run_all, _own_green), counting runs and logging 'run i/<=N <proof>: g green r red rc=<rc> wall <s>s copy <s>s'; before the baseline, log 'planned: at most N runs (P proofs x (1 + S subject readings))'. cli.py:143: the log flushes each line.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a tester run_proof record carries evidence.snapshot_s, a number of seconds the instance-space copy took (0.0 when no copy was made)",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_hollow_reports_each_run_as_it_goes.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "hollow.measure logs a planned line before its first run, then one line per proof run naming index, proof, greens, reds, rc, wall_s and snapshot_s, the run count never above the planned count",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_a_hollow_reports_each_run_as_it_goes.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "cairn test --hollow's log lines reach a redirected file as each is written, before the hollow returns",
+      "writes_to": [
+        "cairn/devices/tester/cli.py",
+        "cairn/devices/tester/proofs/test_a_hollow_reports_each_run_as_it_goes.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/cli.py"
+      ],
+      "after": [
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "snapshot_s rides beside wall_s; no existing evidence field changes",
+    "every run_proof call in hollow.measure goes through the one logging helper",
+    "the proof borrows test_hollow.py's scratch world by path"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/hollow.py",
+      "cairn/devices/tester/cli.py",
+      "cairn/devices/tester/proofs/test_a_hollow_reports_each_run_as_it_goes.py",
+      "cairn/devices/tester/validations/"
+    ],
+    "out": [
+      "cairn/devices/tester/isolation.py (timed, not changed)",
+      "cairn/devices/cc/scripts/close.sh",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-23",
+      "saw": "f942a413f26d hollow 11:29-16:13, hollow.log empty until return; 192 measured / 68 hollow / 41 skipped",
+      "how": "/home/akien/.cairn/devices/cc/0/tools/scratch/0/work/akienasus_q342/fpx/f942a413f26d/hollow.log mtime and contents on akiendelllinux"
+    }
+  ]
+}
