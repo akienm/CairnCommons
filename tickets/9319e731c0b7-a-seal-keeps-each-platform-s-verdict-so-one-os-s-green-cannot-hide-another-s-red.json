@@ -50,10 +50,33 @@
       "after": [
         1
       ]
+    },
+    {
+      "n": 4,
+      "claim": "persist_validation persists the caller's evidence verbatim (no platform stamp, no platforms merge); the merge is the store's with_platform_verdicts, which the sealer (tester run_proof and reseal's two new-verdict seals) calls before the door",
+      "writes_to": [
+        "cairn/tools/validation_store/validation_store.py",
+        "cairn/tools/validation_store/proofs/test_a_seal_keeps_each_platforms_verdict.py",
+        "cairn/tools/validation_store/validations/test_a_seal_keeps_each_platforms_verdict.json",
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/reseal.py"
+      ],
+      "reads": [
+        "cairn/tools/validation_store/validation_store.py",
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_tester.py",
+        "cairn/devices/tester/proofs/test_validation_store.py"
+      ],
+      "after": [
+        1,
+        2,
+        3
+      ]
     }
   ],
   "constraints": [
-    "one file and one record per proof (outline 9.4.2.3.3); no reader outside validation_store changes",
+    "one file and one record per proof (outline 9.4.2.3.3), eight fields (VALIDATION_FIELDS); no reader outside validation_store changes; the sealer calls with_platform_verdicts and the door persists verbatim (reopened 2026-12-25, orchestrator for Akien)",
     "the carry follows the hollow carry's rule: kept while the fingerprint matches, dropped when it moves",
     "host-seam seals (per-host files) are untouched",
     "only the sealer (cairn's home, outline 9.4.2.3.3.1) writes the record; a platform's verdict reaches it through the sealer (ticket ece0d8bbaf3a), so this ticket changes what the one writer records, never who writes"
@@ -62,11 +85,13 @@
     "in": [
       "cairn/tools/validation_store/validation_store.py",
       "cairn/tools/validation_store/proofs/test_a_seal_keeps_each_platforms_verdict.py",
-      "cairn/tools/validation_store/validations/test_a_seal_keeps_each_platforms_verdict.json"
+      "cairn/tools/validation_store/validations/test_a_seal_keeps_each_platforms_verdict.json",
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/reseal.py"
     ],
     "out": [
       "every other component",
-      "cairn/devices/tester/",
+      "cairn/devices/tester/ beyond device.py and reseal.py",
       "cairn/devices/codemother/machines/build_inspector/",
       "the three ground_loop reds (livingroom's tickets)"
     ]
@@ -86,6 +111,11 @@
       "when": "2026-12-24",
       "saw": "outline check opened open-83842b3868c9 (9.4.2.3.3.1) and open-f1d12829c302 (9.4.2.3.3); read together with 9.4.8.1.4.1 the lines do not conflict: one record with an entry per platform is one validation, 'host independent' means independent of which box asks and one writer, and a Windows verdict is a fact about the code on that OS",
       "how": "09-codemother-device.md lines 218-225 and 384-398, ruled by the orchestrator"
+    },
+    {
+      "when": "2026-12-25",
+      "saw": "test_tester.py and test_validation_store.py red on main 27014d9ec: the stored evidence carried platform='linux' and platforms={linux:...}, the evidence handed in carried neither",
+      "how": "93d9's commit-hook reseal, then a scratch diff of the given vs the stored record in the worktree (vs_diff.py)"
     }
   ]
 }
