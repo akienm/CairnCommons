@@ -5,7 +5,7 @@
   "intention": "When the box needs a reboot for updates, every CC session on it is told, reaches a good stopping point, saves its state and says it is ready, and the readiness the cc device reports lets the reboot wait for all of them, never landing mid-work.",
   "why": "Akien, 2026-12-25: 'the ability to tell you when the box you're running on needs a reboot (for updates) and then you can pause and save state when you reach a good stopping point.' 52c245af0adc reboots a box only when idle, but no CC session can learn a reboot is pending, so idle never arrives on purpose: on this Dell three sessions (orchestrator, cc_0, cc_weather) run all day, and a reboot over one mid-commit or mid-reseal loses work and leaves dirty trees.",
   "traces_to": "CP6 (safety is built, not assumed: a reboot over live work is the loss this prevents); Law 7 (the pending reboot surfaces where CC reads, not in a log nobody reads); the 52c245af0adc intention, whose idle-only reboot this feeds.",
-  "how": "deliver() takes a 'reboot_pending' envelope into a flag file under the cc instance root; mailcheck shows one line in every session while the flag stands; each session answers with `cairn cc reboot-ready <its session name>` after saving state; reboot_readiness() reads the flag against ~/.claude/sessions and says clear when every session is idle or ready; on_pulse raises trouble after 2h without clear and drops the flag after the next boot.",
+  "how": "deliver() takes a 'reboot_pending' envelope into a flag file under the cc instance root; mailcheck shows one line in every session while the flag stands; each session answers with `cairn cc reboot-ready <its session name>` after saving state; reboot_readiness() reads the flag against ~/.claude/sessions and says clear when every session is idle or ready; on_pulse raises trouble after 2h without clear and a 'reboot_done' envelope from the system device drops the flag.",
   "outcomes": [
     {
       "n": 1,
@@ -74,7 +74,7 @@
     },
     {
       "n": 6,
-      "claim": "on_pulse, when the box's boot time is later than the flag's 'at', ledgers the flag as done and removes it, so mailcheck's line stops; boot time comes from /proc/stat btime on Linux and GetTickCount64 on Windows, with no psutil",
+      "claim": "deliver() of an envelope with verb 'reboot_done' (the system device's, after the box is back up) ledgers the flag as done and removes it, so mailcheck's line stops; a 'reboot_done' with no flag standing changes nothing. The cc device reads no boot time itself: host readings go through the system device (outline 6.6.3.8)",
       "writes_to": [
         "cairn/devices/cc/shim.py",
         "cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py"
@@ -90,7 +90,8 @@
     "session names are rec['name'] from the records session_state() already reads (_SESSIONS_DIR)",
     "reboot-ready copies the bin/reviewed shape and calls reboot_ready_main in shim.py, added to the _verbs table",
     "trouble goes through self.raise_trouble; the 2h bound is one module constant",
-    "nothing here reboots, posts to the system device or imports system_rackmount beyond the host_name tool shim.py already uses; the sender half is a follow-on to 52c245af0adc"
+    "nothing here reboots, posts to the system device or imports system_rackmount beyond the host_name tool shim.py already uses; the sender half is a follow-on to 52c245af0adc",
+    "the cc device reads nothing about the host itself (outline 6.6.3.8): reboot needed and reboot done both arrive as envelopes from the system device"
   ],
   "bounds": {
     "in": [
