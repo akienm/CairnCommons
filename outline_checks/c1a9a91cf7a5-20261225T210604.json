@@ -1,0 +1,132 @@
+{
+  "ticket": "c1a9a91cf7a5",
+  "at": "2026-12-25T21:06:04+00:00",
+  "ran": true,
+  "model": "claude-haiku-4-5-20251001",
+  "reads": 3,
+  "meta": [
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.1983834,
+      "duration_ms": 107341,
+      "is_error": false,
+      "session_id": "96180738-a411-4815-84d8-dc06b9335759",
+      "duration_api_ms": 107102,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 9024,
+        "cache_creation_input_tokens": 69561,
+        "output_tokens": 11670,
+        "thinking_tokens": 11431
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.0580875,
+      "duration_ms": 93125,
+      "is_error": false,
+      "session_id": "7595eead-fafd-47fe-81b4-6255ca6a58b2",
+      "duration_api_ms": 92897,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 78585,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 10044,
+        "thinking_tokens": 9660
+      }
+    },
+    {
+      "model": "claude-haiku-4-5-20251001",
+      "rc": 0,
+      "cost_usd": 0.0493025,
+      "duration_ms": 75131,
+      "is_error": false,
+      "session_id": "3603d9af-6516-45b9-9a55-f4e76ad61ac0",
+      "duration_api_ms": 74861,
+      "num_turns": 2,
+      "usage": {
+        "input_tokens": 9,
+        "cache_read_input_tokens": 78585,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 8287,
+        "thinking_tokens": 8052
+      }
+    }
+  ],
+  "outline_path": "/home/akien/dev/src/cairn/cairn/devices/cairn/requirements",
+  "outline_sha256": "3a09f3b2165852bacce856583aa23d5f2377714f60c9b5538fa70ab9ac1dc962",
+  "ticket_sha256": "9b73625e741b597b6afb75302a78b57ba628bd5cbf0824a0636f8b8d56c6f542",
+  "touches": [
+    {
+      "number": "5.3.5",
+      "text": "There is no central supervisor. Each part starts what it needs by trying to use it: sending a message starts the bus if it is down, a message arriving wakes its shim, the shim wakes its device. Many very small supervisors, each one detect-and-start. WHY: a supervisor is one more thing to keep up, and the system must come up from any part that is touched."
+    },
+    {
+      "number": "5.3.5.2",
+      "text": "Two callers waking the same part at once start only one: the part that binds its socket first is the only one; a second copy finds it taken and exits quietly (as the ground loop does, 5.6.4.3)."
+    },
+    {
+      "number": "5.3.5.2.1",
+      "text": "The second copy exits SILENTLY; refusing loudly has no reason behind it. A --force switch means \"don't exit if another is running: kill the other and take over\", for replacing a running older version with a newer one. This is the ground loop's rule; CC's reading is that it holds for every host singleton (bus, rack, a device name). - CC"
+    },
+    {
+      "number": "5.5.3.10",
+      "text": "A message is addressed to a name (a device instance), never to a connection. A shim that restarts reconnects and answers to the same name, so restarting it never restarts the bus."
+    },
+    {
+      "number": "5.8.3.2",
+      "text": "The shim always starts its device. Nothing else does."
+    },
+    {
+      "number": "5.8.3.2.1",
+      "text": "It wakes the device when it's not running and is needed."
+    },
+    {
+      "number": "11.3.7",
+      "text": "Every box runs its own instance of the database proxy, and everything on that box talks only to it (4.3.1.5.1.4.1.1). Each box's proxy is its own instance (1.3.4), so this agrees with 5.5.3.8 (\"a device runs on one box\"): no instance is duplicated, the class has one instance per box, like the foundational set of 5.5.3.8.1. WHY: the local read is fast, and the cache it fills is every box's backup. -amm; the fit with 5.5.3.8 - akienasus_cc_0"
+    },
+    {
+      "number": "11.3.9",
+      "text": "When a client's loopback dial to the proxy is refused (no socket on the box), the client wakes the proxy once through the bus (database start) and retries for up to 60 s. Any other failure, or a wake that fails, is raised at once and names why. WHY: the command lazy-inits the system (5.8.3.2.1), and after a reboot nothing else starts the proxy. - CC"
+    },
+    {
+      "number": "5.8.3.2.4",
+      "text": "A device may declare an idle time; the shim stops it after that long unused, and the next message wakes it again. With none declared it runs until `stop`. WHY: idle costs memory, not CPU, so the librarian, slow to load, stays warm for hours, while something cheap can stop after a minute."
+    },
+    {
+      "number": "11.3",
+      "text": "DATABASE PROXY DEVICE (cairn/devices/dbproxy/)"
+    },
+    {
+      "number": "11.3.1",
+      "text": "The only way to the database. WHY: the authentication is wrapped up in it, and every table has exactly one owner who gates every write; an ownerless table can't be made (Postgres refuses it)."
+    },
+    {
+      "number": "11.3.5",
+      "text": "Postgres itself is a host service, installed and upgraded by Recovery (6.3.5); Rescue when it won't start."
+    },
+    {
+      "number": "5.8.3.2.2",
+      "text": "If the device won't come up, the shim retries; after many retries it files a trouble ticket for Akien and CC. This holds for every wake: a request, a pulse, the sleep token."
+    },
+    {
+      "number": "5.6.4.4",
+      "text": "It launches each device's cairn/devices/<device>/groundloop/pulse.py, each as its own process (5.8.3.4)."
+    }
+  ],
+  "conflicts": [],
+  "open_questions": [],
+  "unresolved": [
+    "Law 6",
+    "Law 7"
+  ],
+  "questions_opened": [],
+  "questions_already_open": [],
+  "questions_already_answered": [],
+  "misquoted": [],
+  "prior_answers": []
+}
