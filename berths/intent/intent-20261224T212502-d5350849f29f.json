@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Have the bus start the dbproxy shim in-process before it opens the store. That changes the bus's start order (the cairn device) for a fault that lives in the store's wake, and still leaves a scratch bus waking a proxy it does not own. Waking through the box's bus plus an in-flight marker is smaller and stays in db_domain.",
+      "hidden_assumption": "1. That the house bus answers when a scratch bus needs the proxy. If it is down, a worktree's ensure_bus at the live home is refused (foreign spawn), and that is loud and immediate, which is the point. 2. That an env marker survives into the spawned bus: _spawn passes env, or the process env via setsid, detached or a unit. A systemd unit does NOT inherit the caller's env, so the house bus started via unit carries no marker. Hypothesis: a unit-started bus is the live bus, which is not the scratch case measured.",
+      "prior_art": "The wake itself comes from the 2026-11-18 note at store.py:150 (refused at 5432 after a reboot). Nothing guards it against being the bus. ensure_bus refuses a foreign spawn and a live replace (_refuse_a_foreign_spawn, _refuse_a_live_replace), which is why a worktree's wake through the live home is refused loudly, not spawned.",
+      "real_collision": "Distinction with the 11-18 lazy wake: it keeps waking; only the target and the loop guard change."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, under a scratch CAIRN_BUS_HOME with the socket absent and dials refused: the wake asks ensure_bus and the dbproxy start verb of remote.live_home(), never the scratch home; and with the marker inherited, _dial raises at once naming the loop and calls ensure_bus zero times. Wrong intent if the proxy were meant to be per-bus-home (then a scratch bus would own its own proxy).",
+    "from_idea": "none, because the orchestrator's 2026-12-24 cast request names it (measured on akienlivingroom 21:03: a scratch bus spawned 7 detached buses waking the proxy through itself), and the same path was measured on Linux with a recorder script at /tmp/claude-1000/s/566862833287/scratchpad/wake_linux.py: cairn/devices/db_domain/tools/client/store.py _dial asks ensure_bus for the scratch CAIRN_BUS_HOME",
+    "how": "In store._wake_proxy, ensure and ask the bus at remote.live_home() (the child ticket's public name), not the scratch CAIRN_BUS_HOME. The proxy is the box's door on 127.0.0.1:5432, so its waker is the box's bus. Before calling ensure_bus, set a marker in os.environ (for example CAIRN_DB_WAKE_FROM=<pid>) so that any bus it spawns inherits it. A _wake_proxy that finds the marker already set raises at once: 'a bus started to wake the database proxy cannot wake it again: the proxy at 127.0.0.1:5432 is down and the waking chain loops'. That raise is loud in that child's log and returns fast. The red-first proof stubs psycopg2.connect to refuse and remote.ensure_bus/RemoteBus to record, with CAIRN_PG_SOCKET_DIR empty and CAIRN_BUS_HOME a scratch home.",
+    "shape": "new track",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (errors are loud at diagnostic surfaces): the respawn chain hid a circular dependency as a 15 s timeout. Also outline 5.3.5.5's lazy-init chain: the first thing that needs a thing starts it, which must not be the thing itself.",
+    "what": "A refused database dial never wakes the proxy through the bus that is itself starting: the wake asks the box's own bus, and a wake already in flight up its own process chain fails at once, naming the circle, instead of spawning buses until a timeout."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The db store's proxy wake asked the bus at CAIRN_BUS_HOME, so a scratch bus woke the proxy through itself and spawned buses until a 15 s timeout (livingroom, and the same path on Linux when no PG socket exists). It now asks the box's own bus, and a looping wake fails at once."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "44d4a5178a93",
+  "skill": "intent",
+  "title": "A refused database dial never wakes the proxy through the bus that is itself starting: the wake asks the box's own bus,",
+  "trace_id": "bf3f53c80a63",
+  "when": "2026-12-24T21:25:02.968085"
+}

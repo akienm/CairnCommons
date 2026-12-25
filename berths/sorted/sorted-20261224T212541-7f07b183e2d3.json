@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "1. That the proxy is the box's door (127.0.0.1:5432), so its waker is the box's bus, not whichever bus home the process names. 2. That ensure_bus's env= reaches a spawned bus (setsid, detached, unit: a systemd unit gets the --setenv list from _launch_setenv), so a marker passed in env= is inherited. 3. That _woken (once per process) stays, so a wake is still asked at most once per process.",
+    "builder_check": "Builder needs: store.py:150-205 (_PROXY_SHIM, _wake_proxy, _dial, _woken). The marker name, CAIRN_DB_WAKE_FROM, value the waking pid, is passed only in ensure_bus(..., env={**os.environ, marker: pid}) and never set in this process's os.environ, so nothing else this process spawns inherits it. remote.live_home() comes from the child ticket. The stub pattern is in cairn/devices/db_domain/tools/client/proofs/test_a_refused_dial_wakes_the_database_proxy.py (_with_stubs at ~line 85), copied, not imported. Reset store._woken = False before each tooth.",
+    "children": "one: 483c8f723d8b (bus_client names the box's own bus home publicly), which proves first; this ticket's wake reads remote.live_home()",
+    "collision_check": "Distinction with 9166782e6101 (the refused dial wakes the proxy): its proof test_a_refused_dial_wakes_the_database_proxy.py stubs ensure_bus and RemoteBus with *a/**k lambdas, so it stays green with the new arguments. Its teeth are not edited.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Done: with CAIRN_PG_SOCKET_DIR an empty dir, CAIRN_BUS_HOME a scratch home, psycopg2.connect stubbed to refuse, and remote.ensure_bus/RemoteBus stubbed to record, _dial's wake asks ensure_bus for remote.live_home() and RemoteBus(remote.live_home()).verbs(dbproxy shim, ['start']), never the scratch home, and passes env carrying the marker. With the marker already in os.environ, _dial raises OperationalError naming the loop and records zero ensure_bus calls. Red today: the wake asks the scratch home (measured with wake_linux.py on akiendelllinux 2026-12-24).",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate; proved by the tester and fed back to origin on failure",
+    "missing_check": "Defect (2) from the request, the respawn chain hiding the circle: covered because the marked child raises at once with the loop named in its log, and the parent's refusal carries that it was a wake through the box's bus. A worktree whose house bus is down gets ensure_bus's foreign-spawn refusal, which is loud, immediate and named. Socket boxes (Linux with /var/run/postgresql/.s.PGSQL.5432) never reach the wake, unchanged.",
+    "node_class": "code-seam",
+    "questions": "none, because the orchestrator cast it 2026-12-24 and left the owner to CC by RULE 1 (memory orchestrator-speaks-for-akien.md); the lazy-init chain it keeps is outline 5.3.5.5 at cairn/devices/cairn/requirements/05-cairn-device.md",
+    "task_or_ticket": "ticket",
+    "title": "a refused database dial wakes the proxy through the box's own bus, never through itself",
+    "watchme": "none, because its proof (a new file beside cairn/devices/db_domain/tools/client/proofs/test_a_refused_dial_wakes_the_database_proxy.py) is the whole of its correctness",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The db store's proxy wake now asks the box's own bus, and a wake looping through a bus it spawned fails at once, naming the loop."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "985f03abd68b",
+  "skill": "sorted",
+  "title": "a refused database dial wakes the proxy through the box's own bus, never through itself",
+  "trace_id": "23ab7ef82ae0",
+  "when": "2026-12-24T21:25:41.366672"
+}

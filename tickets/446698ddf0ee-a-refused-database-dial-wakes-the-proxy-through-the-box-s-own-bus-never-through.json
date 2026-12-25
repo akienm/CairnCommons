@@ -1,0 +1,78 @@
+{
+  "id": "446698ddf0ee",
+  "title": "a refused database dial wakes the proxy through the box's own bus, never through itself",
+  "owning_intention": "cairn/devices/db_domain/tools/client/intention+why.json",
+  "intention": "store._wake_proxy wakes the database proxy through the box's own bus (remote.live_home()), not the bus at CAIRN_BUS_HOME. It passes a wake marker in the env of any bus it starts, and a _dial that inherits that marker raises at once naming the loop, instead of spawning buses until ensure_bus times out.",
+  "why": "Measured on akienlivingroom 2026-12-24 21:03 (orchestrator): with CAIRN_BUS_HOME=<scratch>, `bus serve --home <scratch> --scratch` ran BusDevice.scratch → store.scratch → connect → ensure_database → _dial, was refused at 127.0.0.1:5432 (Postgres there is on 5433 behind the dbproxy), and woke the proxy through ensure_bus at the same scratch home. That spawned 7 detached buses in 14 s, all of which died without writing bus.port, and the parent saw only 'no bus process answered ... within 15s'. A proof that needs its own bus on Windows therefore leans on the house bus and goes red with BusStale from any worktree. On Linux the same path was measured 2026-12-24 with a recorder: _dial's wake asks ensure_bus for the scratch home. A Linux box with a Postgres socket never reaches the wake.",
+  "traces_to": "Law 7 (errors are loud at diagnostic surfaces): the respawn chain hid a circular dependency as a timeout. Outline 5.3.5.5: the first thing that needs a thing starts it, and that must not be the thing itself.",
+  "how": "In _wake_proxy, call remote.ensure_bus(remote.live_home(), env={**os.environ, 'CAIRN_DB_WAKE_FROM': str(os.getpid())}) and remote.RemoteBus(remote.live_home()).verbs(_PROXY_SHIM, ['start']). At its top, if os.environ carries CAIRN_DB_WAKE_FROM, raise RuntimeError naming the loop (the pid that started this bus to wake the proxy, and that the proxy at 127.0.0.1:5432 is down), so _dial re-raises it on the refusal at once. The red-first proof stubs psycopg2.connect, remote.ensure_bus and remote.RemoteBus.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "under a scratch CAIRN_BUS_HOME with no PG socket and refused dials, the wake asks ensure_bus and RemoteBus for remote.live_home(), never the scratch home, and ensure_bus's env carries CAIRN_DB_WAKE_FROM while this process's os.environ does not",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_wake_never_goes_through_the_bus_it_starts.py",
+        "cairn/devices/db_domain/tools/client/validations/test_a_wake_never_goes_through_the_bus_it_starts.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_refused_dial_wakes_the_database_proxy.py",
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "with CAIRN_DB_WAKE_FROM already in os.environ, a refused _dial raises OperationalError naming the loop and calls ensure_bus zero times",
+      "writes_to": [
+        "cairn/devices/db_domain/tools/client/store.py",
+        "cairn/devices/db_domain/tools/client/proofs/test_a_wake_never_goes_through_the_bus_it_starts.py",
+        "cairn/devices/db_domain/tools/client/validations/test_a_wake_never_goes_through_the_bus_it_starts.json"
+      ],
+      "reads": [
+        "cairn/devices/db_domain/tools/client/store.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "remote.live_home() comes from child ticket 483c8f723d8b; this ticket's BUILDME waits on its PROVED",
+    "the marker rides only ensure_bus's env=, never this process's os.environ",
+    "test_a_refused_dial_wakes_the_database_proxy.py is not edited and stays green",
+    "store keeps naming the dbproxy shim as a string and imports nothing of dbproxy"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/db_domain/tools/client/store.py",
+      "cairn/devices/db_domain/tools/client/proofs/test_a_wake_never_goes_through_the_bus_it_starts.py",
+      "cairn/devices/db_domain/tools/client/validations/test_a_wake_never_goes_through_the_bus_it_starts.json",
+      "cairn/devices/db_domain/tools/client/validations/"
+    ],
+    "out": [
+      "every other component",
+      "cairn/tools/bus_client/remote.py",
+      "cairn/devices/cairn/machines/bus/",
+      "cairn/devices/dbproxy/"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-24",
+      "saw": "akienlivingroom: ensure_bus failed after 15 s, 'no bus process answered at <home>\\bus.sock within 15s (... FileNotFoundError ... bus.port)'; 7 detached buses 21:03:29-43, none wrote bus.port; foreground serve: psycopg2.OperationalError 127.0.0.1:5432 refused 'and waking the database proxy failed: no bus process answered at <scratch home>\\bus.sock within 15s'",
+      "how": "orchestrator's measurement on akienlivingroom, relayed in its cast request"
+    },
+    {
+      "when": "2026-12-24",
+      "saw": "Linux, akiendelllinux: with CAIRN_BUS_HOME a scratch dir and CAIRN_PG_SOCKET_DIR empty, store._dial's wake called ensure_bus for the scratch home (recorder: same: True)",
+      "how": "python3 /tmp/claude-1000/s/566862833287/scratchpad/wake_linux.py, ensure_bus and psycopg2.connect replaced by recorders, no bus spawned"
+    }
+  ],
+  "writes_to": [
+    "cairn/devices/db_domain/tools/client/store.py",
+    "cairn/devices/db_domain/tools/client/proofs/test_a_wake_never_goes_through_the_bus_it_starts.py",
+    "cairn/devices/db_domain/tools/client/validations/test_a_wake_never_goes_through_the_bus_it_starts.json"
+  ]
+}
