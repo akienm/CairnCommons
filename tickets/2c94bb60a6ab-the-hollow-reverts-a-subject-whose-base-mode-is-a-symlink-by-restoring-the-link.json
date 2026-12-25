@@ -1,0 +1,77 @@
+{
+  "id": "2c94bb60a6ab",
+  "title": "the hollow reverts a subject whose base mode is a symlink by restoring the link",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "cairn test --hollow reverts a subject whose mode at the revert base is 120000 by restoring the symlink (the base blob as link text, in index and worktree), measures the teeth against it, and restores HEAD's file before the next subject; any other unknown mode stays HollowUnmeasurable.",
+  "why": "Measured 2026-12-25: asus's close of 67edff8efd4d was refused (rc=6) with 'cairn/devices/cc/0/bin/reboot-ready has mode 120000; only 100644/100755 are reverted' (hollow.py:843 _set_mode). At the revert base that path is the stray tracked symlink 26cba557b carried (ticket 810d4aabdfe5); 67ed's build turned it into a 100755 file. bfcb0d1cab45 put symlink modes out of bounds because no build had changed one yet; this is the first.",
+  "traces_to": "Law 8 (a close that cannot run its hollow cannot prove) and CLAUDE.md's rule that a deterministic red is fixed, never narrowed past (the orchestrator refused narrowing 67ed's subjects).",
+  "how": "Builder needs: hollow.py _revert (~line 762) branch on was_mode == '120000' before the bytes compare: link text = os.fsdecode(blob.stdout); if target is already a link with the same text and index mode 120000 → 'unchanged'; else unlink target (file or link), os.symlink(text, target), update-index --cacheinfo; return 'reverted (mode X -> 120000)'. Non-120000 path: unlink target first if it is a link. _restore (~line 939): if the index mode differs from HEAD's and either is 120000, update-index --cacheinfo head_mode,head_sha,rel and unlink a link before checkout. _set_mode keeps refusing other modes. Proof: cairn/devices/tester/proofs/test_the_hollow_reverts_a_symlink_base.py, modeled on test_the_hollow_reverts_a_mode_only_build.py (StandIn follows links, so v.old's bytes differ from HEAD's v); teeth 1-2 drive _revert/_restore over a `git worktree add` of the fixture, binding hollow's names at call time.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "_revert over a subject whose base mode is 120000 leaves it a symlink with the base link text and index mode 120000 in the hollow worktree, never writing through a link and never touching the repo's own tree",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_the_hollow_reverts_a_symlink_base.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "_restore puts that subject back to HEAD's entry: a regular file with HEAD's bytes and index mode",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_the_hollow_reverts_a_symlink_base.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "measure over a fixture whose build turns a link into a 100755 file reads the link subject's tooth red and the file measured after it against HEAD's tree",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_the_hollow_reverts_a_symlink_base.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_the_hollow_reverts_a_mode_only_build.py",
+        "cairn/devices/tester/stand_in.py"
+      ],
+      "after": [
+        1,
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "the hollow never writes the house tree: every change happens in its own worktree",
+    "a no-op reversion (same link text, same mode) stays UNWRIT",
+    "160000 and any other unknown mode stays HollowUnmeasurable",
+    "the proof binds hollow's names at call time"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/hollow.py",
+      "cairn/devices/tester/proofs/test_the_hollow_reverts_a_symlink_base.py",
+      "cairn/devices/tester/validations/test_the_hollow_reverts_a_symlink_base.json"
+    ],
+    "out": [
+      "67edff8efd4d (its close re-runs after this is PROVED)",
+      "810d4aabdfe5 (the link writer)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "close rc=6: hollow refused, reboot-ready has mode 120000 at base c306eef38",
+      "how": "asus's cairn close of 67edff8efd4d; git ls-tree c306eef38 -- cairn/devices/cc/0/bin/reboot-ready reads 120000"
+    }
+  ]
+}

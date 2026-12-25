@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "That git worktrees share the repo's object store, so the base blob sha from `git rev-parse <base>:<rel>` is valid for `git -C wt update-index --cacheinfo 120000,<sha>,<rel>` (true: the hollow worktree is a linked worktree). That os.symlink is available (Linux and the Windows hosts with developer mode; on a host where it raises OSError the revert raises HollowUnmeasurable, loud, never a silent copy).",
+    "builder_check": "Builder needs: hollow.py _revert (~line 762) branch on was_mode == '120000' before the bytes compare: link text = os.fsdecode(blob.stdout); if target is already a link with the same text and index mode 120000 \u2192 'unchanged'; else unlink target (file or link), os.symlink(text, target), update-index --cacheinfo; return 'reverted (mode X -> 120000)'. Non-120000 path: unlink target first if it is a link. _restore (~line 939): if the index mode differs from HEAD's and either is 120000, update-index --cacheinfo head_mode,head_sha,rel and unlink a link before checkout. _set_mode keeps refusing other modes. Proof: cairn/devices/tester/proofs/test_the_hollow_reverts_a_symlink_base.py, modeled on test_the_hollow_reverts_a_mode_only_build.py (StandIn follows links, so v.old's bytes differ from HEAD's v); teeth 1-2 drive _revert/_restore over a `git worktree add` of the fixture, binding hollow's names at call time.",
+    "children": "none, because one revert branch and its restore in cairn/devices/tester/hollow.py",
+    "collision_check": "bfcb0d1cab45 (PROVED) put 120000/160000 in bounds.out because no build had changed one; this extends it for 120000 only, keeping its constraints (hollow never writes the house tree; a no-op stays UNWRIT). 160000 stays HollowUnmeasurable. A distinction to record, not a collision.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Done when, over a two-commit fixture whose build turns bin/v from a symlink (-> v.old) into a 100755 file: (1) _revert leaves bin/v a symlink reading v.old with index mode 120000; (2) _restore leaves bin/v HEAD's 100755 file, index 100755; (3) measure reads v's tooth red and the next file measured against HEAD's v. Horizon: 67edff8efd4d's close runs its hollow. Wrong intent if symlink subjects should be excluded from hollows.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate; proved by the tester and fed back to origin on failure",
+    "missing_check": "_restore must undo a 120000 index entry before checkout: today it calls _set_mode(head_mode, index_only=True), which only flips the exec bit; it must instead reset the index entry to HEAD's (mode, sha) with update-index --cacheinfo, then unlink the link so checkout writes HEAD's file. And _revert must never write bytes through a link (target.write_bytes follows symlinks): a worktree path that is a link is unlinked first.",
+    "node_class": "code-seam",
+    "questions": "none, because the intent is the orchestrator's disposition of 67edff8efd4d's deterministic red, and bfcb0d1cab45 carries the rule it extends",
+    "task_or_ticket": "ticket",
+    "title": "the hollow reverts a subject whose base mode is a symlink by restoring the link",
+    "watchme": "none, because its proof cairn/devices/tester/proofs/test_the_hollow_reverts_a_symlink_base.py measures the whole of it, as cairn/devices/tester/proofs/test_the_hollow_reverts_a_mode_only_build.py does for bfcb0d1cab45",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "First build to change a symlink's mode (67edff8efd4d over 26cba557b's stray link) hit bfcb0d1cab45's stated out-of-bounds: the hollow refused the close rather than measure."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "ec22bc93121b",
+  "skill": "sorted",
+  "title": "the hollow reverts a subject whose base mode is a symlink by restoring the link",
+  "trace_id": "f7d07e73448f",
+  "when": "2026-12-25T16:24:37.498115"
+}
