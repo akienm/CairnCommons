@@ -1,0 +1,80 @@
+{
+  "id": "ad8e5ed24426",
+  "title": "cairn install puts the checkout's bin on the Windows user PATH",
+  "owning_intention": "cairn/devices/recovery/machines/installer/intention+why.json",
+  "intention": "On Windows, cairn install appends <checkout>\\bin to the user Path once, by a registry write that never truncates, so typing cairn in any new shell resolves to bin\\cairn.cmd.",
+  "why": "Measured 2026-12-25 on akienyoga9i: a bare cairn did not resolve in powershell.exe though bin\\cairn.cmd existed, because the checkout's bin was on no PATH; installer.py puts nothing on PATH. livingroom and yoga9i were fixed by hand, which is policy (Law 4). Cast by akienasus_cc_0 for akienyoga9i_cc_0 (no DB on yoga9i).",
+  "traces_to": "Outline 5.4.3.8 (typing cairn works on either platform) and 5.4.3.8.1; Law 4 — a rule that matters is enforced by physics, not policy.",
+  "how": "One step in installer.py beside ask_cairn_home: read the user Path through an injectable seam (default winreg HKCU\\Environment, unexpanded REG_EXPAND_SZ), append <checkout>\\bin if no entry matches it (case-insensitive, trailing backslash ignored), write it back with winreg and broadcast WM_SETTINGCHANGE; never setx. Present already reports already_applied; dry_run offers and writes nothing; off Windows reports not_applicable. Red-first proof drives every tooth through a fixture seam so it runs on Linux.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "over a fixture user Path lacking it, install appends <checkout>\\bin exactly once and reports applied",
+      "writes_to": [
+        "cairn/devices/recovery/machines/installer/installer.py",
+        "cairn/devices/recovery/machines/installer/proofs/test_install_puts_bin_on_the_windows_user_path.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/machines/installer/installer.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a fixture Path already carrying the entry (any case, with or without a trailing backslash) is left byte-identical and reports already_applied",
+      "writes_to": [
+        "cairn/devices/recovery/machines/installer/proofs/test_install_puts_bin_on_the_windows_user_path.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a fixture Path longer than 1024 characters is preserved whole with the entry appended",
+      "writes_to": [
+        "cairn/devices/recovery/machines/installer/proofs/test_install_puts_bin_on_the_windows_user_path.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "dry_run writes nothing to the seam, and off Windows the step reports not_applicable and writes nothing",
+      "writes_to": [
+        "cairn/devices/recovery/machines/installer/proofs/test_install_puts_bin_on_the_windows_user_path.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "never setx for PATH: it truncates at 1024 characters",
+    "the registry sits behind a seam; no proof touches a real registry",
+    "ask_cairn_home's setx write of CAIRN_HOME_HOST is left as it is",
+    "live check on akienyoga9i after PROVED: a new powershell.exe -NoProfile with Path rebuilt from Machine+User resolves cairn to bin\\cairn.cmd"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/recovery/machines/installer/installer.py",
+      "cairn/devices/recovery/machines/installer/proofs/test_install_puts_bin_on_the_windows_user_path.py"
+    ],
+    "out": [
+      "every other component",
+      "Linux PATH handling (unmeasured; not_applicable)",
+      "ask_cairn_home's write path"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "on akienyoga9i a bare cairn did not resolve in powershell.exe (-NoProfile and with profile); C:\\automation\\local\\cairn\\bin on no PATH (machine, user, process); user Path 1107 characters",
+      "how": "akienyoga9i_cc_0 in powershell.exe; the orchestrator read installer.py"
+    }
+  ]
+}

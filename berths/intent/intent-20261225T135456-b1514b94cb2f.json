@@ -1,0 +1,40 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed. If PATH is the wrong door, the step is one function and the entry it added is removable by the undo recorded in host_changes.jsonl.",
+      "better_approach": "A PowerShell profile function `cairn` would work in PowerShell only, not cmd or Task Scheduler; profiles are skipped by -NoProfile, and yoga9i's profile already errors on Set-ExecutionPolicy. PATH is the one mechanism every shell and the logon task share.",
+      "hidden_assumption": "That Linux boxes already resolve `cairn` (rc PATH or symlink); not measured here, so Linux is out of scope and reported not_applicable rather than claimed green. Also that a user-scope entry is enough: the logon task runs as the user, measured working on yoga9i with Machine+User rebuilt.",
+      "prior_art": "ask_cairn_home already writes a user environment variable on Windows (with setx); the CairnSuperclaude logon task on livingroom and yoga9i runs powershell.exe -Command \"cairn superclaude\" and depends on this. livingroom's PATH entry was set by hand (orchestrator, 2026-12-25); yoga9i's was set by hand the same day (host_changes.jsonl line 3).",
+      "real_collision": "ask_cairn_home uses setx; this ticket's no-setx rule does not rewrite it (CAIRN_HOME_HOST is short), but the two will sit side by side with different write paths. No outline line collides."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, over a fixture user Path (seam, never the real registry), install appends <checkout>\\bin exactly once, leaves a Path already carrying it byte-identical, preserves an existing value longer than 1024 characters whole, and dry_run writes nothing; and on akienyoga9i a new powershell.exe -NoProfile with Path rebuilt from Machine+User resolves `cairn` to bin\\cairn.cmd. Wrong intent if a box's launch is supposed to reach cairn another way (a profile function, an alias), with PATH deliberately left alone.",
+    "from_idea": "none, because it was measured, not ideated: on akienyoga9i 2026-12-25 a bare `cairn` did not resolve in powershell.exe (-NoProfile and with profile) though bin\\cairn.cmd and C:\\Users\\akien\\.cairn\\venv existed, and C:\\automation\\local\\cairn\\bin was on no PATH (machine, user or process); the orchestrator read cairn/devices/recovery/machines/installer/installer.py and found it setx's CAIRN_HOME_HOST but puts nothing on PATH",
+    "how": "Add one step to cairn/devices/recovery/machines/installer/installer.py beside ask_cairn_home: read the current user Path (HKCU\\Environment, unexpanded), and if no entry equals <checkout>\\bin, append it with [Environment]::SetEnvironmentVariable('Path', <value>, 'User') semantics (winreg write + WM_SETTINGCHANGE broadcast); already present reports already_applied; dry_run offers it. Never setx: it truncates at 1024 characters. Off Windows the step reports not_applicable until a Linux measurement shows the same gap.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Outline 5.4.3.8 ('Typing `cairn` works on either platform') and 5.4.3.8.1 (the thin platform shell is how typing `cairn` works on Windows); Law 4: a promise that holds only because someone set a PATH by hand is policy, and the installer making it true is physics.",
+    "what": "`cairn install` on a Windows box puts the checkout's bin folder on the user PATH, so typing `cairn` in any new PowerShell or cmd resolves to bin\\cairn.cmd, as outline 5.4.3.8 promises."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "installer.py ask_cairn_home sets CAIRN_HOME_HOST with setx on Windows; nothing in the installer touches PATH (orchestrator read, 2026-12-25)."
+    },
+    {
+      "stratum": "code",
+      "text": "yoga9i's user Path was 1107 characters before the hand fix: a setx write of it would have truncated it to 1024."
+    },
+    {
+      "stratum": "tree",
+      "text": "Authored by akienyoga9i_cc_0 (no DB on yoga9i); fired on akiendelllinux by akienasus_cc_0 per orchestrator plan (b), 2026-12-25."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "aa684088ea20",
+  "skill": "intent",
+  "title": "`cairn install` on a Windows box puts the checkout's bin folder on the user PATH, so typing `cairn` in any new PowerShel",
+  "trace_id": "d8565c661866",
+  "when": "2026-12-25T13:54:56.248664"
+}
