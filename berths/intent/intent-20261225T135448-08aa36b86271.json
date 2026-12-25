@@ -1,0 +1,40 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed. If wrong, pid_alive reverts to existence-only; the extra field is ignored by old readers.",
+      "better_approach": "Delete relay.json at boot. Rejected: needs a boot hook per platform (a host-seam), and a crash without reboot leaves the same reuse window; checking identity at read time covers both.",
+      "hidden_assumption": "That process creation time is readable without elevation for any pid the user can query (true for PROCESS_QUERY_LIMITED_INFORMATION on Windows; /proc on Linux). Not measured on macOS, which Cairn does not target.",
+      "prior_art": "pid_alive (device.py:21) already opens a PROCESS_QUERY_LIMITED_INFORMATION handle on Windows and os.kill(pid,0) elsewhere \u2014 identity, not just existence, is the missing half. The bus has its own pid/lock records (bus.pid, bus.port) that may share the flaw; out of scope here, worth a measure.",
+      "real_collision": "None in the outline; the relay record's shape grows a field, so any reader that asserts the exact key set (proofs under cairn/devices/dbproxy/proofs) must be checked."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, over a fixture relay record whose pid is a live process of this test with a different creation time, pid_alive answers False, start spawns (fixture spawner), and stop calls no kill; over a record whose (pid, created) is a live fixture process it answers True; and over a record with no 'created' field it answers False. Wrong intent if the proxy is meant to be supervised by something (a service manager) that makes the record's pid authoritative.",
+    "from_idea": "none, because it was measured, not ideated: on akienyoga9i 2026-12-25 ~/.cairn/devices/dbproxy/0/relay.json read {pid 848, state listening, since 2026-12-08T14:54:52}; nothing listened on 5432; pid 848 was svchost (started 2026-12-15 20:30, after a reboot); every codemother gate call failed 'still refused 60s after waking the database proxy (cairn.devices.dbproxy.shim:DatabaseProxyShim)' with no proxy error anywhere",
+    "how": "In cairn/devices/dbproxy: the relay record carries the process's creation time beside its pid (written by __main__.py at listen), and device.pid_alive becomes a liveness check of (pid, created) \u2014 on Windows GetProcessTimes via the PROCESS_QUERY_LIMITED_INFORMATION handle it already opens, elsewhere /proc/<pid>/stat starttime \u2014 so a reused pid with a different creation time is not alive. device.py:72/94 and shim.py:35 read through it; shim.py:58-60 (_kill on stop) kills only when it is alive by that test. A record with no creation time (written before this) reads as not alive.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (errors are loud at diagnostic surfaces): a start that brings up nothing and reports success is a silent failure; Law 6 (one owner gates writes): stop terminating a process the proxy does not own is a write to someone else's process. Outline 11.3.7 (every box runs its own proxy instance).",
+    "what": "The database proxy tells its own relay from a process that merely reuses the relay's recorded pid: a relay.json left 'listening' by a process that died (a reboot) reads as down, so `start` spawns a relay and `stop` never terminates a stranger."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "shim.py:58-60 sends SIGTERM (TerminateProcess on Windows) to the recorded pid when state is listening: on yoga9i 2026-12-25 a stop would have terminated svchost pid 848."
+    },
+    {
+      "stratum": "code",
+      "text": "yoga9i has no local Postgres on 5433 (the proxy's upstream), held for Akien's OK; so even a working relay there would refuse upstream. This ticket fixes the silence, not the absence."
+    },
+    {
+      "stratum": "tree",
+      "text": "Authored by akienyoga9i_cc_0 (no DB on yoga9i); fired on akiendelllinux by akienasus_cc_0 per orchestrator plan (b), 2026-12-25."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "8bbd8fef3b70",
+  "skill": "intent",
+  "title": "The database proxy tells its own relay from a process that merely reuses the relay's recorded pid: a relay.json left 'li",
+  "trace_id": "1753d99f32af",
+  "when": "2026-12-25T13:54:48.348171"
+}

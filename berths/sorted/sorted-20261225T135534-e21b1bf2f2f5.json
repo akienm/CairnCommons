@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "assumption_check": "That a process's creation time is readable without elevation for any pid the user can query: true for PROCESS_QUERY_LIMITED_INFORMATION + GetProcessTimes on Windows and /proc/<pid>/stat field 22 on Linux; macOS is not a target. That a record with no created field may read as not alive: an old live relay would then be respawned beside itself once, and the new spawn's bind on 5432 fails loudly rather than silently.",
+    "builder_check": "Builder needs: one helper in cairn/devices/dbproxy/device.py returning a process's creation time per platform (None when unreadable), __main__.py writing it into relay.json at listen, pid_alive taking (pid, created), the call sites device.py:72/94 and shim.py:35 and shim.py:58-60 reading through it, and the red-first proof at cairn/devices/dbproxy/proofs/test_a_reused_pid_is_not_the_relay.py using a real child process (subprocess sleep) with a fabricated created value for the stranger case.",
+    "children": "none, because one liveness check inside cairn/devices/dbproxy",
+    "collision_check": "None in the outline (11.3.7: every box runs its own proxy instance). The relay record grows a field; the existing proofs test_start_rewakes_a_dead_relay_under_a_live_face.py and test_stop_ends_the_relay_with_or_without_a_face.py write records and must carry the created field where they mean a live relay. A distinction to keep, not a collision.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Done when, over a fixture relay record whose pid is a live process of the test with a different creation time, pid_alive answers False, start spawns through a fixture spawner, and stop calls no kill; a record whose (pid, created) match a live fixture process answers True; a record with no created field answers False. Wrong intent if the proxy is meant to be supervised by a service manager that makes the record's pid authoritative.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate; proved by the tester and fed back to origin on failure",
+    "missing_check": "What start does when the record says listening but the identity check says dead: it must spawn (the yoga9i case). Whether anything else reads relay.json's key set: the three proofs under cairn/devices/dbproxy/proofs must be read for an exact-keys assertion. The bus's own pid records (bus.pid) may share the flaw; out of scope, named in the bullets.",
+    "node_class": "code-seam",
+    "questions": "none, because no spec choice is open: the outline (cairn/devices/cairn/requirements/) says each box runs its own proxy; the outline check will open any conflict",
+    "task_or_ticket": "ticket",
+    "title": "the database proxy tells its relay from a stranger reusing its pid",
+    "watchme": "none, because the liveness check's correctness is whole in teeth berthed beside cairn/devices/dbproxy/device.py under its proofs/",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Cast for akienyoga9i_cc_0: on yoga9i 2026-12-25 relay.json named pid 848, which was svchost after a reboot; shim stop would have terminated it."
+    },
+    {
+      "stratum": "code",
+      "text": "bus.pid / bus.port records may carry the same reused-pid flaw; unmeasured."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "262f1f179687",
+  "skill": "sorted",
+  "title": "the database proxy tells its relay from a stranger reusing its pid",
+  "trace_id": "a0443ed15dff",
+  "when": "2026-12-25T13:55:34.279540"
+}

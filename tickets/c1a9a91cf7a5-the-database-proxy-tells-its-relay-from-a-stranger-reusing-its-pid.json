@@ -1,0 +1,87 @@
+{
+  "id": "c1a9a91cf7a5",
+  "title": "the database proxy tells its relay from a stranger reusing its pid",
+  "owning_intention": "cairn/devices/dbproxy/intention+why.json",
+  "intention": "The relay record carries the relay process's creation time beside its pid, and the proxy treats the relay as alive only when both match a live process, so a reused pid reads as down: start spawns and stop never terminates a stranger.",
+  "why": "Measured 2026-12-25 on akienyoga9i: relay.json read pid 848 state listening since 2026-12-08, nothing listened on 5432, and pid 848 was svchost started after a reboot. Every codemother gate call failed after waking the proxy with no proxy error anywhere (Law 7), and shim stop would have terminated svchost (Law 6). Cast by akienasus_cc_0 for akienyoga9i_cc_0.",
+  "traces_to": "Law 7 — errors are loud at diagnostic surfaces; Law 6 — the proxy may write only to what it owns; outline 11.3.7.",
+  "how": "A helper in device.py returns a process's creation time per platform (Windows GetProcessTimes through the PROCESS_QUERY_LIMITED_INFORMATION handle pid_alive already opens; elsewhere /proc/<pid>/stat starttime; None when unreadable). __main__.py writes it as created in relay.json at listen. pid_alive takes (pid, created) and answers True only when both match; a record without created answers False. device.py:72/94, shim.py:35 and shim.py:58-60 read through it, so stop kills only an identity-confirmed relay.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "over a fixture record whose pid is a live child process but whose created differs, pid_alive answers False, start spawns through a fixture spawner, and stop calls no kill",
+      "writes_to": [
+        "cairn/devices/dbproxy/device.py",
+        "cairn/devices/dbproxy/shim.py",
+        "cairn/devices/dbproxy/proofs/test_a_reused_pid_is_not_the_relay.py"
+      ],
+      "reads": [
+        "cairn/devices/dbproxy/device.py",
+        "cairn/devices/dbproxy/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "over a record whose (pid, created) match a live child process, pid_alive answers True",
+      "writes_to": [
+        "cairn/devices/dbproxy/device.py",
+        "cairn/devices/dbproxy/proofs/test_a_reused_pid_is_not_the_relay.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "over a record with no created field, pid_alive answers False",
+      "writes_to": [
+        "cairn/devices/dbproxy/proofs/test_a_reused_pid_is_not_the_relay.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "the relay writes its own creation time as created in relay.json when it listens",
+      "writes_to": [
+        "cairn/devices/dbproxy/__main__.py",
+        "cairn/devices/dbproxy/proofs/test_a_reused_pid_is_not_the_relay.py"
+      ],
+      "reads": [
+        "cairn/devices/dbproxy/__main__.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "identity is checked at read time; no boot hook deletes relay.json",
+    "existing dbproxy proofs that write a live record carry the created field; reseal them in the build if they change"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/dbproxy/device.py",
+      "cairn/devices/dbproxy/shim.py",
+      "cairn/devices/dbproxy/__main__.py",
+      "cairn/devices/dbproxy/proofs/test_a_reused_pid_is_not_the_relay.py",
+      "cairn/devices/dbproxy/proofs/test_start_rewakes_a_dead_relay_under_a_live_face.py",
+      "cairn/devices/dbproxy/proofs/test_stop_ends_the_relay_with_or_without_a_face.py",
+      "cairn/devices/dbproxy/validations/"
+    ],
+    "out": [
+      "every other component",
+      "the bus's own pid records (bus.pid, bus.port)",
+      "installing Postgres on yoga9i"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "relay.json {pid 848, state listening, since 2026-12-08T14:54:52}; nothing on 5432; pid 848 = svchost started 2026-12-15 20:30",
+      "how": "akienyoga9i_cc_0 read relay.json, netstat and the process list on akienyoga9i"
+    }
+  ]
+}
