@@ -1,0 +1,35 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: (1) 52c245af0adc has landed the sleep's reboot step in rackmount.py with an injected reboot seam, so this ticket edits that step and doesn't write it. Hence after: 52c2 PROVED. (2) The cc device answers a bus request with verb 'reboot_readiness' with {pending, clear, sessions}, and takes 'reboot_pending' and 'reboot_done' envelopes (67edff8efd4d, so after: 67ed PROVED). (3) The system device can remember across a reboot that it sent a notice: a file under its instance root, since its process does not survive the boot.",
+    "builder_check": "A builder needs: the verbs and bodies (reboot_pending {host, reason}; reboot_readiness request answering {pending, since, sessions, clear}; reboot_done {host}); the sent-notice file path (instance_path('system_rackmount', 0)/reboot_notice.json, {at, host}) and when it is removed (after reboot_done posts); the bus request call shape (bus.request(sender, to='cc', verb, why, body, timeout)), as inferenceproxy/domain.py:803 does; and that the reboot itself stays 52c2's sudo_relay seam. All of these ride the constraints.",
+    "children": "none, because the cc half is already cast as 67edff8efd4d",
+    "collision_check": "52c245af0adc outcome 3 ('reboots only when idle') is narrowed by this, a later decision that supersedes it; the ticket names it. 6.6.3.8 is satisfied: the host reading stays with the system device. RULE 1: talks to cc only over the bus.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "The proof injects reboot-required plus a fake bus and fake reboot seam, and reds when: no reboot_pending is posted, a second sleep posts it twice, a reboot happens while readiness answers clear=false, no reboot happens on clear=true, an unreachable cc leads to a reboot, or no reboot_done comes after a boot following a sent notice. Live horizon: the first real updates reboot on the Dell after both tickets land, logged in host_changes.",
+    "gates_bound": [
+      "proved by the tester: cairn/devices/system_rackmount/proofs/test_a_reboot_waits_for_ccs_clear.py, one tooth per outcome",
+      "feeds back to origin on failure: a red returns it to FIXME naming the tooth"
+    ],
+    "missing_check": "Covered: announce, wait, reboot on clear, announce done, and what happens when cc can't be reached. A box with no cc shim on the bus (no CC installed) gets no reboot until it's measured. The trouble from 52c2 ('no reboot door') is reused for 'cc unreachable' under its own identity, sleep-health:reboot-unanswered:<host>.",
+    "node_class": "code-seam",
+    "questions": "none, because outline 6.6.3.8 at /home/akien/dev/src/cairn/cairn/devices/cairn/requirements/06-recovery-device.md places host readings in the system device, and Akien named the sender in the conversation that cast 67edff8efd4d",
+    "task_or_ticket": "ticket",
+    "title": "the system device announces a reboot and waits for CC's clear",
+    "watchme": "none, because the live reading is the first real updates reboot after 67edff8efd4d and 52c245af0adc land; until then the proof is its correctness and the cc half's trouble (67edff8efd4d outcome 5) watches the live path",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "Sender half cast: the system device posts reboot_pending, reboots only on cc's clear, posts reboot_done; sequenced after 52c245af0adc and 67edff8efd4d."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "941b46fc2acf",
+  "skill": "sorted",
+  "title": "the system device announces a reboot and waits for CC's clear",
+  "trace_id": "61beedd6db69",
+  "when": "2026-12-25T13:32:33.627342"
+}

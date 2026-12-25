@@ -1,0 +1,82 @@
+{
+  "id": "31c2f45d714d",
+  "title": "the system device announces a reboot and waits for CC's clear",
+  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
+  "intention": "When the box needs a reboot, the system device tells the CC sessions on it, reboots only once the cc device says every session is clear, and tells them when the box is back up.",
+  "why": "Akien, 2026-12-25: 'announcing it's needed is one of the things SYSTEM DEVICE should send you a message about.' Outline 6.6.3.8: everything about the host goes through the system device. 52c245af0adc reads reboot-required and reboots when idle, but tells no CC session, so a session mid-work is either rebooted over or keeps the box from ever going idle. 67edff8efd4d is the cc half that listens.",
+  "traces_to": "CP6 (no reboot over live work); outline 6.6.3.8; the 52c245af0adc intention, whose 'reboot only when idle' this narrows to 'reboot only on CC's clear'.",
+  "how": "In the sleep's reboot step: when reboot-required stands and no notice is out, post reboot_pending to cc and write a notice file; ask cc reboot_readiness over the bus and reboot only on clear=true; on the first pulse after a boot later than the notice, post reboot_done and remove the notice.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a sleep with reboot-required standing and no notice file posts reboot_pending {host, reason} to cc and writes <system_rackmount instance root>/reboot_notice.json {at, host}; a later sleep with the notice standing posts nothing new",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_a_reboot_waits_for_ccs_clear.py"
+      ],
+      "reads": [
+        "cairn/devices/system_rackmount/rackmount.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the reboot step asks cc reboot_readiness over the bus and reboots through 52c245af0adc's reboot seam only when the answer says clear=true; on clear=false it does not reboot and the step answers 'waiting on cc' naming the sessions not clear",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_a_reboot_waits_for_ccs_clear.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "when cc does not answer reboot_readiness (timeout or no receiver), the box does not reboot and the step raises trouble sleep-health:reboot-unanswered:<host>",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_a_reboot_waits_for_ccs_clear.py"
+      ],
+      "reads": [],
+      "after": [
+        2
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "on the first pulse after a boot later than the notice's 'at', the device posts reboot_done {host} to cc and removes the notice; with no notice, nothing is posted",
+      "writes_to": [
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_a_reboot_waits_for_ccs_clear.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "talks to cc only over the bus (RULE 1): bus.request(sender='system_rackmount', to='cc', verb='reboot_readiness', why=..., body={}, timeout=...) as cairn/devices/inferenceproxy/domain.py:803 does; post for the two notices",
+    "the reboot and the reboot-required reading stay 52c245af0adc's seams; boot time is read here, in the system device (6.6.3.8), not in cc",
+    "no proof reboots or posts to the real bus: the bus, reboot seam, reboot-required reading and boot time are injected",
+    "build after 52c245af0adc and 67edff8efd4d are PROVED"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/system_rackmount/rackmount.py",
+      "cairn/devices/system_rackmount/proofs/test_a_reboot_waits_for_ccs_clear.py"
+    ],
+    "out": [
+      "cairn/devices/cc (67edff8efd4d's)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "52c245af0adc's outcome 3 reboots on idle and posts nothing to cc; Akien named the system device as the sender",
+      "how": "read 52c245af0adc outcomes; his message in session 2d941424"
+    }
+  ]
+}

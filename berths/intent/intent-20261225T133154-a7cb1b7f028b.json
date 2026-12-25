@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed, sequenced after 52c245af0adc and 67edff8efd4d are PROVED",
+      "better_approach": "I looked at folding this into 52c245af0adc, but that ticket is mid-build on yoga9i, and changing its outcomes now would invalidate its chart. A follow-on that replaces 'reboot only when idle' with 'reboot only when CC is clear' is the smallest change.",
+      "hidden_assumption": "That a box with no CC session reads as clear (readiness with no session records is pending and nothing busy, so clear). And that the cc shim is reachable on the bus at sleep time. If it isn't, the system device must not reboot, and it raises the 52c2 trouble.",
+      "prior_art": "52c245af0adc reads reboot-required and decides the reboot; 67edff8efd4d is the cc half (flag, per-session ready, readiness, trouble); BaseShim._bus.post is the existing sending path (cairn/tools/base/shim.py:694).",
+      "real_collision": "52c245af0adc outcome 3 says 'reboots only when idle'. This narrows it to 'only when CC is clear', a later decision that supersedes it, recorded in both. No real collision."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, with reboot-required injected, the sleep posts reboot_pending once, does not reboot while readiness says not clear, reboots when it says clear, and posts reboot_done after the boot. Wrong if the cc device can't be asked over the bus (then readiness has to ride something else).",
+    "from_idea": "none, because Akien stated it on 2026-12-25 in session 2d941424 ('announcing it's needed is one of the things SYSTEM DEVICE should send you a message about'), the cc half is cast ticket 67edff8efd4d, and the reboot-required reading is cast ticket 52c245af0adc",
+    "how": "In the sleep's reboot step (52c245af0adc outcome 3): when reboot-required stands, post 'reboot_pending' {host, reason} to the cc device. Reboot only when the cc device's reboot_readiness answer says clear, otherwise leave it for the next sleep. On the first pulse after a boot whose pending notice it sent, post 'reboot_done'.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "CP6 (no reboot over live work); outline 6.6.3.8 (everything about the host goes through the system device, so the system device is the one who announces); Akien 2026-12-25.",
+    "what": "The system device tells the CC sessions on its box when a reboot is needed, waits for them to say they're clear before rebooting, and tells them when the box is back up."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "The sender half of the reboot handshake belongs to the system device (Akien 12-25): post reboot_pending, reboot only on cc's clear, then post reboot_done."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "311b960148ce",
+  "skill": "intent",
+  "title": "The system device tells the CC sessions on its box when a reboot is needed, waits for them to say they're clear before r",
+  "trace_id": "844fa9a4c1d0",
+  "when": "2026-12-25T13:31:54.850670"
+}
