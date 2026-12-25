@@ -1,0 +1,85 @@
+{
+  "id": "9319e731c0b7",
+  "title": "a seal keeps each platform's verdict, so one OS's green cannot hide another's red",
+  "owning_intention": "cairn/tools/validation_store/intention+why.json",
+  "intention": "A proof's one seal carries a verdict per platform it was measured on, so a red on one OS at the current fingerprint stays red when another OS seals green over the same code.",
+  "why": "Measured on akienlivingroom 2026-12-24 (orchestrator): the hook reseal on Windows sealed three ground_loop proofs red (test_heartbeat, test_stop_is_prompt, test_the_beat_calls_nothing) over Linux greens from 12-23. They are equally red from house main on Windows, so they had been red there all along, hidden by the Linux seal, and the next Linux reseal hides them again. A seal is one record and whichever box seals last decides its color. A false green is the one a peer leans on (Law 8).",
+  "traces_to": "Law 8 (a false green gets leaned on by a peer) and Law 7 (a record of truth may not collapse an error)",
+  "how": "In persist_validation, beside the hollow carry: stamp evidence.platform from host_facts()['os_id'] unless the record already carries one; build evidence.platforms from the prior record's entries whose source_fingerprint equals the incoming one, plus this platform's {verdict, source_fingerprint, date}; if the incoming verdict is green and any kept entry is red, set the record's verdict to red and evidence.platform_red to the red platforms. Entries over a moved fingerprint drop. Red-first proof seals into a tmp validations dir.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a seal stamps evidence.platform (host_facts os_id, or the record's own) and evidence.platforms[platform] = {verdict, source_fingerprint, date}",
+      "writes_to": [
+        "cairn/tools/validation_store/validation_store.py",
+        "cairn/tools/validation_store/proofs/test_a_seal_keeps_each_platforms_verdict.py",
+        "cairn/tools/validation_store/validations/test_a_seal_keeps_each_platforms_verdict.json"
+      ],
+      "reads": [
+        "cairn/tools/validation_store/validation_store.py",
+        "cairn/tools/validation_store/proofs/test_a_hollow_reading_outlives_a_reseal_of_its_code.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a linux green over a standing windows red at the same source_fingerprint lands with verdict red, evidence.platform_red naming windows and both entries kept; a windows green at that fingerprint then lands green",
+      "writes_to": [
+        "cairn/tools/validation_store/validation_store.py",
+        "cairn/tools/validation_store/proofs/test_a_seal_keeps_each_platforms_verdict.py",
+        "cairn/tools/validation_store/validations/test_a_seal_keeps_each_platforms_verdict.json"
+      ],
+      "reads": [
+        "cairn/tools/validation_store/validation_store.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a linux green over a windows red whose source_fingerprint differs lands green and drops the windows entry",
+      "writes_to": [
+        "cairn/tools/validation_store/validation_store.py",
+        "cairn/tools/validation_store/proofs/test_a_seal_keeps_each_platforms_verdict.py",
+        "cairn/tools/validation_store/validations/test_a_seal_keeps_each_platforms_verdict.json"
+      ],
+      "reads": [
+        "cairn/tools/validation_store/validation_store.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "one file and one record per proof (outline 9.4.2.3.3); no reader outside validation_store changes",
+    "the carry follows the hollow carry's rule: kept while the fingerprint matches, dropped when it moves",
+    "host-seam seals (per-host files) are untouched"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/validation_store/validation_store.py",
+      "cairn/tools/validation_store/proofs/test_a_seal_keeps_each_platforms_verdict.py",
+      "cairn/tools/validation_store/validations/test_a_seal_keeps_each_platforms_verdict.json"
+    ],
+    "out": [
+      "every other component",
+      "cairn/devices/tester/",
+      "cairn/devices/codemother/machines/build_inspector/",
+      "the three ground_loop reds (livingroom's tickets)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-24",
+      "saw": "Windows reseal sealed 3 ground_loop proofs red over Linux greens; red at house main on Windows too",
+      "how": "orchestrator relay of akienlivingroom's reseal on branch 78804e3a2"
+    },
+    {
+      "when": "2026-12-24",
+      "saw": "the Windows-written source_fingerprints (537fff4779be, 75d86b1b5cf5, 90db0c826450) equal the hash recomputed on akiendelllinux from git LF blobs at 78804e3a2; no proof seal carries a platform field",
+      "how": "recompute of each seal's fingerprint_closure over git show <rev>:<file> blobs"
+    }
+  ]
+}
