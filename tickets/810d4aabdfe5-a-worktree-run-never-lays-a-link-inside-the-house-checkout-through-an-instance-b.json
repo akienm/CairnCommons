@@ -1,0 +1,58 @@
+{
+  "id": "810d4aabdfe5",
+  "title": "a worktree run never lays a link inside the house checkout through an instance bin that resolves into it",
+  "owning_intention": "bin/intention+why.json",
+  "intention": "A bin/cairn run from one checkout never writes a link or copy inside another git checkout, even when an instance bin under ~/.cairn is itself a link into that checkout's class tree; it says what it skipped.",
+  "why": "Measured 2026-12-25 on akiendelllinux: commit 26cba557b (asus's 9319e731c0b7 hollow evidence, 15:02) carried a new tracked symlink cairn/devices/cc/0/bin/reboot-ready -> /home/akien/dev/src/wt-67edff8efd4d/cairn/cairn/devices/cc//0/bin/reboot-ready, mtime 15:00. That minute a bin/cairn test run from wt-67edff8efd4d, whose build had added the class verb reboot-ready, fired _wiring_gap -> _wire_instances -> _wire_link, which laid the absent verb into ~/.cairn/devices/cc/0/bin; that instance bin is a symlink into the house class tree, so the link landed in the house checkout as class-space dirt, and a close swept it into a commit. It dangles once the worktree is cleared.",
+  "traces_to": "Law 6 (the house checkout is the house's; a worktree writes it ambiently) and CLAUDE.md's three roots (no runtime wiring written into class-space).",
+  "how": "In bin/cairn.py _wire_link (shared by _wire_instances and _wire_addressed_instance), resolve inst_bin before writing; if it lies inside a git working tree whose top is not this checkout's REPO, write nothing and _say the skip naming both paths. Red-first proof drives the wiring over two scratch git repos.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a wiring run from one scratch checkout, over an instance bin that is a symlink into a second scratch checkout's class bin, lays no link or copy inside the second checkout and says it skipped",
+      "writes_to": [
+        "bin/cairn.py",
+        "bin/proofs/test_a_worktree_run_lays_nothing_inside_the_house.py"
+      ],
+      "reads": [
+        "bin/cairn.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the same run over an instance bin that is a plain directory still lays the absent link, and a run from the checkout the bin resolves into is unchanged",
+      "writes_to": [
+        "bin/proofs/test_a_worktree_run_lays_nothing_inside_the_house.py"
+      ],
+      "reads": [
+        "bin/proofs/test_a_worktree_run_leaves_the_live_links_alone.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "e36513d126cf's absent-link rule is kept everywhere but inside another git checkout",
+    "no change to instance bins being links into class-space"
+  ],
+  "bounds": {
+    "in": [
+      "bin/cairn.py",
+      "bin/proofs/test_a_worktree_run_lays_nothing_inside_the_house.py",
+      "bin/validations/test_a_worktree_run_lays_nothing_inside_the_house.json",
+      "cairn/devices/cc/0/bin/reboot-ready"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "tracked symlink cairn/devices/cc/0/bin/reboot-ready -> wt-67edff8efd4d path, added in 26cba557b; ~/.cairn/devices/cc/0/bin -> /home/akien/dev/src/cairn/cairn/devices/cc/0/bin",
+      "how": "git log 96a2071e6..HEAD -- cairn/devices/cc/0/bin/reboot-ready; ls -la on the link and on the instance bin; read bin/cairn.py _wiring_gap/_wire_instances/_wire_link"
+    }
+  ]
+}
