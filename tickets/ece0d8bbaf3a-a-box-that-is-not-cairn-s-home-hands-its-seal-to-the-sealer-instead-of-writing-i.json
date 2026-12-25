@@ -1,0 +1,96 @@
+{
+  "id": "ece0d8bbaf3a",
+  "title": "a box that is not cairn's home hands its seal to the sealer instead of writing it",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A box that is not cairn's home never writes a proof seal itself; its tester hands each sealed record to the home's tester, which writes it.",
+  "why": "Outline 9.4.2.3.3.1: 'A box that is not cairn's home asks the sealer instead of writing its own seal.' Measured 2026-12-24 (orchestrator relay): the hook reseal on akienlivingroom, a non-home Windows box, wrote three ground_loop seals itself (branch 78804e3a2), and the next Linux reseal would replace them. Nothing physical stops a non-home box from writing a seal: every proof-seal persist_validation call in the tester writes locally on any box.",
+  "traces_to": "Law 6 (one owner gates writes: the sealer is the one writer of a seal) and Law 8 (a seal nobody reads back is a green nobody can trust)",
+  "how": "One seal function in the tester behind every proof-seal persist_validation call (device.py, reseal.py; not host-seam seals, not quorum artifacts). Home box (CAIRN_HOME_HOST unset or naming this box): persist as today. Other box: send {record, proof_path} over the bus to the home tester's new verb seal, which persists it only when the record's source_fingerprint equals its own over the same closure. Home unreachable: report not-landed, write nothing. The proof stubs the bus.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "with CAIRN_HOME_HOST naming another box, a seal through the tester's seal function writes no validation file beside the proof and sends {record, proof_path} to the home's seal verb",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_a_box_not_home_hands_its_seal_to_the_sealer.py",
+        "cairn/devices/tester/validations/test_a_box_not_home_hands_its_seal_to_the_sealer.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the tester's seal verb persists a handed record whose source_fingerprint matches its own checkout, and refuses one that does not, naming both fingerprints",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_box_not_home_hands_its_seal_to_the_sealer.py",
+        "cairn/devices/tester/validations/test_a_box_not_home_hands_its_seal_to_the_sealer.json"
+      ],
+      "reads": [
+        "cairn/tools/validation_store/validation_store.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "with the home unreachable a seal reports not-landed and writes nothing",
+      "writes_to": [
+        "cairn/devices/tester/device.py",
+        "cairn/devices/tester/proofs/test_a_box_not_home_hands_its_seal_to_the_sealer.py",
+        "cairn/devices/tester/validations/test_a_box_not_home_hands_its_seal_to_the_sealer.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "with CAIRN_HOME_HOST unset or naming this box a seal writes beside the proof as today",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_box_not_home_hands_its_seal_to_the_sealer.py",
+        "cairn/devices/tester/validations/test_a_box_not_home_hands_its_seal_to_the_sealer.json"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "host-seam seals (per-box files) and quorum artifacts stay local",
+    "RULE 1: no import of web_server's is_cairn_home; read CAIRN_HOME_HOST through a public reader, and if none exists stop and cast its lift into a tool (no third copy)",
+    "the proof never reaches a real far box: the bus is stubbed and CAIRN_HOME_HOST is a scratch name"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/device.py",
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/proofs/test_a_box_not_home_hands_its_seal_to_the_sealer.py",
+      "cairn/devices/tester/validations/test_a_box_not_home_hands_its_seal_to_the_sealer.json"
+    ],
+    "out": [
+      "every other component",
+      "cairn/tools/validation_store/ (9319e731c0b7)",
+      "cairn/devices/web_server/"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-24",
+      "saw": "akienlivingroom (non-home, Windows) resealed three ground_loop proofs itself on branch 78804e3a2",
+      "how": "orchestrator relay of the livingroom reseal"
+    },
+    {
+      "when": "2026-12-24",
+      "saw": "every proof-seal persist_validation call in cairn/devices/tester writes locally, with no home test (device.py 1456; reseal.py 781, 1052, 1071, 1126)",
+      "how": "grep persist_validation( over cairn/devices/tester on main 72c526870"
+    }
+  ]
+}
