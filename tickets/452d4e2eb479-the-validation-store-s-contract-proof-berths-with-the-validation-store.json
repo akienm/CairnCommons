@@ -1,0 +1,88 @@
+{
+  "id": "452d4e2eb479",
+  "title": "the validation store's contract proof berths with the validation store",
+  "owning_intention": "cairn/tools/validation_store/intention+why.json",
+  "intention": "The validation store's contract proof stands under cairn/tools/validation_store/proofs/, so a change to the store runs it among the store's own proofs.",
+  "why": "Measured 2026-12-25: 9319e731c0b7 changed validation_store.py to add evidence.platform/platforms; its close ran only the store's own proofs and named no tester path, so cairn/devices/tester/proofs/test_validation_store.py (and test_tester.py) went stale-green until cc_0's 93d9 reseal found them red. Under the 12-21 regime a change runs its own proofs, chosen by address, so a store contract proof homed in tester is invisible to every store change. Orchestrator ruled option (b), move it; dependents-by-import rejected.",
+  "traces_to": "RULE 1 (a component's proofs measure only that component) and Law 8 (prove, then trust).",
+  "how": "Red-first: a new proof at the store's address asserts the contract proof stands there and nothing of it at the tester address. Build: git mv the proof and its validation together, reseal at the new address; classify test_tester.py's evidence tooth (~line 209) and move it only if it asserts the store's contract.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "the store's contract proof and its validation stand under cairn/tools/validation_store/ (proofs/ and validations/), green, with its PROVES for f9513954f1c1 intact",
+      "writes_to": [
+        "cairn/tools/validation_store/proofs/test_validation_store.py",
+        "cairn/tools/validation_store/validations/test_validation_store.json",
+        "cairn/devices/tester/proofs/test_validation_store.py",
+        "cairn/devices/tester/validations/test_validation_store.json",
+        "cairn/tools/validation_store/proofs/test_the_store_contract_proof_berths_with_the_store.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_validation_store.py",
+        "cairn/devices/tester/validations/test_validation_store.json"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "no file named test_validation_store.py stands under cairn/devices/tester/proofs/, and no validation for it under cairn/devices/tester/validations/",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_validation_store.py",
+        "cairn/devices/tester/validations/test_validation_store.json",
+        "cairn/tools/validation_store/proofs/test_the_store_contract_proof_berths_with_the_store.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_validation_store.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "test_tester.py's evidence round-trip tooth is classified: it stays if it asserts run_proof hands back the record it landed (the tester's claim); it moves into the store's contract proof if it asserts the store persists caller evidence unchanged",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_tester.py",
+        "cairn/devices/tester/validations/test_tester.json",
+        "cairn/tools/validation_store/proofs/test_validation_store.py",
+        "cairn/tools/validation_store/validations/test_validation_store.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_tester.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "git mv proof and validation in one commit; never copy-then-delete",
+    "land after 9319e731c0b7's reopened fix and 93d96791abf7",
+    "dependents-by-import stays rejected (orchestrator 2026-12-25)",
+    "the red-first proof reads paths, not file text, so it carries no SCANS"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/validation_store/proofs/test_validation_store.py",
+      "cairn/tools/validation_store/validations/test_validation_store.json",
+      "cairn/devices/tester/proofs/test_validation_store.py",
+      "cairn/devices/tester/validations/test_validation_store.json",
+      "cairn/tools/validation_store/proofs/test_the_store_contract_proof_berths_with_the_store.py",
+      "cairn/tools/validation_store/validations/test_the_store_contract_proof_berths_with_the_store.json",
+      "cairn/devices/tester/proofs/test_tester.py",
+      "cairn/devices/tester/validations/test_tester.json"
+    ],
+    "out": [
+      "cairn/tools/validation_store/validation_store.py",
+      "the tester's own-proof selection",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "the 9319e731c0b7 close and hollow named 0 tester paths; test_tester.py and test_validation_store.py read green on seals from d9144368b while red on main",
+      "how": "grep over the close1.log and hollow.log of 9319e731c0b7 in the akienasus scratch berth; cc_0's 93d9 reseal"
+    }
+  ]
+}
