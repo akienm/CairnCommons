@@ -1,0 +1,39 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: (1) the system device will be the sender of a 'reboot_pending' envelope and the asker of readiness. 52c245af0adc reads reboot-required but posts nothing to cc today, so this ticket proves the cc side by delivering the envelope directly in its proof, and the sender is a named follow-on cast after 52c2 lands (RULE 1: system_rackmount code is not in this ticket's bounds). (2) Every CC session on a box has a record in ~/.claude/sessions carrying name and status, which session_state() already reads for the idle poke (cairn/devices/cc/shim.py). (3) mailcheck runs as a hook in every session on the box (.claude/settings.json:31), so a flag it reads reaches all of them. Mail alone would not: one session's consume hides it from the rest.",
+    "builder_check": "A Haiku builder needs: the envelope shape (verb 'reboot_pending', body {host, reason}); the flag path (<cc instance root>/reboot_pending.json via address.instance_path('cc', 0), shape {at, host, reason, ready: {name: at}}, atomic tmp+os.replace); the session-name source (rec['name'] in _SESSIONS_DIR records); the exact mailcheck line text; the bin shortcut pattern (copy cairn/devices/cc/0/bin/reviewed, calling a reboot_ready_main in shim.py, added to the _verbs table at shim.py:813); trouble via self.raise_trouble (BaseShim/DiagnosticBase), identity reboot-blocked:<host>, once per pending; the 2h bound as a module constant; the boot-time reader. All of these ride the ticket's constraints.",
+    "children": "none, because the six outcomes all berth in cairn/devices/cc/ plus bin/cmd/mailcheck; the sender half belongs to the system device and is cast after 52c245af0adc lands",
+    "collision_check": "52c245af0adc owns the reboot decision ('reboots only when idle'); this ticket only adds readiness the system device can ask for. That's a distinction, not a collision. launch-chain-lazy-init (no daemons): this adds none, it rides deliver(), on_pulse and an existing hook. The idle poke (1e2640bad4dd) is reused: deliver() of the notice pokes an idle cc_0 as any mail does.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier per outcome is in the ticket's outcomes; the proof delivers a reboot_pending envelope into a scratch instance root plus a scratch sessions dir and reds when: no flag, a second notice resets 'at', mailcheck is silent with the flag, a ready mark for an unknown name lands, clear reads true while a busy session has not answered, no trouble after 2h, or the flag survives a later boot. Horizon: the live falsifier is the first real reboot the system device holds for readiness, after the follow-on lands. Wrong intent if no session is ever busy at a pending reboot (52c2's idle-only reboot would then suffice).",
+    "gates_bound": [
+      "proved by the tester: cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py, one tooth per outcome, hollow reds each",
+      "feeds back to origin on failure: a red returns the ticket to FIXME with the tooth named"
+    ],
+    "missing_check": "Wrapped: notice (deliver), per-session prompt (mailcheck line), the ready answer (cairn cc reboot-ready <name>), the readiness reading, the no-answer trouble, and the clear after boot. Out on purpose: who reboots and when (52c2's), and Windows' pending-reboot detection (the system device's). Boot time is read without psutil (not in the venv): /proc/stat btime on Linux, ctypes GetTickCount64 on Windows.",
+    "node_class": "code-seam",
+    "questions": "none, because Akien stated the intent directly (berth /home/akien/.cairn/devices/skill_block/0/berths/intent/intent-20261225T132025-50abc185961a.json) and the remaining choices (2h bound, flag shape) are CC hypotheses carried in the ticket's constraints",
+    "task_or_ticket": "ticket",
+    "title": "a pending reboot waits for every CC session on the box",
+    "watchme": "none, because nothing posts reboot_pending live until the system device's follow-on to 52c245af0adc lands; until then the proof cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py is the whole of its correctness, and the live watch is cast with that follow-on",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "Reboot readiness lives on the cc device: a flag every session's mailcheck shows, a per-session ready mark, and a readiness answer the system device can ask; no answer in 2h raises trouble instead of a reboot over live work."
+    },
+    {
+      "stratum": "tree",
+      "text": "The sender (system device posts reboot_pending and waits for clear) is a follow-on to 52c245af0adc, cast after it lands."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "ec082f2cdced",
+  "skill": "sorted",
+  "title": "a pending reboot waits for every CC session on the box",
+  "trace_id": "183e2c66b32c",
+  "when": "2026-12-25T13:21:54.397138"
+}

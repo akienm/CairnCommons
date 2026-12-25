@@ -1,0 +1,114 @@
+{
+  "id": "67edff8efd4d",
+  "title": "a pending reboot waits for every CC session on the box",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "When the box needs a reboot for updates, every CC session on it is told, reaches a good stopping point, saves its state and says it is ready, and the readiness the cc device reports lets the reboot wait for all of them, never landing mid-work.",
+  "why": "Akien, 2026-12-25: 'the ability to tell you when the box you're running on needs a reboot (for updates) and then you can pause and save state when you reach a good stopping point.' 52c245af0adc reboots a box only when idle, but no CC session can learn a reboot is pending, so idle never arrives on purpose: on this Dell three sessions (orchestrator, cc_0, cc_weather) run all day, and a reboot over one mid-commit or mid-reseal loses work and leaves dirty trees.",
+  "traces_to": "CP6 (safety is built, not assumed: a reboot over live work is the loss this prevents); Law 7 (the pending reboot surfaces where CC reads, not in a log nobody reads); the 52c245af0adc intention, whose idle-only reboot this feeds.",
+  "how": "deliver() takes a 'reboot_pending' envelope into a flag file under the cc instance root; mailcheck shows one line in every session while the flag stands; each session answers with `cairn cc reboot-ready <its session name>` after saving state; reboot_readiness() reads the flag against ~/.claude/sessions and says clear when every session is idle or ready; on_pulse raises trouble after 2h without clear and drops the flag after the next boot.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "deliver() of an envelope with verb 'reboot_pending' and body {host, reason} writes <cc instance root>/reboot_pending.json as {at, host, reason, ready: {}} and pokes an idle session as mail does; a second notice while one stands keeps the first 'at' and its ready marks",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/shim.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "while reboot_pending.json stands, every mailcheck run prints one line naming the host and 'at' and telling the session to reach a stopping point, save state, then run `cairn cc reboot-ready <your session name>`, whether or not mail waits; with no flag it adds nothing",
+      "writes_to": [
+        "bin/cmd/mailcheck",
+        "cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py"
+      ],
+      "reads": [
+        "bin/cmd/mailcheck"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "`cairn cc reboot-ready <name>` records ready[name] = now in the flag; a name that no ~/.claude/sessions record carries is refused naming it, and with no flag standing it is refused as 'no reboot pending'",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/0/bin/reboot-ready",
+        "cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/0/bin/reviewed"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "reboot_readiness() answers {pending, since, sessions: {name: ready|idle|busy}, clear}: clear is true only while a flag stands and every session record is idle or has a ready mark; with no flag pending and clear are both false",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py"
+      ],
+      "reads": [],
+      "after": [
+        3
+      ]
+    },
+    {
+      "n": 5,
+      "claim": "on_pulse, with a flag standing more than 2h and readiness not clear, raises trouble reboot-blocked:<host> naming the sessions neither ready nor idle, once per flag",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py"
+      ],
+      "reads": [],
+      "after": [
+        4
+      ]
+    },
+    {
+      "n": 6,
+      "claim": "on_pulse, when the box's boot time is later than the flag's 'at', ledgers the flag as done and removes it, so mailcheck's line stops; boot time comes from /proc/stat btime on Linux and GetTickCount64 on Windows, with no psutil",
+      "writes_to": [
+        "cairn/devices/cc/shim.py",
+        "cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the flag is written atomically (tmp then os.replace); its path comes from address.instance_path('cc', 0), and the proof points it, the sessions dir and the mail dir at scratch paths",
+    "session names are rec['name'] from the records session_state() already reads (_SESSIONS_DIR)",
+    "reboot-ready copies the bin/reviewed shape and calls reboot_ready_main in shim.py, added to the _verbs table",
+    "trouble goes through self.raise_trouble; the 2h bound is one module constant",
+    "nothing here reboots, posts to the system device or imports system_rackmount beyond the host_name tool shim.py already uses; the sender half is a follow-on to 52c245af0adc"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/shim.py",
+      "bin/cmd/mailcheck",
+      "cairn/devices/cc/0/bin/reboot-ready",
+      "cairn/devices/cc/proofs/test_a_pending_reboot_waits_for_every_session.py"
+    ],
+    "out": [
+      "cairn/devices/system_rackmount (the sender and the reboot are 52c245af0adc's and its follow-on)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "Akien asked for it; three CC sessions run on akiendelllinux, and nothing in cairn/devices/cc or bin/cmd/mailcheck reads any reboot signal",
+      "how": "his message in session 2d941424; ListAgents; grep -ri reboot over cairn/devices/cc and bin/cmd/mailcheck returned nothing"
+    }
+  ]
+}

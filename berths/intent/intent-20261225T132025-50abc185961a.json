@@ -1,0 +1,40 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed, as an aside sequenced after 52c245af0adc lands (it depends on its reboot-required reading).",
+      "better_approach": "Looked at folding it into 52c2 outcome 3 directly. That ticket is mid-build on yoga9i with bounds in system_rackmount only, and the session side lives in the cc device (RULE 1), so it's one aside ticket over the bus. The simplest form uses the existing mail plus idle-poke path in cc/shim.py rather than a new channel.",
+      "hidden_assumption": "That 'needs a reboot' is readable on every OS through the system device (Linux /var/run/reboot-required; Windows pending-reboot registry keys) and that a CC session can always reach a stopping point in bounded time. A session stuck on a prompt (yoga9i overnight, 12-24) never answers, so the no-answer path must raise a trouble, not wait forever or reboot anyway.",
+      "prior_art": "In-house: 52c245af0adc (system device sleep = host health check; outcome 3 reboots only when idle, raises trouble with no reboot door); cc/shim.py deliver()/poke_if_idle() (mail to an idle session, ticket 1e2640bad4dd); the shim's periodic review item (review_due); daily auto-update timer on both linux laptops (memory daily-auto-update-timer). The congruency lab hit on 'reboot' is only the cc charter's ground-loop text and the WSL host seam, neither of which overlaps. Field: unattended-upgrades' reboot-required flag plus Windows' pending-reboot keys are the signals, not new.",
+      "real_collision": "None exclusive. launch-chain-lazy-init forbids a boot script or daemon for the ground loop; this adds none (the message rides the existing bus and mail). 52c2 owns the reboot decision; this ticket only feeds it sessions' readiness, a distinction to record in both."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, on a box with reboot-required set, a working CC session gets the notice within one beat, reaches a stopping point, saves state, answers ready, and the box reboots only after that; and a session that never answers blocks the reboot and raises a trouble instead of being killed. Wrong intent if CC sessions on a box are never mid-work at reboot time (then 52c2's idle check alone suffices). Measure that from the update log against session activity first.",
+    "from_idea": "none, because Akien stated it directly to the orchestrator on 2026-12-25 ~13:50 MST; his words are verbatim in /home/akien/.claude/projects/-home-akien-dev-src-cairn/2d941424-93e7-4991-82ea-fe6fb6f2eae4.jsonl, and the nearest cast ticket is 52c245af0adc",
+    "how": "The system device already learns reboot-needed (ticket 52c245af0adc outcome 3: reboot-required, reboot only when idle). It posts one 'reboot pending' message on the bus to the cc device. cc/shim.py deliver() persists it as mail and poke_if_idle() wakes an idle session (the existing mail path, event not poll). The session finishes the unit in hand, saves state (saveslate or its handoff), and answers 'ready for reboot' over the bus. The system device reboots when every CC session on the box has answered or is idle, and never reboots over a session that has said neither. The message is cleared after the boot.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "CP6 (safety is built: a reboot that kills a session mid-commit or mid-reseal loses work and leaves dirty trees), Law 7 (the pending reboot surfaces at the diagnostic surface CC reads instead of only in a log nobody reads), and the 52c2 nightly health intention, whose 'reboot only when idle' needs the sessions to be able to reach idle on purpose.",
+    "what": "CC's shim tells each CC session on a box when that box needs a reboot for updates, so the session pauses at its next good stopping point, saves its state, and says it is ready, and the reboot never lands mid-work."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "Reboot readiness is a bus exchange: system device posts 'reboot pending', the cc shim delivers it via the existing mail and idle poke, the session saves state and answers ready; the reboot waits for every session's answer or idle."
+    },
+    {
+      "stratum": "tree",
+      "text": "Depends on 52c245af0adc (system device reads reboot-required); sequence after it lands."
+    },
+    {
+      "stratum": "code",
+      "text": "A session that never answers raises a trouble rather than being rebooted over (yoga9i sat on a prompt all night 12-24)."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "0c9b4403c66f",
+  "skill": "intent",
+  "title": "CC's shim tells each CC session on a box when that box needs a reboot for updates, so the session pauses at its next goo",
+  "trace_id": "27e718ecdbc1",
+  "when": "2026-12-25T13:20:25.699908"
+}
