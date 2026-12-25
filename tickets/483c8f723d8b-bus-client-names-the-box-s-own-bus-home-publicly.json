@@ -1,0 +1,65 @@
+{
+  "id": "483c8f723d8b",
+  "title": "bus_client names the box's own bus home publicly",
+  "owning_intention": "cairn/tools/bus_client/intention+why.json",
+  "intention": "remote.live_home() returns the box's own bus home (the account's password-database home's .cairn/devices/cairn/machines/bus/0), whatever CAIRN_BUS_HOME or HOME say, so a caller under a scratch bus home can reach the box's bus through a public name.",
+  "why": "Ticket 446698ddf0ee needs db_domain's store to wake the database proxy through the box's own bus while CAIRN_BUS_HOME names a scratch home (measured 2026-12-24: the wake asked the scratch home and looped). The only spelling of that home is remote._live_home, which is private, and RULE 1 allows only the public interface.",
+  "traces_to": "RULE 1: every component talks to another only through its public interface.",
+  "how": "Add def live_home() -> Path to remote.py beside _live_home, returning _live_home(), with a docstring naming why. A red-first proof sets HOME and CAIRN_BUS_HOME to scratch folders and checks live_home() against pwd's home on POSIX.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "with HOME and CAIRN_BUS_HOME set to two scratch folders, remote.live_home() returns the account's password-database home / .cairn/devices/cairn/machines/bus/0 (POSIX) and is neither scratch folder",
+      "writes_to": [
+        "cairn/tools/bus_client/remote.py",
+        "cairn/tools/bus_client/proofs/test_the_box_own_bus_home_is_public.py",
+        "cairn/tools/bus_client/validations/test_the_box_own_bus_home_is_public.json"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "under the same scratch env, remote.bus_home() still returns the scratch CAIRN_BUS_HOME, so publishing live_home changes no existing answer",
+      "writes_to": [
+        "cairn/tools/bus_client/proofs/test_the_box_own_bus_home_is_public.py",
+        "cairn/tools/bus_client/validations/test_the_box_own_bus_home_is_public.json"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "_live_home's reading is unchanged; live_home returns exactly what it returns",
+    "the proof restores HOME and CAIRN_BUS_HOME after each tooth"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/bus_client/remote.py",
+      "cairn/tools/bus_client/proofs/test_the_box_own_bus_home_is_public.py",
+      "cairn/tools/bus_client/validations/test_the_box_own_bus_home_is_public.json",
+      "cairn/tools/bus_client/validations/"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-24",
+      "saw": "remote.py defines _live_home (line 106) and uses it in tls_dir, _unit, ensure_bus, _cairn_home and _refuse_a_live_replace; no public function returns it",
+      "how": "grep -n on cairn/tools/bus_client/remote.py at main 745732a14"
+    }
+  ],
+  "writes_to": [
+    "cairn/tools/bus_client/remote.py",
+    "cairn/tools/bus_client/proofs/test_the_box_own_bus_home_is_public.py",
+    "cairn/tools/bus_client/validations/test_the_box_own_bus_home_is_public.json"
+  ]
+}
