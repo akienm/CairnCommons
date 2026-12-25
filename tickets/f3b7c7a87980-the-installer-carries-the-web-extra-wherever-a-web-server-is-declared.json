@@ -1,0 +1,96 @@
+{
+  "id": "f3b7c7a87980",
+  "title": "the installer carries the web extra wherever a web server is declared",
+  "owning_intention": "cairn/devices/recovery/machines/installer/intention+why.json",
+  "intention": "The installer's new ensure_web_extra check carries pyproject's web extra into ~/.cairn/venv in every checkout that declares a web_server instance, through the venv's own pip, and the install gate reds a venv that cannot import it. A checkout with no web_server folder reads not_applicable.",
+  "why": "Measured on akienlivingroom 2026-12-24 (orchestrator): starlette was present and uvicorn absent, so listener.py's `import uvicorn` raised ModuleNotFoundError and the pulse kept respawning a dead listener. No install path installs the web extra: bootstrap.sh and recovery/floor.py run a bare `pip install --editable <repo>`, and ensure_dev_extra installs <repo>[dev], which carries starlette but not uvicorn. pyproject declares web = [starlette, uvicorn] (337eeca6a) and nothing lays it. Every fresh box hits this.",
+  "traces_to": "Outline 6.3.5: install and upgrades live in the installer, and 'if xyz library needs an update, this is the component that does it'. Law 3: the venv's imports are measured, not assumed.",
+  "how": "Generalise _dev_extra_modules to read any named extra, and extract ensure_dev_extra's body into one helper keyed on the extra name and step id. ensure_dev_extra keeps id 'dev_extra' and its details. Add ensure_web_extra(dry_run, venv, repo, run): if 'web_server' is not in cairn.tools.rack.rack.rack_ids(repo), return not_applicable; otherwise do as dev does with the 'web' extra and id 'web_extra'. Register it in install_inspector.CHECKS after ensure_dev_extra. The red-first proof copies the dev proof's Stub and _world, adds cairn/devices/web_server/0/ to the scratch repo, and drives the check.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "over a scratch repo declaring cairn/devices/web_server/0/ and web = [starlette, uvicorn], with a stub venv lacking uvicorn, ensure_web_extra reads offered on a dry run with no pip call, and a real run calls the venv's pip with install --editable '<repo>[web]' and reads applied",
+      "writes_to": [
+        "cairn/devices/recovery/machines/installer/installer.py",
+        "cairn/devices/recovery/machines/installer/proofs/test_install_carries_the_web_extra.py",
+        "cairn/devices/recovery/machines/installer/validations/test_install_carries_the_web_extra.json"
+      ],
+      "reads": [
+        "cairn/devices/recovery/machines/installer/installer.py",
+        "cairn/devices/recovery/machines/installer/proofs/test_install_carries_the_dev_extra.py",
+        "cairn/tools/rack/rack.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "with uvicorn and starlette importable it reads already_applied and calls no pip; with no web_server folder it reads not_applicable and asks the venv nothing",
+      "writes_to": [
+        "cairn/devices/recovery/machines/installer/installer.py",
+        "cairn/devices/recovery/machines/installer/proofs/test_install_carries_the_web_extra.py",
+        "cairn/devices/recovery/machines/installer/validations/test_install_carries_the_web_extra.json"
+      ],
+      "reads": [
+        "cairn/devices/recovery/machines/installer/installer.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "install_inspector.CHECKS names cairn.devices.recovery.machines.installer.installer:ensure_web_extra, so `cairn install --check` reds a venv without the web extra",
+      "writes_to": [
+        "cairn/devices/recovery/machines/install_inspector/inspector.py",
+        "cairn/devices/recovery/machines/installer/proofs/test_install_carries_the_web_extra.py",
+        "cairn/devices/recovery/machines/installer/validations/test_install_carries_the_web_extra.json"
+      ],
+      "reads": [
+        "cairn/devices/recovery/machines/install_inspector/inspector.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the bootstrap floor (bootstrap.sh, floor.py) keeps its bare editable install; 337eeca6a keeps the floor free of an ASGI stack",
+    "the extra's names are read from pyproject, never hard-coded",
+    "ensure_dev_extra's id, statuses and details are unchanged, so test_install_carries_the_dev_extra.py stays green",
+    "the rack is read through the rack tool's public rack_ids(root), never by importing web_server (RULE 1)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/recovery/machines/installer/installer.py",
+      "cairn/devices/recovery/machines/install_inspector/inspector.py",
+      "cairn/devices/recovery/machines/installer/proofs/test_install_carries_the_web_extra.py",
+      "cairn/devices/recovery/machines/installer/validations/test_install_carries_the_web_extra.json",
+      "cairn/devices/recovery/machines/install_inspector/validations/"
+    ],
+    "out": [
+      "every other component",
+      "cairn/devices/recovery/bootstrap.sh",
+      "cairn/devices/recovery/floor.py",
+      "cairn/devices/web_server/",
+      "pyproject.toml"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-24",
+      "saw": "akienlivingroom: starlette present, uvicorn absent; listener.py:38 import uvicorn raised ModuleNotFoundError under the venv pythonw and the pulse respawned a dead listener; fixed by hand with pip install -e .[web] (host_changes record #2)",
+      "how": "orchestrator's read on akienlivingroom, relayed in its cast request"
+    },
+    {
+      "when": "2026-12-24",
+      "saw": "bootstrap.sh:366 and floor.py:356 run a bare pip install --editable <repo>; installer.ensure_dev_extra (installer.py:483-517) installs <repo>[dev]; pyproject.toml:42 declares web = [starlette, uvicorn]; install_inspector CHECKS has no web step",
+      "how": "grep and sed on main 745732a14 on akiendelllinux"
+    }
+  ],
+  "writes_to": [
+    "cairn/devices/recovery/machines/installer/installer.py",
+    "cairn/devices/recovery/machines/install_inspector/inspector.py",
+    "cairn/devices/recovery/machines/installer/proofs/test_install_carries_the_web_extra.py",
+    "cairn/devices/recovery/machines/installer/validations/test_install_carries_the_web_extra.json"
+  ]
+}
