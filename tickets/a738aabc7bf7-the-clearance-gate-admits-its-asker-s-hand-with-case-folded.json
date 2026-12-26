@@ -1,0 +1,57 @@
+{
+  "id": "a738aabc7bf7",
+  "title": "the clearance gate admits its asker's hand with case folded",
+  "owning_intention": "cairn/devices/codemother/machines/clearance/intention+why.json",
+  "intention": "ClearanceGate.hand_of admits an asker whose name matches one of the boat owner's gated_by hands with case folded, and crosses with the owner's own spelling of that hand.",
+  "why": "The measured hand is lowercase (artifact.caller() reads 'cc', 'akien'); the charters spell their hands 'CC' and 'Akien'. hand_of compares exactly, so a mouth that asks with the measured hand can never be admitted. Then every CC crossing of a CC-only ticket has to hand-build Voice(sender='CC'), as 10e514a6990b's two crossings did on 2026-12-26.",
+  "traces_to": "Law 6: the owner's gate admits the hand actually asking, never a wider one. Outline 9.6: a crossing is the ticket's own act. Also the standing rule that system words fold case.",
+  "how": "In hand_of, replace the exact membership test with a case-folded match over owner.hands. Return the owner's spelling of the single match; return HOLDER when nothing matches or more than one hand does. clear is untouched. The red-first proof calls hand_of over a scratch world.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "over a charter whose gated_by is ['CC','Akien'], hand_of(tid,'cc') returns 'CC' and hand_of(tid,'akien') returns 'Akien'",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_the_gate_folds_the_askers_case.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_the_gate_crosses_with_the_askers_hand.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "hand_of(tid,'CC') still returns 'CC'; hand_of(tid,'someone') and hand_of(tid,'') return 'codemother'",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_the_gate_folds_the_askers_case.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the hand handed to clear is always spelled as gated_by spells it; the reply address and the journal's asked_by stay the sender verbatim",
+    "no rename of any hand in any charter"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/clearance/gate.py",
+      "cairn/devices/codemother/machines/clearance/proofs/test_the_gate_folds_the_askers_case.py"
+    ],
+    "out": [
+      "clearance.py's authority rung",
+      "every charter's gated_by",
+      "cairn/devices/codemother/0/bin/cross"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-26",
+      "saw": "`cairn codemother cross 10e514a6990b` was refused Unauthorized: \"'codemother' may not move boat '10e514a6990b' to 'BUILDME': that boat is owned by cairn/tools/artifact/intention+why.json, whose gate admits ['CC', 'Akien']\". The same queueme with Voice(sender='CC') crossed to BUILDME (79eb5d8f6), then to PROVEME (777c64cef). artifact.caller() in this CC session reads class 'cc'.",
+      "how": "bin/cairn codemother cross 10e514a6990b from a CC session on akiendelllinux; then Ticket.at(...).queueme('clearance', participant=Voice(reach('codemother'), sender='CC')); then python3 -c 'artifact.caller()'"
+    }
+  ]
+}
