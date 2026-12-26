@@ -1,0 +1,87 @@
+{
+  "id": "bf56adba7e32",
+  "title": "a park releases when nothing stands in its way any more",
+  "owning_intention": "cairn/devices/codemother/machines/clearance/intention+why.json",
+  "intention": "A clearance park releases as soon as red_first_in_the_way(parked ticket) reads [], for any reason (the blocker's red-first sealed green, the blocker was DROPPED, or it went PROVED), not only when every blocker is PROVED.",
+  "why": "Measured 2026-12-26: clearance parked 04545be8e035's BUILDME behind 22ed27bf2fa8 at 14:27. 22ed's land resealed its red-first proof green at 14:30:26, after which red_first_in_the_way('04545be8e035') read [], yet the park held. ClearanceGate._release_parks waits on transitions.ticket_proved(blocker), and 22ed could not reach PROVED until 0454 landed: a deadlock that only a hand re-ask broke. The release reads a narrower proxy than the predicate that parks, so each widening of that predicate (ea4f2ecc350b DROPPED, ab70f1230215 own writes) went unseen by the release.",
+  "traces_to": "Outline 19.8 (a busy gate queues, it does not refuse) and Law 4 (the gate's rule is one predicate at park and at release, enforced in code).",
+  "how": "In ClearanceGate._release_parks, compute what a park waits on from transitions.red_first_in_the_way(park['ticket'], repo=repo, tickets_dir=tickets) instead of filtering park['behind'] by ticket_proved(t) is False. The cycle-peer subtraction is unchanged. The red-first proof reuses 6e39b0ae47eb's scratch world.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a park behind Y releases on the next settle once Y's red-first proof seals green while Y is still short of PROVED: X crosses into BUILDME, X's asker hears the crossing, and the park file is gone",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_park_releases_when_nothing_stands_in_its_way.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/tools/base/transitions.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a park behind Y releases on the next settle once Y is DROPPED",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_park_releases_when_nothing_stands_in_its_way.py"
+      ],
+      "reads": [
+        "cairn/tools/base/transitions.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "while Y's red-first still stands red and Y is neither PROVED nor DROPPED, the park stays and X's cursor does not move",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_park_releases_when_nothing_stands_in_its_way.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the release calls red_first_in_the_way itself, not a second copy of its rule",
+    "6e39b0ae47eb's park proof and c8ccb2a192e6's cycle proof stay green",
+    "the proof's scratch world is copied into the new proof, not imported from its sibling"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/clearance/gate.py",
+      "cairn/devices/codemother/machines/clearance/proofs/test_a_park_releases_when_nothing_stands_in_its_way.py",
+      "cairn/devices/codemother/machines/clearance/validations/test_a_park_releases_when_nothing_stands_in_its_way.json"
+    ],
+    "out": [
+      "every other component",
+      "cairn/tools/base/transitions.py"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-26",
+      "saw": "04545be8e035 parked behind 22ed27bf2fa8 at 14:27 (park file ~/.cairn/devices/codemother/0/machines/clearance/parked/04545be8e035.json); 22ed's validation test_the_cross_mouth_asks_with_its_callers_hand.json went green at 14:30:26; red_first_in_the_way('04545be8e035') read [] while the park held; it was released only by a hand re-ask",
+      "how": "the park file, the validation json, and a python3 call of transitions.red_first_in_the_way on the live house"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "617d9557e702's park (behind e294add8df87 since 2026-12-17) read red_first_in_the_way('617d9557e702') == [] with e294 at FIXME; its own red proof cairn/devices/inferenceproxy/validations/test_this_box_holds_its_hosts_overlay.json had last verdict green at 2026-12-23T03:44:34. The orchestrator then DROPPED 617d (commons 81a72e1c8); its park clears through the gate once this lands",
+      "how": "python3 call of red_first_in_the_way and ticket_proved on the live house; the validation json's last entry"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "hypothesis, not measured live: a park behind a blocker later DROPPED never released under the ticket_proved rule; tooth 2 measures it in a scratch world",
+      "how": "reading gate.py _release_parks; the orchestrator's 12-22 note"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "pre-measured in wt-bf56adba7e32: on main's gate.py, outcomes 1 and 2 FAIL and outcome 3 PASS; with the fix 3/3 PASS, and the 6e39 park proof (4/4) and c8cc cycle proof (4/4) stay green",
+      "how": "bin/cairn test --exec \"python3 <proof>\" in the worktree"
+    }
+  ]
+}

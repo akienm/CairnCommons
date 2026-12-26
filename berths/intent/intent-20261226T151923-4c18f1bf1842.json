@@ -1,0 +1,40 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered deleting parks and making askers re-ask; rejected, because 6e39b0ae47eb's park exists so a busy gate queues (19.8). Considered teaching _release_parks about DROPPED alongside PROVED; rejected, because that is a second copy of red_first_in_the_way's own rule (ea4f2ecc350b already put DROPPED there). Calling the predicate itself is the smallest change: one expression in _release_parks.",
+      "hidden_assumption": "That red_first_in_the_way at release time is as cheap and as correct as at park time: it is the same call _cycle_peers already makes at every release, so the cost is not new. A second: a released ticket whose own cursor has moved (PROVED, DROPPED) is refused by crossing_of and its park unlinked by _settle (gate.py:273), so the release never crosses a dead ticket.",
+      "prior_art": "In-house: ea4f2ecc350b made red_first_in_the_way skip DROPPED blockers; ab70f1230215 made it skip proofs the asker writes; c8ccb2a192e6 added _cycle_peers for wait-cycles. None changed the release, which still reads ticket_proved. The 607be82223f4 park was a different defect (a proof the ticket writes) and is not this.",
+      "real_collision": "None found. 6e39b0ae47eb's outcome 3 (park crosses when the blocker is PROVED) still holds, because a PROVED blocker empties red_first_in_the_way; its proof stays green under the fix (pre-measured 4/4)."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when a park in a scratch world releases on the next settle after its blocker's red-first seals green (blocker short of PROVED) and after its blocker is DROPPED, and holds while the red stands; wrong if the release crosses a ticket while red_first_in_the_way still names a blocker.",
+    "from_idea": "none, because it was born of a live measurement, the 04545be8e035 park at ~/.cairn/devices/codemother/0/machines/clearance/parked/ held after red_first_in_the_way read [], ruled into a ticket by the orchestrator on 2026-12-26",
+    "how": "ClearanceGate._release_parks (cairn/devices/codemother/machines/clearance/gate.py) computes what a park waits on from transitions.red_first_in_the_way(parked) instead of filtering its stored behind list by ticket_proved(t) is False; a red-first proof in the new clearance proof shows the release on a green reseal and on a DROPPED blocker, and the hold while the red stands.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Outline 19.8 (a busy gate queues, it does not refuse; a queue that never drains is a refusal by another name) and Law 4 (the gate's rule is the same predicate at park and release, enforced in code, not a proxy for it).",
+    "what": "A clearance park releases as soon as red_first_in_the_way(parked ticket) reads [], whatever emptied it, not only when every blocker reaches PROVED."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Measured 2026-12-26: 04545be8e035 parked behind 22ed27bf2fa8 at 14:27; 22ed's red-first sealed green at 14:30:26; red_first_in_the_way('04545be8e035') read [] while the park held, because _release_parks waits on PROVED and 22ed could not reach PROVED until 0454 landed: a deadlock released only by a hand re-ask."
+    },
+    {
+      "stratum": "code",
+      "text": "Second live case: 617d9557e702's park (behind e294add8df87 since 12-17) read [] the same day with e294 at FIXME; the orchestrator then DROPPED 617d (commons 81a72e1c8), and the park clears via the gate once this lands."
+    },
+    {
+      "stratum": "tree",
+      "text": "Hypothesis, not measured: a park behind a blocker later DROPPED never released under the old rule; tooth 2 measures it in a scratch world."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "fe4f4cdc60fb",
+  "skill": "intent",
+  "title": "A clearance park releases as soon as red_first_in_the_way(parked ticket) reads [], whatever emptied it, not only when ev",
+  "trace_id": "7fad05e5f345",
+  "when": "2026-12-26T15:19:23.633923"
+}
