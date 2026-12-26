@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Three alternatives. Add __init__.py to every namespace directory: that patches today's tree, and the next namespace directory re-opens the hole. Have the sieves regex the source: a second walk, against 71375fdabc76's one-walk rule. Teaching _resolve one more case is the smallest change.",
+      "hidden_assumption": "That the build_inspector consumers read a directory target as a path prefix. _import_reaches uses startswith(c + '/') or ==, so a directory equal to a component matches; module_name(target) on a directory is unmeasured. The build measures it.",
+      "prior_art": "a907458344ba built import_sites for RULE 1. 71375fdabc76 made it the one walk for both reasons. Nothing in tickets/ names namespace packages or a dropped site (grep 'namespace', 'no __init__').",
+      "real_collision": "_resolve's docstring says 'exact, never a prefix walk; guessing the nearest ancestor is how an import lands on a component it never reaches'. A directory that exists is exact, not a guess, so this is a distinction to record and not a conflict. The from-import fallback to the parent's __init__.py (which lands reach on tester itself) is that same ancestor guess; the submodule directory now wins."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when, over a fixture repo, 'import pkg.ns' and 'from pkg import ns' (ns an in-tree directory with no __init__.py, under both a package and a namespace parent) each yield a site whose target is pkg/ns; a .py or __init__.py target still resolves as before; and a stdlib or third-party import is still no site. Wrong intent if the consumers need a file target and a directory cannot serve; then the site would name a sentinel instead.",
+    "from_idea": "none, because it is the measured red of ticket 29a2776fbffb third-device guard (CairnCommons/tickets/29a2776fbffb-the-presence-subscriber-proof-seals-only-the-files-it-reads-and-leaves-importers.json), cast on the orchestrator word 2026-12-25",
+    "how": "In cairn/tools/import_sieve/sieve.py, _resolve(root, dotted) falls back, after a/b.py and a/b/__init__.py, to the repo-relative directory a/b when it is an in-tree directory. import_sites then records the site (kind 'import' or 'from'); for a from-import, the submodule directory wins over the parent package's __init__.py, the same way a submodule .py does. The consumers in build_inspector (_import_reaches: rel, _device_of, _published_tool, comp_of, module_name) take the target as a path prefix; the build confirms a directory target reads correctly there, and routes back if it does not. Red-first proof over a fixture repo.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "RULE 1 (its physics, encapsulation_holds, reads this walk and misses a namespace-package import into another device), Law 4 (a rule enforced by physics must not have a silent hole) and Law 8 (a sieve that drops a site passes a hollow build).",
+    "what": "An import that names an in-tree directory with no __init__.py (a namespace package) is recorded as an import site whose target is that directory, so the RULE 1 and named-users sieves see it instead of reading it as no import at all."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "RULE 1's physics has a hole: 'import cairn.devices.<dev>.<dir without __init__>' from another device records no import site, so encapsulation_holds reads it as clean. The named-users sieve misses 'from ...system_rackmount.tools import presence' the same way."
+    },
+    {
+      "stratum": "tree",
+      "text": "29a2's guard did its job: the scan that ticket meant to drop is the only thing catching that spelling today."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "c2fbd2cb7e43",
+  "skill": "intent",
+  "title": "An import that names an in-tree directory with no __init__.py (a namespace package) is recorded as an import site whose",
+  "trace_id": "e74d94025c87",
+  "when": "2026-12-25T21:08:01.345015"
+}

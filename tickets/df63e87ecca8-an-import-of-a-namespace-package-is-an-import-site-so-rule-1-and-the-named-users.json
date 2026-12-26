@@ -1,0 +1,62 @@
+{
+  "id": "df63e87ecca8",
+  "title": "an import of a namespace package is an import site, so RULE 1 and the named-users sieve see it",
+  "owning_intention": "cairn/tools/import_sieve/intention+why.json",
+  "intention": "An import that names an in-tree directory with no __init__.py (a namespace package) is recorded as an import site whose target is that directory, so the RULE 1 and named-users sieves see it instead of reading it as no import at all.",
+  "why": "import_sites drops an import whose target is an in-tree directory with no __init__.py, so RULE 1's sieve (encapsulation_holds) reads 'import cairn.devices.tester.reach' from another device as clean, and the named-users sieve misses 'from cairn.devices.system_rackmount.tools import presence'. Measured 2026-12-25; found by 29a2776fbffb's guard.",
+  "traces_to": "RULE 1 (its physics, encapsulation_holds, reads this walk and misses a namespace-package import into another device), Law 4 (a rule enforced by physics must not have a silent hole) and Law 8 (a sieve that drops a site passes a hollow build).",
+  "how": "In cairn/tools/import_sieve/sieve.py, _resolve(root, dotted) falls back, after a/b.py and a/b/__init__.py, to the repo-relative directory a/b when it is an in-tree directory. import_sites then records the site (kind 'import' or 'from'); for a from-import, the submodule directory wins over the parent package's __init__.py, the same way a submodule .py does. The consumers in build_inspector (_import_reaches: rel, _device_of, _published_tool, comp_of, module_name) take the target as a path prefix; the build confirms a directory target reads correctly there, and routes back if it does not. Red-first proof over a fixture repo.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "Over a fixture repo, 'import pkg.ns' and 'from pkg import ns' (ns a directory without __init__.py, under a package parent and under a namespace parent) each yield an import_sites row whose target is the repo-relative directory pkg/ns. Red at HEAD.",
+      "writes_to": [
+        "cairn/tools/import_sieve/sieve.py",
+        "cairn/tools/import_sieve/proofs/test_a_namespace_package_import_is_a_site.py",
+        "cairn/tools/import_sieve/validations/test_a_namespace_package_import_is_a_site.json"
+      ],
+      "reads": [
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "A .py or __init__.py target resolves exactly as before, a name defined in a package's __init__.py still lands on that file, and a stdlib or third-party import is still no site.",
+      "writes_to": [
+        "cairn/tools/import_sieve/proofs/test_a_namespace_package_import_is_a_site.py",
+        "cairn/tools/import_sieve/validations/test_a_namespace_package_import_is_a_site.json"
+      ],
+      "reads": [
+        "cairn/tools/import_sieve/sieve.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "Only cairn/tools/import_sieve changes; build_inspector is not edited. If its consumer cannot read a directory target, route back",
+    "The proof imports cairn.tools.import_sieve only (RULE 1)",
+    "New breaches the whole-repo sweep surfaces after the build are reported before PROVEME, not narrowed away"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/import_sieve/sieve.py",
+      "cairn/tools/import_sieve/proofs/test_a_namespace_package_import_is_a_site.py",
+      "cairn/tools/import_sieve/validations/test_a_namespace_package_import_is_a_site.json"
+    ],
+    "out": [
+      "cairn/devices/codemother",
+      "cairn/devices/system_rackmount",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "2026-12-25, akiendelllinux, wt-29a2776fbffb. Temporary files were placed in cairn/devices/librarian/ (and skills/, bin/), run through inspector.encapsulation_breaches, named_user_breaches and import_sieve.import_sites, then removed. RULE 1 (encapsulation_breaches): caught 'from cairn.devices.tester import hollow', 'from cairn.devices.tester.hollow import measure', 'from cairn.devices.cairn.machines import bus', 'from cairn.devices.cc.scripts import sail', 'import cairn.devices.cc.scripts.sail' and 'from cairn.devices.recovery.machines import install_inspector'. MISSED 'import cairn.devices.tester.reach' (tester/reach/ has no __init__.py): no site, no breach. 'from cairn.devices.tester import reach' is caught only because the walk falls back to tester/__init__.py, so the target names the device and not reach. Named users (named_user_breaches): caught the presence tool imported as '...tools.presence import presence' from a librarian file, a librarian proof and skills/, and as 'import ...tools.presence.presence' from bin/. MISSED 'from cairn.devices.system_rackmount.tools import presence' and '... tools import host' (tools/ and presence/ have no __init__.py): import_sites records no site at all. Code: sieve.py _resolve tries only <path>.py and <path>/__init__.py and otherwise returns None; import_sites drops a site whose target is None, against its own docstring ('a dropped site reads exactly like no import at all'). Found because 29a2776fbffb's guard (measure that the named-users sieve covers every importer before dropping the presence proof's repo scan) went red.",
+      "how": "temporary importer files in wt-29a2776fbffb, run through inspector.encapsulation_breaches, named_user_breaches and import_sieve.import_sites, then removed; read sieve.py _resolve and import_sites"
+    }
+  ]
+}

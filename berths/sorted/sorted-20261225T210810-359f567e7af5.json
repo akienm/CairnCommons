@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "assumption_check": "That a directory target serves the one consumer (_import_reaches in build_inspector): its comp_of, _device_of and the named-users held-match all prefix-match a path; module_name(target) on a directory is unmeasured and the build measures it. That walk_py and the rest of import_sites need no change.",
+    "builder_check": "The builder needs: (1) in cairn/tools/import_sieve/sieve.py _resolve, a third candidate os.path.join(root, *parts) when os.path.isdir and it lies under root, returned repo-relative with no trailing slash; (2) in import_sites' ImportFrom branch, the existing sub-then-base order already prefers the submodule, so a directory sub wins with no change there; (3) the proof at cairn/tools/import_sieve/proofs/test_a_namespace_package_import_is_a_site.py builds a fixture repo with pkg/__init__.py, pkg/ns/m.py (no pkg/ns/__init__.py), nsparent/ns2/m.py (no __init__.py at either level) and an importer file using each spelling, then calls import_sites(fixture); (4) after the build, run inspector.encapsulation_breaches('.') and named_user_breaches('.') on the whole repo and report any new rows before PROVEME. The proof imports only cairn.tools.import_sieve, never build_inspector (RULE 1).",
+    "children": "none, because it is one fallback in cairn/tools/import_sieve/sieve.py _resolve",
+    "collision_check": "Distinction with _resolve's 'exact, never a prefix walk' docstring: an existing directory is exact. It strengthens a907458344ba and 71375fdabc76 and does not contradict them. 29a2776fbffb waits behind this one.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Done when the red-first proof over a fixture repo shows: (1) 'import pkg.ns' and 'from pkg import ns', with ns a directory without __init__.py under a package parent and under a namespace parent, each yield a site targeting pkg/ns; (2) .py and __init__.py targets resolve unchanged, and stdlib or third-party imports are no site. Wrong if consumers cannot read a directory target.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate; proved by the tester and fed back to origin on failure",
+    "missing_check": "Three things. (a) The from-import order: for 'from pkg import ns' the submodule directory must win over pkg/__init__.py, and a name defined in pkg/__init__.py with no ns directory still lands on __init__.py. (b) A namespace directory that holds only data (no .py anywhere below) is still an in-tree target, which is honest: the import runs. (c) The whole-repo encapsulation sweep may surface existing breaches today's walk hid. If it does, those are real reds, each fixed or carrying a decision, never a reason to narrow this change.",
+    "node_class": "code-seam",
+    "questions": "none, because the orchestrator asked for this cast on 2026-12-25 and the rule it serves is RULE 1 at cairn/devices/cairn/requirements/19-the-roots.md (outline 19.6)",
+    "task_or_ticket": "ticket",
+    "title": "an import of a namespace package is an import site, so RULE 1 and the named-users sieve see it",
+    "watchme": "none, because import_sites already has its proof beside it (cairn/tools/import_sieve/proofs/test_import_sites.py), where this change adds a tooth, and ticket 29a2776fbffb re-measures the sieves over the live tree",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "RULE 1's physics has a hole: 'import cairn.devices.<dev>.<dir without __init__>' from another device records no import site, so encapsulation_holds reads it as clean. The named-users sieve misses 'from ...system_rackmount.tools import presence' the same way."
+    },
+    {
+      "stratum": "tree",
+      "text": "29a2's guard did its job: the scan that ticket meant to drop is the only thing catching that spelling today."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "dc06b04c27a3",
+  "skill": "sorted",
+  "title": "an import of a namespace package is an import site, so RULE 1 and the named-users sieve see it",
+  "trace_id": "435728671f3c",
+  "when": "2026-12-25T21:08:10.952749"
+}
