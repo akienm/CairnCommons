@@ -1,0 +1,108 @@
+{
+  "id": "890f9a0e4738",
+  "title": "the pre-commit reseal asks git about a closure of any size without a command line that grows with it",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "dirty_against_index answers which closure files the commit lacks for a closure of any length, on every platform, with no spawned command line that grows with the closure.",
+  "why": "On Windows every commit touching a file inside one big proof closure lands with no seals: the hook prints 'reseal: COULD NOT RUN — FileNotFoundError: [WinError 206] The filename or extension is too long' and raises tester-reseal-could-not-run. The commit is not blocked (Akien 2026-09-30), so the touched components read red until a reseal completes, and on Windows none ever does. Cause: reseal.py dirty_against_index passes every closure path in git argv; cairn/devices/system_rackmount/proofs/test_a_subscriber_is_poked_when_presence_changes.py has a 1560-file closure whose list2cmdline is 107,038 chars against CreateProcess's 32,767.",
+  "traces_to": "Law 9 — green is earned; on Windows the reseal that earns it never runs. Law 8 — nothing enters proven-space without its proof sealed.",
+  "how": "Replace the three argv-carried pathspecs with unfiltered git calls intersected in Python with the closure (exact path, or directory prefix + '/', POSIX spelling both sides). Chunk the argv under 32,767 only if the unfiltered call measures too slow on the house repo. Red-first proof spies subprocess.run in reseal and working_bytes and refuses (FileNotFoundError 206) any argv whose list2cmdline exceeds 32,767, on every platform.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "dirty_against_index over a closure whose argv form would exceed 32,767 chars returns its dirty set and raises nothing, and no subprocess its three spawns start (reseal.py diff --name-only, reseal.py ls-files --others --exclude-standard, working_bytes.unnormalized ls-files -s -z) gets a command line over 32,767 chars, measured as len(subprocess.list2cmdline(argv))",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/working_bytes.py",
+        "cairn/devices/tester/proofs/test_a_closure_of_any_size_asks_git_without_a_long_command_line.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/working_bytes.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "over a 1,600-entry closure holding one modified, one untracked and one CRLF-stale file (the rest clean or absent) it returns exactly those three, sorted, the same as over a 3-entry closure with the same three",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/working_bytes.py",
+        "cairn/devices/tester/proofs/test_a_closure_of_any_size_asks_git_without_a_long_command_line.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/working_bytes.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a closure of None (no seal: the component root, a directory) still holds a dirty file under that directory",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_a_closure_of_any_size_asks_git_without_a_long_command_line.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "the existing callers' proofs stay green: test_a_seal_over_stale_crlf_bytes_is_refused, test_a_seal_measures_what_the_commit_carries, test_a_new_proof_is_not_held_for_a_seal_its_own_commit_wrote",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_closure_of_any_size_asks_git_without_a_long_command_line.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_a_seal_over_stale_crlf_bytes_is_refused.py",
+        "cairn/devices/tester/proofs/test_a_seal_measures_what_the_commit_carries.py",
+        "cairn/devices/tester/proofs/test_a_new_proof_is_not_held_for_a_seal_its_own_commit_wrote.py"
+      ],
+      "after": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "constraints": [
+    "No argv may grow with the closure. Suggested shape (not binding): one unfiltered git diff --name-only and one ls-files --others --exclude-standard, intersected in Python; unnormalized does the same over unfiltered ls-files -s -z or feeds paths on stdin. Chunking is the fallback if unfiltered measures too slow.",
+    "Do not use --pathspec-from-file: measured refused for diff and ls-files on git 2.46.0.windows.1 (yoga9i) and for diff on git 2.53.0 (akiendelllinux) 2026-12-25.",
+    "GIT_INDEX_FILE semantics stay as they are: the hook's index is the one asked.",
+    "Keep one predicate for hold and stage (ticket 42075a49c121) and the CRLF stale-bytes check (ticket 8cc2a5752b6a); keep windowless_kwargs() and sorted output.",
+    "The spy raises FileNotFoundError(206, ...) when list2cmdline(argv) > 32,767 on every platform, so Linux's ARG_MAX cannot hide the defect.",
+    "Built on akienyoga9i (outside 20-23), the only box that reproduces it live; its commits are a tester-suite reseal, one at a time on the Dell."
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/working_bytes.py",
+      "cairn/devices/tester/proofs/test_a_closure_of_any_size_asks_git_without_a_long_command_line.py"
+    ],
+    "out": [
+      "why the presence proof's closure reaches 1560 files across 8+ components (a separate finding)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-25",
+      "saw": "7 tester-reseal-could-not-run troubles, all at reseal.py dirty_against_index -> subprocess.run(['git','-C',base,'diff','--name-only','--',*files]) -> _winapi.CreateProcess, WinError 206",
+      "how": "akienyoga9i ~/.cairn/logs/tester/0/*raise_trouble.json (20261225.203737 .. 20261226.005021 UTC), Python 3.14.10, git 2.46.0.windows.1; script measure206.py on yoga9i (akienyoga9i_cc_0)"
+    },
+    {
+      "when": "2026-12-25",
+      "saw": "1 of 1077 proofs over the limit: system_rackmount test_a_subscriber_is_poked_when_presence_changes, closure 1560 files, list2cmdline 107,038 chars; next codemother test_codemother 26,034 (79%), median 359",
+      "how": "list2cmdline over every proof's seal closure on akienyoga9i (akienyoga9i_cc_0)"
+    },
+    {
+      "when": "2026-12-25",
+      "saw": "git diff --pathspec-from-file=- -> 'error: invalid option: --pathspec-from-file=-' on git 2.53.0; call sites confirmed at reseal.py dirty_against_index and working_bytes.py unnormalized",
+      "how": "ssh akiendelllinux, read-only (akienasus_cc_0)"
+    }
+  ]
+}
