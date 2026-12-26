@@ -1,0 +1,109 @@
+{
+  "id": "5df82631b2f6",
+  "title": "a healed red ticket retires itself",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "An open tester-cast red-proof ticket whose proof has since sealed green, with its fingerprint current, sealed after the cast, and every tooth the ticket named in teeth_green, is retired to SUPERSEDED by the tester, superseded_by the seal, on each green seal and once over the backlog.",
+  "why": "Measured 2026-12-26: 120 open 'the red proof ...' tickets sat at TICKETME, 119 with a green latest seal. Outline 17.11.7.2 lets a fixit enter BUILDME only on a proof that is red on disk now, so a ticket whose red was fixed by other work can never move, and every reader of the queue re-derives that it is dead (Law 1). 617d9557e702 was dropped by hand for this the same day.",
+  "traces_to": "Law 1 (a settled answer is not re-derived); outline 9.4.2.3.7.5 (reds don't get lost: a recurrence re-casts because the dedup counts only open tickets); outline 17.11.7.2",
+  "how": "red_tickets.py gains healed(doc, repo) -> (bool, why) and retire_healed(rel, *, repo, tickets_dir) -> [ids]. The four clauses: the latest seal (validation_store.read_validations) is green; standing(proof)['proven'] is True; str(seal date) >= str(the ticket's cast or date); every key re.findall(r'red:' + re.escape(rel) + r'::([^,\\s]+)') over measured[].how, minus Path(rel).stem (the whole-file key), is in the seal's evidence.teeth_green. Only open tickets titled 'the red proof ' whose fixes[0] is rel. The write renders the workflow to SUPERSEDED (transitions.render), sets superseded_by '<validations rel>@<seal date>', and goes through codemother's commons_client write_all(ticket_file.rewrite_writes(plan, doc, verb='cast'), why); the why names the seal, its date, and the proof's red-ticket count over all tickets whose fixes name rel. reseal.py calls retire_healed where a green settles (the rung-1 unchanged return beside _clear_a_raise_a_green_settles, and a green reseal); an error prints one loud line and never changes the reseal outcome. cli.py adds 'cairn test --retire-healed': the same predicate over every open tester red ticket, printing 'RETIRED <id>  <rel>  superseded_by <addr>' each and a count.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "an open tester red ticket whose proof's latest seal is green, standing proven, dated after the cast, and covering every named tooth is moved to SUPERSEDED with superseded_by '<validations rel>@<seal date>', and the write's why carries the proof's red-ticket count",
+      "writes_to": [
+        "cairn/devices/tester/red_tickets.py",
+        "cairn/devices/tester/proofs/test_a_healed_red_ticket_retires_itself.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/red_tickets.py",
+        "cairn/tools/validation_store/validation_store.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a ticket whose seal predates its cast, whose standing is not proven, whose latest seal is not green, or one of whose named teeth is not in teeth_green (a vanished tooth included) stays where it is, its bytes unchanged",
+      "writes_to": [
+        "cairn/devices/tester/red_tickets.py",
+        "cairn/devices/tester/proofs/test_a_healed_red_ticket_retires_itself.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/red_tickets.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a reseal that settles a proof green calls retire_healed for it, and a failure there prints one line without changing the reseal's outcome",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_a_healed_red_ticket_retires_itself.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "cairn test --retire-healed retires the backlog by the same predicate and prints exactly the retired ids",
+      "writes_to": [
+        "cairn/devices/tester/cli.py",
+        "cairn/devices/tester/proofs/test_a_healed_red_ticket_retires_itself.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/cli.py"
+      ],
+      "after": [
+        1,
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "Writes go only to the commons, through cairn.devices.codemother.tools.commons_client.client.write_all, the door 617d9557e702, 4142cf607273 and 326034fa2911 were disposed through; not cross(), which journals into the owning component's history.json (44 owning components measured).",
+    "Only tickets the tester cast: title starts 'the red proof ' and fixes[0] names the proof. A ticket whose proof file is gone is left to the orphan path.",
+    "The proof builds its scratch commons from copies of today's tickets 05912c132e46 (retires), 12df055f9830 (seal before cast), 8fea07a0ab35 (standing not proven) and 83781a2cf67c (tooth test_nothing_live_names_the_bash not in teeth_green), and never writes the house commons.",
+    "Hypothesis (9.4.2.3.9, the orchestrator's answer 2026-12-26): the record on each retired ticket plus the sweep's printed list is the operator notice; nothing goes to Akien's inbox.",
+    "Every RED, TIMEOUT or STALE line at the land is reported before PROVEME; one this change caused is fixed in the same build."
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/red_tickets.py",
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/cli.py",
+      "cairn/devices/tester/proofs/test_a_healed_red_ticket_retires_itself.py",
+      "cairn/devices/tester/validations/test_a_healed_red_ticket_retires_itself.json"
+    ],
+    "out": [
+      "every other component",
+      "the house commons during the build"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-26",
+      "saw": "120 open tester red tickets, all at TICKETME; 119 with a green latest seal, 1 with its proof gone (326034fa2911, since SUPERSEDED by hand); 118 standing proven, 1 not (8fea07a0ab35)",
+      "how": "read-only scan of CairnCommons/tickets with validation_store.read_validations and standing per fixes[0]"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "12df055f9830 and f6ec4176bad3 were cast on 12-24/25 against a 12-23 green seal: something ran them red, unsealed, after 12-23; they stay open, correctly",
+      "how": "the ticket's cast date against its proof's latest seal date"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "102 of 120 pass all four clauses once the whole-file key (named after the proof's stem) is read as the file; 15 name a key not in teeth_green, 16 name no tooth; 9 of the qualifying sit on proofs red-ticketed more than once",
+      "how": "keys red:<rel>::<name> parsed from measured[].how against the latest seal's evidence.teeth_green"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "cross() to SUPERSEDED in a scratch commons moved the cursor and journaled into the owning component's history.json; superseded_by set to a validations-path@date address was written into .state.json through write_all with no refusal",
+      "how": "a scratch commons (scratch_dir) with a copied code-seam class and _charter+why.json"
+    }
+  ]
+}
