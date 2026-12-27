@@ -1,16 +1,19 @@
 {
   "id": "1515f3b2ee29",
   "title": "the commit's reseal carries the landing ticket as its ruling",
-  "intention": "The pre-commit hook passes CAIRN_RESEAL_RULING, when the landing hand sets it, to the reseal as --ruling, so a build commit under an open repair ladder lands its seal when rung 4 admits that ticket; rung4_refusal still judges the id.",
+  "intention": "The pre-commit hook carries the landing ticket the committing hand names in CAIRN_RESEAL_RULING to the reseal, and the reseal takes it as its rung-4 ruling only when it is one ticket id whose cursor stands at BUILDME or FIXME (the states a land happens in); anything else is not carried and rung 4 refuses exactly as today. rung4_refusal still judges the id.",
   "why": "Measured 2026-11-24 on akiendelllinux (cairn dde12e2d0): the hook runs `cli --reseal --stage` (cairn/devices/tester/hooks/pre-commit) and names no ruling, while the cli takes --ruling beside --stage (cli.py:585, since e8be83a46ea9). On 11-24 b563bf636e5d's build commit was refused at rung 4 on test_scratch.py and resealed by hand with --ruling b563bf636e5d. Recorded at ~/.cairn/devices/cc/0/measurements/land-hook-gaps-2026-11-24.md.",
-  "how": "In the hook, if CAIRN_RESEAL_RULING is non-empty, append --ruling \"$CAIRN_RESEAL_RULING\" to the reseal call; unset, the call is unchanged. The ladder's own judge decides whether the id admits the change; the hook only carries it. The installed copy follows by `cairn test --reseal-install`.",
+  "how": "Hook: if CAIRN_RESEAL_RULING is non-empty, append --landing-ticket \"$CAIRN_RESEAL_RULING\" to the `cli --reseal --stage` call; unset or empty, the call is byte-for-byte as now. reseal.py: landing_ruling(value, tickets_dir=None) -> (id | None, why) admits a single 12-hex id that find_ticket resolves and whose workflow_and_state cursor (read_ticket, the state file's value) is [BUILDME:...] or [FIXME:...]; it refuses a question id, a legacy ruling, a comma list, an unresolvable id, and a ticket at any other cursor, each with its why. cli.py: --landing-ticket ID; with no --ruling given, an admitted id becomes the ruling handed to reseal_all; a refused one leaves the ruling None and prints 'reseal: CAIRN_RESEAL_RULING=<value> not carried: <why>'. An explicit --ruling wins. The installed copy follows by `cairn test --reseal-install` (a host change, logged). WHY AN ENV VAR AND NOT THE MESSAGE OR BRANCH (measured 2026-12-27): git gives the message only to commit-msg, which is the artifact tool's hook (cairn/tools/artifact/hooks/commit-msg, RULE 1 out of bounds), and lands are committed on main, whose branch name carries no ticket. The cursor check is what makes the env value checkable: a stale export names a ticket that has left BUILDME and is refused, and rung4_refusal's ticket judge (reseal.py _ticket_refusal) still requires the proof to name the ticket and every commit that moved the proof since the bound bytes to lead with it, so the id cannot wave through another ticket's change.",
   "bounds": {
     "in": [
       "cairn/devices/tester/hooks/pre-commit",
+      "cairn/devices/tester/cli.py",
+      "cairn/devices/tester/reseal.py",
       "cairn/devices/tester/proofs/test_the_commit_reseal_carries_the_landing_ruling.py"
     ],
     "out": [
-      "rung4_refusal (unchanged: it still judges the id)",
+      "rung4_refusal and _ticket_refusal (unchanged: they still judge the id)",
+      "cairn/tools/artifact/hooks/commit-msg (the artifact tool's; RULE 1)",
       "sail.py (a build commit is the landing hand's own git commit; sail makes none)"
     ]
   },
@@ -21,43 +24,68 @@
       "when": "2026-11-24",
       "saw": "Measured 2026-11-24 on akiendelllinux (cairn dde12e2d0): the hook runs `cli --reseal --stage` (cairn/devices/tester/hooks/pre-commit) and names no ruling, while the cli takes --ruling beside --stage (cli.py:585, since e8be83a46ea9). On 11-24 b563bf636e5d's build commit was refused at rung 4 on test_scratch.py and resealed by hand with --ruling b563bf636e5d. Recorded at ~/.cairn/devices/cc/0/measurements/land-hook-gaps-2026-11-24.md.",
       "how": "read of cairn/devices/tester/reseal.py and cairn/devices/tester/hooks/pre-commit on main dde12e2d0 and the 11-24 voyage logs, recorded at ~/.cairn/devices/cc/0/measurements/land-hook-gaps-2026-11-24.md"
+    },
+    {
+      "when": "2026-12-27",
+      "saw": "the hook still runs `cli --reseal --stage` with no ruling (hooks/pre-commit, installed copy identical); cli --ruling at cli.py:698; on 12-27 6899f6e0681e (f486b39ce) and 5df82631b2f6 each paid a hand rung-4 reseal; git gives the commit message to commit-msg only, which is the artifact tool's hook",
+      "how": "read cairn/devices/tester/hooks/pre-commit and .git/hooks/{pre-commit,commit-msg}; grep --ruling cli.py; the 6899 land output"
     }
   ],
   "outcomes": [
     {
       "n": 1,
-      "claim": "run with a stub python in a scratch repo and CAIRN_RESEAL_RULING=<id>, the hook calls the reseal with --ruling <id>",
-      "writes_to": [],
-      "reads": [],
+      "claim": "the hook, run in a scratch repo with a stub python and CAIRN_RESEAL_RULING=<id>, calls the reseal with --landing-ticket <id>",
+      "writes_to": [
+        "cairn/devices/tester/hooks/pre-commit",
+        "cairn/devices/tester/proofs/test_the_commit_reseal_carries_the_landing_ruling.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hooks/pre-commit"
+      ],
       "after": []
     },
     {
       "n": 2,
-      "claim": "with CAIRN_RESEAL_RULING unset or empty, the hook calls the reseal with no --ruling, as before",
-      "writes_to": [],
-      "reads": [],
+      "claim": "with CAIRN_RESEAL_RULING unset, and separately set empty, the hook calls the reseal with exactly `-m cairn.devices.tester.cli --reseal --stage`, as before",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_the_commit_reseal_carries_the_landing_ruling.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hooks/pre-commit"
+      ],
       "after": []
     },
     {
       "n": 3,
-      "text": "cairn/devices/tester/hooks/pre-commit appends --ruling from CAIRN_RESEAL_RULING when set.",
+      "claim": "landing_ruling over a scratch tickets dir admits a ticket at [BUILDME:waiting] and one at [FIXME:waiting], returning the id, and refuses with a why an open-<hex> question id, a comma list, an id no ticket resolves, and tickets at TICKETME, PROVEME and PROVED",
       "writes_to": [
-        "cairn/devices/tester/hooks/pre-commit"
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_the_commit_reseal_carries_the_landing_ruling.py"
       ],
       "reads": [
-        "cairn/devices/tester/hooks/pre-commit",
-        "cairn/devices/tester/cli.py"
+        "cairn/devices/tester/reseal.py"
       ],
       "after": []
     },
     {
       "n": 4,
-      "text": "cairn/devices/tester/proofs/test_the_commit_reseal_carries_the_landing_ruling.py, one PROVES key per clause.",
+      "claim": "cli --reseal --landing-ticket hands reseal_all the admitted id as ruling_id; for a refused value it hands None and prints a 'not carried' line naming the value and the why; an explicit --ruling beside it wins",
       "writes_to": [
+        "cairn/devices/tester/cli.py",
         "cairn/devices/tester/proofs/test_the_commit_reseal_carries_the_landing_ruling.py"
       ],
-      "reads": [],
-      "after": []
+      "reads": [
+        "cairn/devices/tester/cli.py"
+      ],
+      "after": [
+        3
+      ]
     }
+  ],
+  "constraints": [
+    "unset or empty CAIRN_RESEAL_RULING leaves the hook's reseal call unchanged; no default id exists anywhere",
+    "rung4_refusal and _ticket_refusal are not changed: they still judge whatever id arrives",
+    "the proof stubs reseal_all and the hook's python in scratch; it never runs a real reseal or writes a live validation",
+    "only a 12-hex ticket id is carried: a question or legacy ruling is still typed by a hand with --ruling"
   ]
 }
