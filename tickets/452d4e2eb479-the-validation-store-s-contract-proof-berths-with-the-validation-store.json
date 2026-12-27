@@ -5,17 +5,18 @@
   "intention": "The validation store's contract proof stands under cairn/tools/validation_store/proofs/, so a change to the store runs it among the store's own proofs.",
   "why": "Measured 2026-12-25: 9319e731c0b7 changed validation_store.py to add evidence.platform/platforms; its close ran only the store's own proofs and named no tester path, so cairn/devices/tester/proofs/test_validation_store.py (and test_tester.py) went stale-green until cc_0's 93d9 reseal found them red. Under the 12-21 regime a change runs its own proofs, chosen by address, so a store contract proof homed in tester is invisible to every store change. Orchestrator ruled option (b), move it; dependents-by-import rejected.",
   "traces_to": "RULE 1 (a component's proofs measure only that component) and Law 8 (prove, then trust).",
-  "how": "Red-first: a new proof at the store's address asserts the contract proof stands there and nothing of it at the tester address. Build: git mv the proof and its validation together, reseal at the new address; classify test_tester.py's evidence tooth (~line 209) and move it only if it asserts the store's contract.",
+  "how": "Red-first: a new proof at the store's address asserts, through the store's records, the store's 19 teeth sealed green there, nothing at the tester address, the sink tooth still sealed in test_tester.py, and the two closure teeth sealed green in the tester. Build: split the file (orchestrator ACCEPT 2026-12-27): git mv it to the store, drop the cairn.devices.tester import (VALIDATION_FIELDS from the store; _sealable and the round-trip tooth over a hand-made record), re-home the two closure teeth unchanged into cairn/devices/tester/proofs/test_the_runner_seals_its_closure.py; artifact-remove the old validation; reseal.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "the store's contract proof and its validation stand under cairn/tools/validation_store/ (proofs/ and validations/), green, with its PROVES for f9513954f1c1 intact",
+      "claim": "the store's contract teeth (19 of the file's 21) and their validation stand under cairn/tools/validation_store/ (proofs/test_validation_store.py and validations/), sealed green, with its PROVES for f9513954f1c1 intact",
       "writes_to": [
         "cairn/tools/validation_store/proofs/test_validation_store.py",
         "cairn/tools/validation_store/validations/test_validation_store.json",
         "cairn/devices/tester/proofs/test_validation_store.py",
         "cairn/devices/tester/validations/test_validation_store.json",
-        "cairn/tools/validation_store/proofs/test_the_store_contract_proof_berths_with_the_store.py"
+        "cairn/tools/validation_store/proofs/test_the_store_contract_proof_berths_with_the_store.py",
+        "cairn/tools/validation_store/intention+why.json"
       ],
       "reads": [
         "cairn/devices/tester/proofs/test_validation_store.py",
@@ -45,7 +46,8 @@
         "cairn/devices/tester/proofs/test_tester.py",
         "cairn/devices/tester/validations/test_tester.json",
         "cairn/tools/validation_store/proofs/test_validation_store.py",
-        "cairn/tools/validation_store/validations/test_validation_store.json"
+        "cairn/tools/validation_store/validations/test_validation_store.json",
+        "cairn/tools/validation_store/proofs/test_the_store_contract_proof_berths_with_the_store.py"
       ],
       "reads": [
         "cairn/devices/tester/proofs/test_tester.py"
@@ -53,13 +55,31 @@
       "after": [
         1
       ]
+    },
+    {
+      "n": 4,
+      "claim": "the two closure teeth (test_a_proof_OUTSIDE_the_repo_SEALS_no_closure_rather_than_an_EMPTY_one, test_the_RUNNER_actually_REPORTS_a_closure_end_to_end) stand in cairn/devices/tester/proofs/test_the_runner_seals_its_closure.py, green, their bodies and helpers byte for byte as they stood, only the imports around them new",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_the_runner_seals_its_closure.py",
+        "cairn/devices/tester/validations/test_the_runner_seals_its_closure.json",
+        "cairn/tools/validation_store/proofs/test_the_store_contract_proof_berths_with_the_store.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_validation_store.py"
+      ],
+      "after": [
+        1
+      ]
     }
   ],
   "constraints": [
-    "git mv proof and validation in one commit; never copy-then-delete",
+    "git mv the proof (its history follows the store's teeth); the old validation leaves through `cairn artifact remove` and the reseal mints the new ones (artifactgate: a validation is a record; orchestrator 2026-12-27)",
+    "the two closure teeth move with no behavior edit; if either needs a change to pass where it lands, stop (orchestrator 2026-12-27)",
+    "the round-trip tooth, rebuilt over a hand-made eight-field record, must still red a store that drops a field or misplaces the file, shown at the hollow (orchestrator 2026-12-27)",
+    "each tooth's PROVES key moves with the tooth; closed tickets naming the old path are reported, never rewritten (orchestrator 2026-12-27)",
     "land after 9319e731c0b7's reopened fix and 93d96791abf7",
     "dependents-by-import stays rejected (orchestrator 2026-12-25)",
-    "the red-first proof reads paths, not file text, so it carries no SCANS"
+    "the red-first proof reads paths and the store's records, not file text, so it carries no SCANS"
   ],
   "bounds": {
     "in": [
@@ -70,7 +90,10 @@
       "cairn/tools/validation_store/proofs/test_the_store_contract_proof_berths_with_the_store.py",
       "cairn/tools/validation_store/validations/test_the_store_contract_proof_berths_with_the_store.json",
       "cairn/devices/tester/proofs/test_tester.py",
-      "cairn/devices/tester/validations/test_tester.json"
+      "cairn/devices/tester/validations/test_tester.json",
+      "cairn/devices/tester/proofs/test_the_runner_seals_its_closure.py",
+      "cairn/devices/tester/validations/test_the_runner_seals_its_closure.json",
+      "cairn/tools/validation_store/intention+why.json"
     ],
     "out": [
       "cairn/tools/validation_store/validation_store.py",
@@ -83,6 +106,11 @@
       "when": "2026-12-25",
       "saw": "the 9319e731c0b7 close and hollow named 0 tester paths; test_tester.py and test_validation_store.py read green on seals from d9144368b while red on main",
       "how": "grep over the close1.log and hollow.log of 9319e731c0b7 in the akienasus scratch berth; cc_0's 93d9 reseal"
+    },
+    {
+      "when": "2026-12-27",
+      "saw": "moved whole, the proof reached into cairn.devices.tester.device 3 times (encapsulation_holds _breaches: :62 x2, :731); 19 of its 21 teeth assert the store, 2 (the closure teeth) the tester's runner; after the split, 0 breaches, both files green; the rebuilt round-trip tooth reds on a store mutant that drops 'horizon' on write and on one that writes to seals/",
+      "how": "git mv in wt-452d4e2eb479, then inspector._breaches over the worktree; each proof run under bin/cairn test --exec; two sed mutants of validation_store.py, restored by git checkout"
     }
   ]
 }
