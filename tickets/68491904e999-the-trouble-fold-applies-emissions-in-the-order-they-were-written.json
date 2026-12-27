@@ -1,0 +1,82 @@
+{
+  "id": "68491904e999",
+  "title": "the trouble fold applies emissions in the order they were written",
+  "owning_intention": "cairn/devices/trouble/intention+why.json",
+  "intention": "The trouble shim's fold applies pending raise, clear and reconcile emissions in write (stamp) order across gates and sources, so a raise, clear, raise sequence leaves the trouble standing, not cleared.",
+  "why": "Measured 2026-12-27: ticket-unqueued-f0e7f3a6fe28-at-clearance emitted raise 16:39:07Z, clear 16:45:29Z, raise 16:48:42Z, all in ~/.cairn/logs/ticket/0. No read folded them for ~40 min; the read at 17:20:14Z folded raise, raise, then clear (_drain_walk, shim.py:220-247, walks per source then per gate), so the store says CLEARED with the words 'queued at clearance: the gate took it' (resolution at_count 2) while the last true event was a raise. A record of truth that inverts its own events (Law 7).",
+  "traces_to": "Law 7: a record of truth may not invert its own events.",
+  "how": "_drain_walk in cairn/devices/trouble/shim.py merges pending names across sources and gates and folds by stamp; a refusal stops the walk. Red-first proof over a scratch roots table. After PROVED, one correcting raise+clear for ticket-unqueued-f0e7f3a6fe28-at-clearance through the trouble door, citing the orchestrator's 2026-12-27 ruling (expected retire).",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "raise, clear, raise emissions for one pointer in one source fold to OPEN at count 2; raise, raise, clear folds to CLEARED",
+      "writes_to": [
+        "cairn/devices/trouble/shim.py",
+        "cairn/devices/trouble/proofs/test_a_fold_applies_emissions_in_write_order.py",
+        "cairn/devices/trouble/validations/test_a_fold_applies_emissions_in_write_order.json"
+      ],
+      "reads": [
+        "cairn/devices/trouble/shim.py",
+        "cairn/devices/trouble/proofs/test_a_read_folds_what_is_pending.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the same raise, clear, raise split across two source directories folds to OPEN at count 2",
+      "writes_to": [
+        "cairn/devices/trouble/shim.py",
+        "cairn/devices/trouble/proofs/test_a_fold_applies_emissions_in_write_order.py",
+        "cairn/devices/trouble/validations/test_a_fold_applies_emissions_in_write_order.json"
+      ],
+      "reads": [
+        "cairn/devices/trouble/shim.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a refused emission stops the fold at its stamp: a later emission in any gate or source stays unfolded and its watermark does not move",
+      "writes_to": [
+        "cairn/devices/trouble/shim.py",
+        "cairn/devices/trouble/proofs/test_a_fold_applies_emissions_in_write_order.py",
+        "cairn/devices/trouble/validations/test_a_fold_applies_emissions_in_write_order.json"
+      ],
+      "reads": [
+        "cairn/devices/trouble/shim.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "per-gate watermark keys keep their names and meaning",
+    "cairn/devices/trouble/proofs/test_a_read_folds_what_is_pending.py and cairn/devices/trouble/proofs/test_trouble.py stay green",
+    "f0e7's false clear is corrected forward through the trouble door, never rewritten"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/trouble/shim.py",
+      "cairn/devices/trouble/proofs/test_a_fold_applies_emissions_in_write_order.py",
+      "cairn/devices/trouble/validations/test_a_fold_applies_emissions_in_write_order.json"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-27",
+      "saw": "f0e7 unqueued: raise 16:39:07Z, clear 16:45:29Z, raise 16:48:42Z in ~/.cairn/logs/ticket/0; folded at 17:20:14Z as raise, raise, clear; store CLEARED at_count 2",
+      "how": "ls ~/.cairn/logs/ticket/0 | grep 20261227.1[67] and ~/.cairn/logs/trouble/0/20261227.172014.*"
+    },
+    {
+      "when": "2026-12-27",
+      "saw": "_drain_walk loops for source, then for gate in GATES (raise, clear, reconcile)",
+      "how": "cairn/devices/trouble/shim.py:220-247"
+    }
+  ]
+}

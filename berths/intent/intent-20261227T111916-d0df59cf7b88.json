@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Folding eagerly on every raise would shrink the window but not remove the reorder (two emissions can still land between reads). Ordering the fold is the root fix; the per-gate watermarks stay.",
+      "hidden_assumption": "That the stamp in an emission name is comparable across source directories (same UTC microsecond format, one host clock). True on one box per breadcrumb_log's naming; a tie folds in a fixed tiebreak.",
+      "prior_art": "73c9d3093973 named emissions by UTC microsecond stamp so filename order is write order within a directory; 3c62020b0d88 made the read drain. Neither orders across gates: the per-gate split (shim.py:226-232) was written to keep watermarks honest, not to keep fold order. Grepped CairnCommons tickets for _drain_walk/fold_pending/watermark: no ticket on fold order.",
+      "real_collision": "None. The per-gate watermark comment (shim.py:227-231) wants a late raise never to skip an early clear; merged ordering keeps that and adds order."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when a scratch fold over raise, clear, raise emissions for one pointer (one source, then split across two sources) leaves it OPEN at count 2, and the same three as raise, raise, clear leaves it CLEARED; per-gate watermarks still mean what they meant. Wrong intent if write order is not recoverable from emission names (stamp collisions across sources).",
+    "from_idea": "none, because it was born of a live measurement: ~/.cairn/logs/cairn/0/troubletickets/cleared/ticket-unqueued-f0e7f3a6fe28-at-clearance.json",
+    "how": "In cairn/devices/trouble/shim.py _drain_walk, gather every pending name past its gate's watermark across all sources and gates, sort by the stamp in the name, and fold in that order; a refusal stops the walk there so nothing later skips past it. Red-first proof over a scratch roots table.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7: errors are permanent in records of truth; a fold that reorders raise and clear writes a false standing state.",
+    "what": "The trouble shim's fold applies pending raise, clear and reconcile emissions in write (stamp) order across gates and sources, so a raise, clear, raise sequence leaves the trouble standing, not cleared."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The trouble store said f0e7's unqueued trouble was cleared by a gate take that happened BEFORE its last raise: the fold reorders gates."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "e98d2a5a071d",
+  "skill": "intent",
+  "title": "The trouble shim's fold applies pending raise, clear and reconcile emissions in write (stamp) order across gates and sou",
+  "trace_id": "0d75a2772239",
+  "when": "2026-12-27T11:19:16.406012"
+}
