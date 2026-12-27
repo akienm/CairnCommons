@@ -1,0 +1,63 @@
+{
+  "id": "745fa1bc55db",
+  "title": "a re-run of a settled outline check prints its answered conflict",
+  "owning_intention": "cairn/devices/codemother/machines/outline_check/intention+why.json",
+  "intention": "Re-running the outline check on a ticket whose fresh record holds an already-answered conflict prints that conflict and the record's question ids and exits by the open questions, instead of raising StopIteration.",
+  "why": "Measured 2026-12-26: `cairn outlinecheck 5df82631b2f6` re-run over its fresh record (1 conflict, its question already answered) crashed with StopIteration at outline_check.py:726. check()'s reuse branch (:446-451) builds qids from questions_opened + questions_already_open only, dropping questions_already_answered, and run() pairs ids with conflicts by position. The record and the BUILDME lanes read clean, so the crash is the only thing a mind sees, and its way out is --force, which re-calls the reader that a3ac9282bdfa's reuse exists to spare.",
+  "traces_to": "Law 7: a diagnostic surface crashes on a clean answer. Law 1: the settled re-run is the cheap path, and it breaks. Friction reducer, ranked first by the orchestrator on 2026-12-26.",
+  "how": "Reuse branch: qids add questions_already_answered. run(): on a reuse, print each conflict by number and then the record's question ids, with no positional pairing (the check() docstring already says reuse ids are unordered); on a full run, keep the positional print but use next(qids, '(no id)') so it cannot raise. Exit code unchanged. A red-first proof drives run() over a reused record whose only conflict is answered.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "run() over a fresh reused record whose one conflict's question is already answered prints the conflict and the answered question id, raises nothing, and returns 0",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_a_rerun_of_a_settled_check_prints_its_answered_conflict.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "check()'s reuse of that record returns qids holding the answered question id, so a reuse names the same ids the record does",
+      "writes_to": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py",
+        "cairn/devices/codemother/machines/outline_check/proofs/test_a_rerun_of_a_settled_check_prints_its_answered_conflict.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/outline_check/outline_check.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "a3ac9282bdfa's reuse contract stands: on a reuse the reader is not called, no record is written, no question opens",
+    "the exit code stays 1 while questions_opened or questions_already_open is non-empty, else 0",
+    "the proof works in a scratch commons, as test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py does"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/outline_check/outline_check.py",
+      "cairn/devices/codemother/machines/outline_check/proofs/test_a_rerun_of_a_settled_check_prints_its_answered_conflict.py"
+    ],
+    "out": [
+      "every other component",
+      "the BUILDME lanes in cairn/tools/base/transitions.py"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-26",
+      "saw": "a re-run of cairn outlinecheck 5df82631b2f6 over CairnCommons/outline_checks/5df82631b2f6-20261227T000030.json (1 conflict, questions_opened [], questions_already_answered [open-f4e40c2421ae]) raised StopIteration at outline_check.py:726",
+      "how": "bin/cairn outlinecheck 5df82631b2f6 without --force on akiendelllinux"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "run() is the only positional reader of qids; three proofs read qids by equality or membership and none of them on a reuse with an answered id",
+      "how": "grep -rn qids --include=*.py over cairn/"
+    }
+  ]
+}

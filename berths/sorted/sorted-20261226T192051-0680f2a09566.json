@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Assumed: (1) a reused record's questions_opened + questions_already_open + questions_already_answered are the ids a full run would have named. The full-run path (_open_what_stands, outline_check.py:579-636) appends each answered id to both qids and the record, so the record holds them. (2) No caller of check() reads qids positionally on a reuse. grep shows run() is the only qids reader in the codebase, and the BUILDME lanes read questions and standing(). (3) The exit code stays keyed on opened/already_open, so an answered-only record still exits 0.",
+    "builder_check": "A builder needs: (a) outline_check.py:451, add list(rec.get('questions_already_answered', [])) to qids; (b) outline_check.py:724-728, when out.get('reused') print each conflict as 'conflict <n>' then 'question ids on record: <ids, comma-joined, or none>', and when not reused keep the positional print but use next(qids, '(no id)') so it can never raise; (c) the proof writes a ticket and a fresh record into a scratch commons the way test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py does (its _Workspace and fake reader), with one conflict whose question is already answered, calls run([ticket]) with that root, and asserts return code 0, the answered id in the output, and no exception. PROVES keys 1 and 2, one tooth each.",
+    "children": "none, because it is two hunks in cairn/devices/codemother/machines/outline_check/outline_check.py and one proof beside it",
+    "collision_check": "No collision. a3ac9282bdfa's reuse contract (no reader call, no record write, no new question) is untouched. Its docstring already says reuse ids are not matched to conflicts by position; this makes the printer obey that.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Done when cairn/devices/codemother/machines/outline_check/proofs/test_a_rerun_of_a_settled_check_prints_its_answered_conflict.py is green on main: red-first it fails with StopIteration on main's outline_check.py, and green after. test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py stays green. Wrong if a reuse with an answered conflict should re-run instead.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate; proved by the tester and fed back to origin on failure",
+    "missing_check": "Covered: a reused record with one answered conflict through run() (tooth 1); the reuse branch's qids carry the answered id (tooth 2); a fresh full run still prints conflict ids by position (the existing proofs stay green). Not covered on purpose: two ids for one conflict (answered then re-asked). The printer no longer pairs by position, so it cannot crash on that, but no tooth measures its wording.",
+    "node_class": "code-seam",
+    "questions": "none, because the orchestrator cast it on 2026-12-26 as a friction reducer and the reuse contract stands in ticket a3ac9282bdfa (CairnCommons/tickets/a3ac9282bdfa*)",
+    "task_or_ticket": "ticket",
+    "title": "a re-run of a settled outline check prints its answered conflict",
+    "watchme": "none, because the outline check's correctness is its proofs, beside it under cairn/devices/codemother/machines/outline_check/proofs/ (test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py and the new one this ticket writes)",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "run() pairs question ids with conflicts by position, but check()'s reuse path names ids in no order and leaves the answered ones out. Any settled re-run crashes. The fix carries all three id lists and stops pairing on a reuse."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "44f2b88e7f5c",
+  "skill": "sorted",
+  "title": "a re-run of a settled outline check prints its answered conflict",
+  "trace_id": "bac32e527e24",
+  "when": "2026-12-26T19:20:51.790203"
+}

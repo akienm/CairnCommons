@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Making --force the default would remove the reuse path and hide the bug, but it calls the reader every time, which is the cost a3ac9282bdfa removed. Patching only the printer with next(qids, '?') hides the dropped id. Adding the answered ids to qids and printing without positional pairing is the smallest change that keeps the record's ids visible.",
+      "hidden_assumption": "That a record's three id lists together match the conflicts plus open questions one-for-one. If one conflict's question was answered and re-asked, a list can hold two ids for it; the printer must not crash either way, which is why it stops pairing by position.",
+      "prior_art": "Grepped CairnCommons/tickets for StopIteration and next(qids): no ticket. a3ac9282bdfa introduced the reuse branch and its docstring already notes that the reuse ids are unordered; the full-run path (_open_what_stands, :579-636) already appends answered ids to qids, so the reuse path is the only one that drops them.",
+      "real_collision": "None. a3ac9282bdfa's reuse contract (no reader call, no record written, no new question) is kept. The BUILDME lanes read questions and standing(), not the printer, so their behaviour does not change."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when the new proof is green on main: run() over a reused record with one answered conflict prints 'conflict 1: <the answered id>' and returns 0, and test_a_stale_outline_check_is_rerun_and_a_fresh_one_reused.py stays green. Wrong intent if a reuse should instead re-run (--force semantics) whenever a conflict is answered.",
+    "from_idea": "none, because it was born of a live measurement, not an idea: on 2026-12-27 a re-run of `cairn outlinecheck 5df82631b2f6` over the fresh record CairnCommons/outline_checks/5df82631b2f6-20261227T000030.json (1 conflict, questions_already_answered [open-f4e40c2421ae]) raised StopIteration at cairn/devices/codemother/machines/outline_check/outline_check.py:726",
+    "how": "In check()'s reuse branch (outline_check.py:446-451), qids gain questions_already_answered, so a reuse names the same ids a full run would. The printer in run() (:724-728) stops pairing ids with conflicts by position on a reuse, because the docstring already says a reuse's ids are not matched by position. It prints each conflict, then the record's ids, and an id that runs out never raises. Exit code unchanged: 1 while questions_opened or questions_already_open is non-empty, else 0. One red-first proof in outline_check/proofs reuses a fresh record whose only conflict is answered, through run().",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7: a door that crashes on a settled re-run turns a clean answer into a traceback at a diagnostic surface. Law 1: the re-run is the cheap path (ticket a3ac9282bdfa's reuse), and it is the one that breaks, so a mind re-derives the answer by --force. Friction reducer: the orchestrator ranked it before the memory_sync bug.",
+    "what": "Re-running the outline check on a ticket whose fresh record holds an already-answered conflict prints that conflict with its question id and exits by the open questions, instead of raising StopIteration."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The outline check's reuse path drops questions_already_answered from qids, so every re-run of a ticket whose conflict was settled crashes in the printer, even though the record and the BUILDME lanes read clean."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "c03df585bd08",
+  "skill": "intent",
+  "title": "Re-running the outline check on a ticket whose fresh record holds an already-answered conflict prints that conflict with",
+  "trace_id": "d58e7b3e3b85",
+  "when": "2026-12-26T19:20:21.492333"
+}
