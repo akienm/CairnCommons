@@ -1,0 +1,64 @@
+{
+  "id": "acc06118727a",
+  "title": "a healed red ticket is retired only before its build starts",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "retire_healed retires an open tester red ticket only while it stands at TICKETME; one at BUILDME, PROVEME or FIXME is under build and keeps its voyage, while the dedup still counts every non-terminal red ticket as open.",
+  "why": "Measured 2026-12-27 on f0e7f3a6fe28: its fix landed at BUILDME (2666f2cbc), the proof sealed green, and reseal()'s _retire_a_heal moved f0e7 itself BUILDME -> SUPERSEDED (commons c663770b5); the PROVEME cross then refused 'no next step' and raised trouble ticket-unqueued-f0e7f3a6fe28-at-clearance. _open_red_tickets (red_tickets.py:610) skips only terminal cursors, so BUILDME/PROVEME/FIXME count as retirable.",
+  "traces_to": "Law 7: a build retired mid-voyage leaves no PROVEME, hollow or PROVED in its record. Law 8: a build reaches PROVED through the harbor.",
+  "how": "retire_healed in cairn/devices/tester/red_tickets.py skips tickets whose cursor is not TICKETME; _open_red_tickets keeps non-terminal for the dedup. A red-first proof over a scratch commons, one healed ticket per cursor.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a healed tester red ticket at BUILDME, PROVEME or FIXME is not retired by retire_healed, while the same case at TICKETME is",
+      "writes_to": [
+        "cairn/devices/tester/red_tickets.py",
+        "cairn/devices/tester/proofs/test_a_red_ticket_under_build_is_not_retired.py",
+        "cairn/devices/tester/validations/test_a_red_ticket_under_build_is_not_retired.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/red_tickets.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a red on a proof whose red ticket stands at BUILDME casts no second ticket: the dedup still counts it open",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_red_ticket_under_build_is_not_retired.py",
+        "cairn/devices/tester/validations/test_a_red_ticket_under_build_is_not_retired.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/red_tickets.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "_open_red_tickets and open_index keep their meaning",
+    "test_a_healed_red_ticket_retires_itself.py stays green"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/red_tickets.py",
+      "cairn/devices/tester/proofs/test_a_red_ticket_under_build_is_not_retired.py",
+      "cairn/devices/tester/validations/test_a_red_ticket_under_build_is_not_retired.json"
+    ],
+    "out": [
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-27",
+      "saw": "f0e7f3a6fe28 moved BUILDME -> SUPERSEDED by the tester at its own fix's green seal; the PROVEME cross refused 'no next step'",
+      "how": "commons c663770b5 and the ticket's log.jsonl gate dialog at 09:48:35"
+    },
+    {
+      "when": "2026-12-27",
+      "saw": "25 open tester red tickets, all at TICKETME",
+      "how": "red_tickets._open_red_tickets over the live store, cursor via parse_workflow"
+    }
+  ]
+}
