@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Assumed: (1) git 2.53.0 exits 0 when an autostash pop conflicts. Measured n=1 in scratch repos (UU, kept stash@{0}: autostash, EXIT=0). (2) The signals are unmerged paths (git diff --name-only --diff-filter=U) and an autostash count that grew across the pull. Asus has 85 old autostash entries, so the count is compared before and after, never against zero. (3) Marker detection keys on a line starting '<<<<<<< ' or '>>>>>>> '. On akiendelllinux, 2 committed memory files already hold such lines, both autostash residue ('Updated upstream' / 'Stashed changes'), so nothing legitimate does. Measured 2026-12-26.",
+    "builder_check": "A builder needs: (a) a helper _autostash_count() = number of lines in `git stash list` containing 'autostash'; (b) _unmerged() = git diff --name-only --diff-filter=U, split; (c) _marked(paths) = the paths among `git status --porcelain` changes whose text has a line starting '<<<<<<< ' or '>>>>>>> '; (d) pull(): count before, pull, then if _unmerged() or the count grew, print 'CC MEMORY SYNC: the pull's autostash did not re-apply cleanly in <CLONE>: unmerged <files>; the local edits are kept in <stash ref>; resolve by hand' to stderr and return 0 without pushing; (e) push(): before add -A, if _unmerged() or _marked(), print 'CC MEMORY SYNC: not committing, conflict markers in <files>' and return 0. The proof copies memory_sync.py's functions by importing the module with CLONE pointed at a scratch clone (module global CLONE, as __main__ sets it), builds upstream + two clones as the msync measurement did, and captures stderr. PROVES keys 1-3.",
+    "children": "none, because it is cairn/devices/cc/scripts/memory_sync.py and one proof beside it under cairn/devices/cc/proofs/",
+    "collision_check": "No collision. Pull and push still return 0: a session always opens and a Stop never blocks, as the docstring requires. memory_link.py's hook registration is untouched, so no settings change is needed.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Done when cairn/devices/cc/proofs/test_a_conflicted_memory_pull_is_said_and_never_committed.py is green on main: red-first it fails on main's memory_sync.py (silent pull, markers committed), and green after. Wrong if Akien wants the sync to resolve conflicts itself.",
+    "gates_bound": "code-seam: BUILDME entry gate, PROVEME build gate, PROVED exit gate; proved by the tester and fed back to origin on failure",
+    "missing_check": "Covered: the conflicted pull is loud and names the file (tooth 1); push() commits nothing over unmerged paths or marker lines (tooth 2); a clean pull and a clean push stay silent and still commit (tooth 3). Not covered on purpose: repairing markers already committed (asus's 18 layers, this box's 2 files) and dropping the kept stashes. Those are hand repairs, kept outside the script.",
+    "node_class": "code-seam",
+    "questions": "none, because the orchestrator cast it on 2026-12-26 under Law 7 in /home/akien/dev/src/cairn/CLAUDE.md, and resolution policy stays out of scope (detect and refuse only)",
+    "task_or_ticket": "ticket",
+    "title": "a conflicted memory pull is said aloud and its markers are never committed",
+    "watchme": "none, because the loud line itself is the watch: it prints at every SessionStart and Stop on every box running cairn/devices/cc/scripts/memory_sync.py, and the proof beside it under cairn/devices/cc/proofs/ covers its correctness",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "tree",
+      "text": "Autostash conflict markers are already committed in this box's memory clone too (2 files), not only on asus. The sync has been corrupting memory silently on every box with concurrent writers."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "72daf1cf71b7",
+  "skill": "sorted",
+  "title": "a conflicted memory pull is said aloud and its markers are never committed",
+  "trace_id": "756ebdcd97dc",
+  "when": "2026-12-26T19:22:37.442363"
+}

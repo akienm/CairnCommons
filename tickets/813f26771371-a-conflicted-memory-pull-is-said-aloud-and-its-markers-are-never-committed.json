@@ -1,0 +1,85 @@
+{
+  "id": "813f26771371",
+  "title": "a conflicted memory pull is said aloud and its markers are never committed",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "CC's memory sync notices when a pull's autostash pop conflicts, says so loudly at the session's surface, and never commits conflict markers.",
+  "why": "Measured 2026-12-26: `git pull -q --rebase --autostash` exits 0 when the autostash pop conflicts (git 2.53.0), leaving UU paths with markers and a kept autostash. memory_sync.py:25 treats exit 0 as clean, so its loud branch never runs, and the Stop hook's push() then runs `add -A` and commits the markers. Akienasus holds 18 nested marker layers, a UU MEMORY.md and 85 kept autostash entries (orchestrator's report). akiendelllinux has 2 committed memory files with autostash markers.",
+  "traces_to": "Law 7: errors are loud at diagnostic surfaces and permanent in records of truth; a silent conflict commits corruption into CC's memory record. Law 3: the docstring's 'said loudly' claim was never measured against autostash.",
+  "how": "pull(): count autostash stash entries before and after the pull; after it, if any unmerged path stands or the count grew, print a CC MEMORY SYNC line to stderr naming the unmerged files, the kept stash and the clone, and return 0 without pushing. push(): before add -A, if any unmerged path stands or a changed file holds a line starting '<<<<<<< ' or '>>>>>>> ', print a CC MEMORY SYNC line naming them and return 0 without committing. Nothing is resolved, dropped or popped. Red-first proof over scratch git repos.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a pull whose autostash pop conflicts prints a CC MEMORY SYNC line to stderr naming the unmerged file and the kept stash, pushes nothing, and returns 0",
+      "writes_to": [
+        "cairn/devices/cc/scripts/memory_sync.py",
+        "cairn/devices/cc/proofs/test_a_conflicted_memory_pull_is_said_and_never_committed.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/memory_sync.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "push() over unmerged paths or a changed file holding a conflict-marker line commits nothing, says which files, and returns 0",
+      "writes_to": [
+        "cairn/devices/cc/scripts/memory_sync.py",
+        "cairn/devices/cc/proofs/test_a_conflicted_memory_pull_is_said_and_never_committed.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/memory_sync.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a clean pull and a clean push stay silent on stderr, and the clean push still commits its change",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_a_conflicted_memory_pull_is_said_and_never_committed.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/scripts/memory_sync.py"
+      ],
+      "after": [
+        1,
+        2
+      ]
+    }
+  ],
+  "constraints": [
+    "pull() and push() always return 0: a session always opens and a Stop never blocks",
+    "the autostash count is compared before and after the pull, never against zero (asus keeps 85 old entries)",
+    "nothing resolves, drops or pops a stash; repairing markers already committed is a hand repair outside this ticket",
+    "the proof uses scratch git repos only and never touches ~/dev/src/cc-memory"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/scripts/memory_sync.py",
+      "cairn/devices/cc/proofs/test_a_conflicted_memory_pull_is_said_and_never_committed.py"
+    ],
+    "out": [
+      "cairn/devices/cc/scripts/memory_link.py",
+      "every other component",
+      ".claude/settings.json"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-26",
+      "saw": "git pull -q --rebase --autostash over a local edit that conflicts with upstream: EXIT=0, `UU M.md` with markers, `stash@{0}: autostash` kept",
+      "how": "scratch repos under /tmp/claude-1000/s/566862833287/scratchpad/msync (up.git, clones a and c), git 2.53.0 on akiendelllinux"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "akienasus memory clone: 18 nested marker layers, UU MEMORY.md, 85 kept autostash entries",
+      "how": "orchestrator's report from akienasus, relayed 2026-12-26"
+    },
+    {
+      "when": "2026-12-26",
+      "saw": "akiendelllinux memory clone: pgrep-poller-waits-on-itself.md and dont-ask-him-to-adjudicate-cc-mechanisms.md each hold one committed '<<<<<<< Updated upstream' ... '>>>>>>> Stashed changes' block; 0 kept autostash, 0 unmerged now",
+      "how": "grep -rcE '^(<<<<<<<|>>>>>>>) ' over ~/dev/src/cc-memory; git stash list; git diff --diff-filter=U"
+    }
+  ]
+}

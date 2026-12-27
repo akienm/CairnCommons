@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Dropping --autostash and committing before pulling would leave nothing to pop, so this conflict class could not happen. But then a rebase conflict leaves the clone mid-rebase at SessionStart, and the existing abort path handles that loud case already. A union merge driver for MEMORY.md would avoid the conflict but silently interleave two edits of one index line. Detect-and-refuse is the smallest change that stops the corruption; resolving belongs to a separate decision.",
+      "hidden_assumption": "That git keeps exiting 0 on a conflicted autostash pop. If a later git exits non-zero, the existing abort path runs `rebase --abort` with no rebase in progress, harmless, and the new checks still run. Also assumed: a conflict-marker line at line start never appears legitimately in a memory file; memory files are prose and none holds one today (to be measured at build).",
+      "prior_art": "Grepped CairnCommons/tickets for memory_sync and autostash: bce45318b2e0 (detach flags) and a0291e45630f (a proof reads memory_sync's source) touch the script, neither its pull outcome. The script's docstring already promises loud on a failed rebase; the gap is autostash's exit 0.",
+      "real_collision": "None. The 'never block a session' rule (pull returns 0) is kept: loud, not blocking. Cleaning asus's existing 18 layers and 85 stashes is not this ticket; it is a host repair asus or the orchestrator does by hand."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when a scratch clone whose local edit conflicts with upstream gets a loud pull line naming the file, push() then commits nothing and says why, and a clean pull and a clean push stay silent and behave as before. Wrong intent if Akien wants the sync to resolve memory conflicts itself (e.g. union-merge MEMORY.md) and not just refuse.",
+    "from_idea": "none, because it was born of a live measurement, not an idea: the orchestrator reported 18 nested conflict-marker layers, an unmerged (UU) MEMORY.md and 85 kept autostash entries in akienasus's memory clone on 2026-12-26, and on akiendelllinux the same day `git pull -q --rebase --autostash` over a conflicting local edit exited 0 with UU and a kept stash (scratch repos under /tmp/claude-1000/s/566862833287/scratchpad/msync, upstream /tmp/claude-1000/s/566862833287/scratchpad/msync/up.git, git 2.53.0); the script is cairn/devices/cc/scripts/memory_sync.py",
+    "how": "pull() in cairn/devices/cc/scripts/memory_sync.py counts the autostash entries before and after the pull and reads the unmerged paths (git diff --name-only --diff-filter=U). If either moved, it prints a CC MEMORY SYNC line to stderr naming the unmerged files, the kept stash and the clone, and skips the push of what is ahead. push() refuses to commit while unmerged paths stand or while a changed file holds a conflict-marker line ('<<<<<<< ', '>>>>>>> ' at line start), and says so with the same loud line. It never resolves, drops or pops anything. Both still exit 0, so a session always opens and a Stop never blocks. A red-first proof drives both over scratch repos built like the msync measurement.",
+    "shape": "new track",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7: errors are loud at diagnostic surfaces and permanent in records of truth. A conflicted pop that exits 0 is silent, and push() then commits the markers into the memory record, layer on layer (18 on asus). Law 3: the docstring's claim that a pull that cannot rebase cleanly is said loudly was never measured against autostash, and it is false there.",
+    "what": "CC's memory sync notices when a pull's autostash pop conflicts, says so loudly, and never commits conflict markers."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "`git pull --rebase --autostash` exits 0 when the autostash pop conflicts (measured, git 2.53.0), so memory_sync's 'loud on failure' branch never runs, and the Stop hook's `add -A` then commits the conflict markers. That is how asus got 18 nested layers."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "c652943b8ee1",
+  "skill": "intent",
+  "title": "CC's memory sync notices when a pull's autostash pop conflicts, says so loudly, and never commits conflict markers.",
+  "trace_id": "0219fe2b80b7",
+  "when": "2026-12-26T19:22:09.163405"
+}
