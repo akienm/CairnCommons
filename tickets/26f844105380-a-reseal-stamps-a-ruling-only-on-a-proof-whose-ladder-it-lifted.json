@@ -1,0 +1,67 @@
+{
+  "id": "26f844105380",
+  "title": "a reseal stamps a ruling only on a proof whose ladder it lifted",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A green reseal reports rung 4 and stamps reseal_ruling only on a proof whose bytes moved past an open ladder's bound, where the ruling lifted the gate; every other green under the same ruling reseals at its own rung with no ruling stamped.",
+  "why": "Measured 2026-12-27 on 1515f3b2ee29's land 6ef51a7d1: CAIRN_RESEAL_RULING=1515f3b2ee29 was admitted, and the reseal printed 'RESEAL (rung 4)' on four proofs and stamped reseal_ruling 1515f3b2ee29 on all four validations. git show 6ef51a7d1^ shows no reseal_ladder open on any of them, so rung 4 gated nothing: three proofs' bytes never moved, and the fourth (1515's own) moved with no ladder to bound it. A validation is a record of truth (Law 7), and rung-4 use will be audited from these stamps.",
+  "traces_to": "Law 7: a reseal_ruling on a proof the ruling never gated is a false record of truth. Law 3: rung-4 use is measured from these stamps.",
+  "how": "reseal.py reseal() green branch: lifted = bool(ruling_id and ladder and ladder.get('proof_sha256') and ladder['proof_sha256'] != now_hash), the condition rung4_refusal tests before it consults a ruling. Stamp evidence['reseal_ruling'] and report rung 4 and result['ruling'] only when lifted; else rung 2 when a ladder closed, else rung 1, with ruling None. carry_ladder's green path takes the same condition. A new proof, red first against today's reseal.py.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a green reseal with a ruling set over a proof with no open ladder, or one whose bytes did not move past it, lands at rung 1 or 2 with no reseal_ruling in its seal and ruling None in its result",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_a_ruling_is_stamped_only_where_it_lifted_rung_4.py",
+        "cairn/devices/tester/validations/test_a_ruling_is_stamped_only_where_it_lifted_rung_4.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a green reseal under an admitted ruling over an open ladder whose bound the proof's bytes moved past lands at rung 4 with reseal_ruling stamped",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_ruling_is_stamped_only_where_it_lifted_rung_4.py",
+        "cairn/devices/tester/validations/test_a_ruling_is_stamped_only_where_it_lifted_rung_4.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the predicate is rung4_refusal's own condition, not a second one",
+    "test_reseal_door.py and test_the_sealer_merges_each_platforms_verdict.py stay green",
+    "the ruling's admission (cli.py landing_ruling, 'not carried') is unchanged"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/proofs/test_a_ruling_is_stamped_only_where_it_lifted_rung_4.py",
+      "cairn/devices/tester/validations/test_a_ruling_is_stamped_only_where_it_lifted_rung_4.json"
+    ],
+    "out": [
+      "every other component",
+      "cairn/devices/tester/cli.py",
+      "cairn/devices/tester/hooks/pre-commit"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-27",
+      "saw": "four 'RESEAL ... (rung 4)' lines and four validations carrying reseal_ruling 1515f3b2ee29, three of them on proofs whose bytes did not move",
+      "how": "the land output of 6ef51a7d1 and each validation's last seal evidence"
+    },
+    {
+      "when": "2026-12-27",
+      "saw": "no reseal_ladder on the standing seal of any of the four proofs before the land",
+      "how": "git show 6ef51a7d1^:<validation> | evidence.reseal_ladder"
+    }
+  ]
+}
