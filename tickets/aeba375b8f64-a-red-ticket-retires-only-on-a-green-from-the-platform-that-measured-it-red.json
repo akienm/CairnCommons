@@ -5,11 +5,11 @@
   "intention": "retire_healed supersedes a tester red ticket only when the seal holds a green for the platform the red was measured on; a ticket whose red platform is not on record is not retired.",
   "why": "Measured 2026-12-27: retire_healed superseded f6ec4176bad3 (commons 02e1fec83) on test_the_beat_calls_nothing's Linux green of 13:37:48, but its red was measured on Windows (akienlivingroom, record C:/automation/local/cairn/...), and the Windows fix (b141a8a27) is not on main. The red-ticket record now says a red is healed that no platform measuring it red has re-measured: a false green that a peer leans on (Law 8).",
   "traces_to": "Law 8 / Law 9 — nothing is green until measured; a hollow green is worse than a red. Outline 9.4.2.3.7.5 (reds don't get lost).",
-  "how": "_cast stamps the OS family the red ran on (measured_on: the red record's evidence.platform, else platform.system().lower()) onto the ticket. healed() reads it (a legacy ticket without the stamp derives it from its measured[].how record path: a drive-letter path is windows; underivable is not retired) and requires the seal's evidence.platforms[measured_on].verdict == green, naming the platform in its why when it is not.",
+  "how": "_cast stamps the OS family the red ran on (the red record's evidence.platform, else platform.system().lower()) into the ticket's measured entry (measured[0].platform; a top-level key is not a plan, state or log field, measured 2026-12-27 when the first land's reseal could not run). healed() reads it (a legacy ticket without the stamp derives it from its measured[].how record path: a drive-letter path is windows; underivable is not retired) and requires the seal's evidence.platforms[<that platform>].verdict == green, naming the platform in its why when it is not.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "a ticket cast from a red measured on windows carries measured_on 'windows'; one cast from a linux red carries 'linux'",
+      "claim": "a ticket cast from a red measured on windows carries measured[0].platform 'windows'; one cast from a linux red carries 'linux'; each cast doc passes the cast door's field and shape checks",
       "writes_to": [
         "cairn/devices/tester/red_tickets.py",
         "cairn/devices/tester/proofs/test_a_red_ticket_retires_only_on_its_platform_green.py",
@@ -37,7 +37,7 @@
     },
     {
       "n": 3,
-      "claim": "a legacy ticket with no measured_on derives windows from a C:/ record path in measured[].how and is held as in 2; a ticket whose platform cannot be derived is not retired, its why saying the red's platform is not on record",
+      "claim": "a legacy ticket with no stamped platform derives windows from a C:/ record path in measured[].how and is held as in 2; a ticket whose platform cannot be derived is not retired, its why saying the red's platform is not on record",
       "writes_to": [
         "cairn/devices/tester/red_tickets.py",
         "cairn/devices/tester/proofs/test_a_red_ticket_retires_only_on_its_platform_green.py",
@@ -71,6 +71,11 @@
       "when": "2026-12-27",
       "saw": "f6ec4176bad3 superseded_by test_the_beat_calls_nothing.json@2026-12-27T13:37:48; that seal's evidence.platforms is {linux: green} only; the ticket's measured[].how names record C:/automation/local/cairn/...; main's validation never held a windows entry (HEAD~ records carry no platforms field), so the sealer overwrote nothing",
       "how": "git show of the validation at HEAD, e13e43a9f~1, f2b16be0b (origin/f6ec-beat-windows-tooth); commons git log of f6ec4176bad3; red_tickets.healed (cairn/devices/tester/red_tickets.py:580) checks verdict, standing, cast time and named teeth, never platform"
+    },
+    {
+      "when": "2026-12-27",
+      "saw": "known consequence (orchestrator ACCEPT at rung 4): 774 of 1151 latest seals carry no evidence.platforms; a --retire-healed sweep over a pre-platforms seal holds until reseal. The normal path (fresh seal -> retire_healed from reseal) is unaffected: a fresh seal writes platforms.",
+      "how": "counted the latest record of every cairn/**/validations/*.json and skills/**/validations/*.json for evidence.platforms vs neither, on main at 90a23dac2"
     }
   ]
 }
