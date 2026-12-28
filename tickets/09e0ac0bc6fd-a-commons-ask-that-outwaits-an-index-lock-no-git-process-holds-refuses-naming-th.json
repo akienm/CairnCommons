@@ -1,0 +1,66 @@
+{
+  "id": "09e0ac0bc6fd",
+  "title": "a commons ask that outwaits an index.lock no git process holds refuses naming the lock and its age, and never strands silently or removes it",
+  "owning_intention": "cairn/devices/codemother/machines/commons/intention+why.json",
+  "intention": "When codemother's commons machine meets an index.lock that outlasts its bounded wait and no git process is alive to hold it, the ask refuses loudly, naming the lock's path and age and that no git process holds it; it never strands silently and never removes the lock.",
+  "why": "Measured 2026-12-28: a holderless index.lock in the house commons, mtime 13:00:24 MST, stranded 1baf6ab62b2c's PROVEME crossing until cc_0 repaired it by hand (fd784999a, 31d03b218, b99e2bd82). Same shape before in c709647fa594 and ea6e465680a3: n=3. A bounded wait (40c5ec473f7a) cannot clear a lock with no holder, and 40c5 puts stale-lock handling out of its bounds; split here on the orchestrator's ruling.",
+  "traces_to": "Law 7 — errors are loud at diagnostic surfaces: a stranding whose refusal does not say the lock is orphaned is silent. Law 6 — the lock is not the machine's to remove.",
+  "how": "After 40c5ec473f7a lands, in cairn/devices/codemother/machines/commons/gate.py at the point its wait expires on index.lock: read the lock's age (now minus mtime, whole seconds) and scan /proc for a git process whose cwd or -C argument is the repo. With none, refuse with the gate's refusal shape plus the lock path, its age and 'no git process holds it'; with one, refuse as 40c5 does. Never delete or move the lock. Red-first proof plants a lock no process holds in a scratch commons.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "an ask that outwaits an index.lock no git process holds refuses, naming the lock path, its age in seconds and that no git process holds it; nothing lands and the lock is still on disk",
+      "writes_to": [
+        "cairn/devices/codemother/machines/commons/gate.py",
+        "cairn/devices/codemother/machines/commons/proofs/test_a_lock_no_git_process_holds_is_named_with_its_age.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/commons/gate.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "an index.lock a live git process holds past the wait is not called holderless in the refusal",
+      "writes_to": [
+        "cairn/devices/codemother/machines/commons/proofs/test_a_lock_no_git_process_holds_is_named_with_its_age.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/commons/gate.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the machine never removes or moves index.lock (kept from 40c5ec473f7a); clearing it is a hand's act",
+    "build after 40c5ec473f7a lands, on the same gate.py",
+    "where the process scan cannot run (no /proc), the refusal says the holder is unknown, never holderless",
+    "proofs run only through bin/cairn test --exec, in a scratch commons"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/commons/gate.py",
+      "cairn/devices/codemother/machines/commons/proofs/test_a_lock_no_git_process_holds_is_named_with_its_age.py"
+    ],
+    "out": [
+      "the bounded wait itself (ticket 40c5ec473f7a)",
+      "clearance and the build gate (ticket 135aee4f457e)",
+      "finding or fixing the lock's writer",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "saw": "house commons .git/index.lock mtime 13:00:24.47 MST, no git process holding it; it stranded 1baf6ab62b2c's PROVEME crossing; cc_0 repaired by hand at fd784999a, 31d03b218, b99e2bd82; no lock at 13:23:03. Writer unknown. Hypotheses, neither shown to reach the house commons: (i) akienasus_cc_0's inspect-wire scratch codemothers, pids 2338900 and 2340843, ended at the harness's teardown during 7c0a proof runs 12:58:15-13:10:07; (ii) the orchestrator's build_inspector trail-sieve drive, killed at 180 s about 13:00.",
+      "how": "ls -l --time-style=full-iso on the lock, git log and reflog of the house commons on akiendelllinux, the 7c0a run's output file, the orchestrator's and cc_0's reports"
+    },
+    {
+      "when": "2026-12-28",
+      "saw": "two earlier holderless strandings of the same shape, repaired by hand",
+      "how": "CairnCommons/tickets/c709647fa594-sail-s-clearance-wait-outlasts-a-measured-clearance-and-a-wait-that-still-runs-o.json and CairnCommons/tickets/ea6e465680a3-the-base-shim-proof-leaves-no-scratch-process-behind-it.json, per the orchestrator's count"
+    }
+  ]
+}
