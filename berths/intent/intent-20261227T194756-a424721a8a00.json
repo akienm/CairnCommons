@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered returning the stale list (a dict) from commit_crossing_records: it changes a published return used by four callers in three components (codemother clearance, cc sail, the ticket machine itself), so RULE 1 would need three tickets. Considered making the hook write STALE to the terminal directly (/dev/tty): it would bypass any caller that is not on a tty, including a peer session's Bash, and the reseal hook is tester's. Re-emitting on the caller's stderr is one component and reaches every caller's diagnostic surface as it is.",
+      "hidden_assumption": "That the hook's STALE lines arrive in the captured stdout or stderr of the git commit subprocess: git runs pre-commit with the caller's stdio, which here is the capture pipe, so both streams are read. That a STALE line starts with whitespace then STALE (cli.py _print_stale prints '  STALE   <proof>  (...)'); the match strips leading whitespace.",
+      "prior_art": "Grepped CairnCommons/tickets for commit_crossing_records: 79875eb17ac2 (the function), 2955a4a316d3, 7c4138f7fa33, 810fb2fc4a15, c140dfc35d09, 7ba0135fc1ac, db1475029939, 73b68bf50b28 and others; none carries the hook's output back. 420b962c6080 (PROVED) prints STALE in the hook (cairn/devices/tester/cli.py _print_stale) and is not wrong; its line is just captured here.",
+      "real_collision": "None exclusive: 79875eb17ac2 owns the commit step and stays path-limited; the reseal hook still never blocks (it exits 0). Distinction recorded: this does not judge or re-run anything; it relays text the hook already printed."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when a crossing commit in a scratch repo whose pre-commit hook prints a STALE line shows that line on the calling process's stderr, a hook printing no STALE line adds none, and the return is still the new HEAD. Wrong intent if the next stale-on-crossing seal still surfaces only at a later PROVED with the crossing's caller having printed nothing.",
+    "from_idea": "none, because born of the orchestrator's instruction (cross-session 2026-12-27 19:4x) after the measurement that 25dc86ca3, a crossing commit, left cairn/tools/base/proofs/test_the_standing_corpus_parses.py stale and no STALE line reached anyone; the swallowing call is cairn/machines/ticket/ticket.py:105",
+    "how": "In cairn/machines/ticket/ticket.py commit_crossing_records, after a successful git commit, pick the lines of the captured stdout and stderr whose first word is STALE and write each to sys.stderr prefixed 'crossing records:'. The return stays the commit hash (str | None), so the four callers (Ticket.passed, Ticket.failed, sail.py, clearance.py) are unchanged. A scratch-repo proof installs a pre-commit hook that prints a STALE line and reads the caller's stderr.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (errors are loud at diagnostic surfaces): 420b962c6080 made a land name the seals it leaves stale, and a crossing land is a land; Law 3 (the stale seal surfaced two tickets later, at 3ba20f30a585's PROVED, instead of at the land that caused it).",
+    "what": "A crossing's records commit hands every STALE line its pre-commit reseal printed back to the caller, on the caller's stderr, instead of discarding the hook's output on success."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Measured 2026-12-27: 420b's proofs_left_stale over 25dc86ca3's staged validation_store records names test_the_standing_corpus_parses.py, so the STALE line was computed and then thrown away by commit_crossing_records' captured git call; the red surfaced six hours later at 3ba2's PROVED."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "e074f32fe170",
+  "skill": "intent",
+  "title": "A crossing's records commit hands every STALE line its pre-commit reseal printed back to the caller, on the caller's std",
+  "trace_id": "f54d25e38174",
+  "when": "2026-12-27T19:47:56.121844"
+}

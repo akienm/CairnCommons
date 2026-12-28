@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Two assumptions stand and both are read on disk. (1) git runs the pre-commit hook with the commit's own stdio, so the reseal's print() lands in the subprocess.run capture of commit_crossing_records (cairn/machines/ticket/ticket.py:105); the fix reads both captured streams, so which stream the hook uses does not matter. (2) A STALE line is printed by cairn/devices/tester/cli.py _print_stale as two spaces, STALE, three spaces, the proof path; the match is on the first whitespace-split word being STALE, so an indent change does not break it. No other assumption is load-bearing.",
+    "builder_check": "A Haiku builder needs: (a) the exact file and function: cairn/machines/ticket/ticket.py commit_crossing_records, after `done = git(\"commit\", ...)` succeeds and before `return git(\"rev-parse\", \"HEAD\")...`; (b) the match: `[l for l in (done.stdout + \"\\n\" + done.stderr).splitlines() if l.split()[:1] == [\"STALE\"]]`; (c) the emission: `print(f\"crossing records: {l.strip()}\", file=sys.stderr)` per line, sys imported at function or module top; (d) how the proof gets a hook: `git init` a tmp dir, write .git/hooks/pre-commit as a bash script that echoes the line and exits 0, chmod +x, set user.name/user.email locally, write a history.json and state.json, call commit_crossing_records with them, capture stderr with capsys or contextlib.redirect_stderr; (e) the proof file name and PROVES keys 1..3 under b8a2d32421ee. The ticket carries all five.",
+    "children": "none, because the change is one function in one component (cairn/machines/ticket/ticket.py) with one proof; base's stale-maker is 077f8de19262's",
+    "collision_check": "Over the whys: 79875eb17ac2 (the commit step, why: crossings sat as uncommitted dirt) is kept whole, path-limited, same return. 420b962c6080 (why: name the stale seal on the land that caused it) is served, not changed: its line is computed today and dropped here. 077f8de19262 (why: base's corpus seal should stop expiring on data) is a sibling, not a collision: it removes one stale-maker, this makes every stale-maker loud. The tester hook's never-block rule stands: nothing here refuses a commit. No exclusive-and-terminal collision.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: in a scratch git repo with a pre-commit hook that prints '  STALE   x/proofs/test_x.py  (not re-run; ...)', commit_crossing_records writes that line to the calling process's stderr and returns the new HEAD; with a hook that prints only 'reseal: 3 unchanged', the caller's stderr carries no STALE line. Horizon: the next crossing that stales another component's green seal shows the STALE line in the cross's own output, read on the next such crossing (any crossing while test_the_standing_corpus_parses.py still SCANS **/history.json, ticket 077f8de19262).",
+    "gates_bound": "code-seam's gates: a red-first proof cairn/machines/ticket/proofs/test_a_crossing_commit_hands_back_its_stale_lines.py sealed by the tester (verdict and seal from the same hand, code), a hollow build that reds its teeth, and feedback to origin on failure (FIXME).",
+    "missing_check": "Checked each outcome against the code. The failure path (returncode != 0) already raises CrossingCommitError carrying stdout+stderr, so a STALE line on a failed commit is already in the raised message; only success swallows. The no-commit paths (nothing staged, not a work tree) run no hook, so nothing is lost there. Callers print nothing from the commit today, so stderr is the one surface every caller (a peer's Bash, cairn codemother cross, sail) already shows.",
+    "node_class": "code-seam",
+    "questions": "none, because the one design choice (stderr relay vs a changed return of cairn/machines/ticket/ticket.py commit_crossing_records) is CC's hypothesis under outline 0.6.1: a changed return touches four callers in three components (RULE 1)",
+    "task_or_ticket": "ticket",
+    "title": "a crossing's records commit hands its reseal's STALE lines to the caller",
+    "watchme": "none, because the recurrence is already watched by the STALE line cairn/devices/tester/cli.py prints (_print_stale, ticket 420b962c6080), which this relays; the proof is the whole of the relay's correctness",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Measured 2026-12-27: 25dc86ca3 (a crossing commit) staled base's corpus seal and 420b's STALE line for it was printed into commit_crossing_records' capture and dropped; it surfaced at 3ba2's PROVED six hours later."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "da5aa1652cea",
+  "skill": "sorted",
+  "title": "a crossing's records commit hands its reseal's STALE lines to the caller",
+  "trace_id": "8a1831a87886",
+  "when": "2026-12-27T19:48:38.722850"
+}
