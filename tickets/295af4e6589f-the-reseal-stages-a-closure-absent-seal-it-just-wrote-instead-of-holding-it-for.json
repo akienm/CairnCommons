@@ -1,0 +1,60 @@
+{
+  "id": "295af4e6589f",
+  "title": "the reseal stages a closure-absent seal it just wrote instead of holding it for its own write",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "The pre-commit reseal stages every seal it just wrote whose closure carries nothing the commit lacks, including a seal that records no closure: a seal this same hook run wrote is not dirt that holds another seal, or itself, at the stage, exactly as c51bda971407 already rules for the pre-run hold.",
+  "why": "Measured 2026-12-28: five leftover commits since 12-25 (a19416bf0, 8c54a03ba, 9f3d2346a, f96f6dbea, 9eba97262) each carry the two cc rung-1 reseals the commit's own hook rewrote and did not stage. Both seals carry fingerprint_closure_absent, so stage_clean_seals asks dirty_against_index over the whole component root cairn/devices/cc/, and the seal's own fresh write lies under it, so it is always held. 17 seals across 10 components are closure-absent in the house tree today. 357c402172ca (PROVED) claimed the hook leaves nothing it rewrote unstaged; this is the path it missed.",
+  "traces_to": "Law 8 and Law 5: the commit carries the seals that certify it, so the repo is the state of the machine.",
+  "how": "In stage_clean_seals (cairn/devices/tester/reseal.py), derive the set of validation paths this run wrote from its own results (outcome resealed, sealed, red, unchanged) and drop those from each seal's dirty list before deciding to hold; any other dirty or untracked file under the closure or the component root still holds. Red-first proof in a scratch repo with the hook installed.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a commit whose hook reseals a proof sealed with no closure stages that seal: after the commit git status shows its validation clean and the committed seal is the one the hook wrote",
+      "writes_to": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/proofs/test_a_closure_absent_seal_is_staged_by_its_own_hook.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py",
+        "cairn/devices/tester/cli.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the same closure-absent seal is still held when an unrelated source file under its component root carries an unstaged change, and the hook's HELD line names that file",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_closure_absent_seal_is_staged_by_its_own_hook.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/reseal.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the exemption covers only validations written by this hook run, never a validation dirty before the run",
+    "stage_clean_seals and the pre-run hold keep one predicate (dirty_against_index); the exemption is applied the same way at both callers",
+    "proofs run only through bin/cairn test --exec, never a bare python3"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/reseal.py",
+      "cairn/devices/tester/proofs/test_a_closure_absent_seal_is_staged_by_its_own_hook.py"
+    ],
+    "out": [
+      "cairn/devices/cc and every proof whose evidence drifts (the pid drift is the trigger, not the cause)",
+      "cairn/devices/tester/device.py closure recording",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "saw": "the two cc seals test_a_launch_moves_off_a_held_instance and test_superclaude_memory_scope carry fingerprint_closure_absent and were rewritten by the hook and left unstaged in 5 commits since 12-25; 17 seals in 10 components are closure-absent",
+      "how": "git log -- cairn/devices/cc/validations/<both>.json on akiendelllinux; last-row evidence keys read with json; reseal.py stage_clean_seals 1519-1572 and dirty_against_index 1451-1472 read at 9eba97262"
+    }
+  ]
+}

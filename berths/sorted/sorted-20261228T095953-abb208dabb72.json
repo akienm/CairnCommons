@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: (1) a validation file is never part of any proof's source fingerprint, so a seal written by this run cannot make another seal's bytes false. Standing: closure_of lists source the proof loaded; validations/*.json are records, read by the tester, not imported by proofs. (2) The two cc leftovers are held by stage_clean_seals and not by something else: both last seals carry fingerprint_closure_absent (measured), dirty_against_index falls back to the component root (reseal.py:1458), and the run's own validation write sits under that root. This is read from code, n=2 commits; the red-first proof makes it a measurement.",
+    "builder_check": "A builder needs: (a) where the run's written set is: reseal() keeps `written` (reseal.py:1406, 1440) but cli.py:379 calls stage_clean_seals(outcome['results']) without it, so derive it inside stage_clean_seals from the results' own validation paths (outcome in resealed/sealed/red/unchanged) rather than threading a new argument; (b) compare on repo-relative posix paths, the form dirty_against_index returns; (c) existing neighbour proofs to keep green: test_reseal_stages_clean_seals.py, test_a_path_limited_commit_leaves_clean_what_its_hook_staged.py, test_a_killed_reseal_leaves_nothing_unstaged.py; (d) a closure-absent seal in a fixture is made by a proof whose run reports no closure, or by writing evidence with fingerprint_closure_absent and no fingerprint_closure; (e) run proofs only through bin/cairn test --exec, never bare.",
+    "children": "none, because the change is one predicate in cairn/devices/tester/reseal.py stage_clean_seals",
+    "collision_check": "357c402172ca (PROVED) says the hook stages what it wrote: this completes that claim for the closure-absent path, no collision. c51bda971407 (PROVED) made the same exemption for the pre-run hold: this mirrors it at the post-run stage so 'the hold and the stage cannot disagree' (dirty_against_index's docstring) holds again. Law 8's reason for the hold (no seal over bytes the commit lacks) is unchanged because seals are not fingerprinted bytes.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Outcome 1's tooth: in a scratch repo with the hook installed, commit a change to a component whose proof seals closure-absent; after the commit, git status shows that proof's validation clean and committed. Hollow (exemption removed): it reads modified. Outcome 2: the same with an unrelated unstaged source file under the component root still holds the seal. Horizon: 3 consecutive cc land commits with no leftover cc rung-1 reseal commit.",
+    "gates_bound": "code-seam: proof gate = red-first proof under cairn/devices/tester/proofs/ sealed by the tester (bin/cairn test --seal), hollow reading at PROVEME, verdict at PROVED; failure feeds back to the ticket (Laws 3 + 8).",
+    "missing_check": "The exemption is scoped to validation files written by THIS hook run (the results list), not every dirty validations/*.json: a sibling seal left dirty by an earlier run still holds, as c51bda971407 kept for the pre-run hold. The journal file is staged separately and is outside component roots. Nothing else asserted wrapped.",
+    "node_class": "code-seam",
+    "questions": "none, because every choice is answered by the PROVED neighbours c51bda971407 and 357c402172ca in CairnCommons/tickets/",
+    "task_or_ticket": "ticket",
+    "title": "the reseal stages a closure-absent seal it just wrote instead of holding it for its own write",
+    "watchme": "none, because its proof cairn/devices/tester/proofs/test_a_closure_absent_seal_is_staged_by_its_own_hook.py is the whole of its correctness, and the field symptom is visible in git log -- cairn/devices/cc/validations",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The pre-run hold and the post-run stage share dirty_against_index precisely so they cannot disagree, yet c51bda971407 put its exemption at the caller (reseal ~983), so the two drifted apart again; the fix should keep the exemption equally visible at both callers."
+    },
+    {
+      "stratum": "code",
+      "text": "Every leftover commit since 12-25 (a19416bf0, 8c54a03ba, 9f3d2346a, f96f6dbea, 9eba97262) is this one path."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "b2c6c18c8d69",
+  "skill": "sorted",
+  "title": "the reseal stages a closure-absent seal it just wrote instead of holding it for its own write",
+  "trace_id": "5b79b534f589",
+  "when": "2026-12-28T09:59:53.648151"
+}
