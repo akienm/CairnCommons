@@ -5,11 +5,11 @@
   "intention": "An asker of codemother's inspect waits through the queue without spending its time limit, and the limit is counted from the moment she starts the judge.",
   "why": "Codemother runs inspect asks one at a time. On 2026-12-28 a hollow's ask timed out at 300 s while she was busy with one that took 5.5 minutes, so the hollow stopped over work that had, by inference, not begun. The limit was meant to bound a judge, and it bounds the queue as well, so the busier the fleet, the more good runs it stops.",
   "traces_to": "Outline 9.4.2.3.7.7: a gate asked while busy queues the ask, never refuses it. Law 7: a wait is not reported as a failure.",
-  "how": "After a1d22642d660, in cairn/tools/inspect_wire/inspect_wire.py, ask for a receipt (receipt: true), then read the replies to the ask's id: queued keeps waiting, started begins the 300 s, and the answer ends it. While queued, a silence longer than a bound still refuses, so a dead codemother stays loud; codemother's presence is what it checks, not a longer clock. Put the wait in one function here, and have _ask_once in cairn/tools/base/transitions.py, which today sends its own request with its own 300 s, call it.",
+  "how": "Builds before a1d22642d660, which makes codemother send receipts. In cairn/tools/inspect_wire/inspect_wire.py, send the ask under an id minted here (request takes envelope_id), then handle what comes back: a body with queued: true stops the clock and keeps reading replies to that id; started: true starts the 300 s again from zero; anything else is the answer. With no receipt the clock runs from the ask, as today, so nothing changes until codemother sends one. While queued, a codemother who is no longer present on the bus refuses the ask, so a dead one stays loud. Put the wait in one function here, and have _ask_once in cairn/tools/base/transitions.py, which today sends its own request with its own 300 s, call it.",
   "outcomes": [
     {
       "n": 1,
-      "claim": "with a short limit, an ask that waits in the queue longer than the limit and then runs quickly is answered, through a launched codemother",
+      "claim": "over a scratch bus, where a scripted codemother says queued, waits longer than the limit, says started and then answers, ask returns the answer; with no receipt, a late answer is refused at the limit as today",
       "writes_to": [
         "cairn/tools/inspect_wire/inspect_wire.py",
         "cairn/tools/inspect_wire/proofs/test_an_ask_is_not_charged_for_its_wait_in_the_queue.py",
@@ -23,7 +23,7 @@
     },
     {
       "n": 2,
-      "claim": "a judge that runs past the limit once started is refused by name, and an ask to a codemother who has died while it was queued is refused, not left waiting",
+      "claim": "a judge that runs past the limit after started is refused by name, and an ask whose codemother leaves the bus while it is queued is refused, not left waiting",
       "writes_to": [
         "cairn/tools/inspect_wire/inspect_wire.py",
         "cairn/tools/inspect_wire/proofs/test_an_ask_is_not_charged_for_its_wait_in_the_queue.py",
@@ -53,7 +53,7 @@
     }
   ],
   "constraints": [
-    "builds after a1d22642d660 is PROVED",
+    "builds before a1d22642d660: a receipt reaching an asker that cannot read it would be taken for a refusal",
     "the 300 s limit is not raised",
     "one function holds the wait for both callers",
     "a dead codemother is still refused loudly"
@@ -66,7 +66,7 @@
       "cairn/tools/inspect_wire/validations/test_an_ask_is_not_charged_for_its_wait_in_the_queue.json"
     ],
     "out": [
-      "cairn/devices/codemother/shim.py (ticket a1d22642d660)",
+      "cairn/devices/codemother/shim.py (ticket a1d22642d660, built after this one)",
       "the bus's request()",
       "every other component"
     ]

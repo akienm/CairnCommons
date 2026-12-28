@@ -1,11 +1,11 @@
 {
   "id": "a1d22642d660",
-  "title": "codemother runs an inspect ask on its own worker and tells an asker who wants to know that it is queued",
+  "title": "codemother runs an inspect ask on its own worker and tells every asker she queues that it is queued",
   "owning_intention": "cairn/devices/codemother/intention+why.json",
-  "intention": "Codemother hands an inspect ask to a worker of its own and returns at once, so a judge that runs for minutes never holds up her other verbs, and an asker who asks for a receipt is told when the ask is queued and when it starts.",
+  "intention": "Codemother hands an inspect ask to a worker of its own and returns at once, so a judge that runs for minutes never holds up her other verbs, and every asker whose ask has to wait is told that it is queued and, later, that it has started.",
   "why": "On 2026-12-28 codemother served one inspect ask for about 5.5 minutes, and a hollow's inspect ask sent at 15:36:47 timed out at 300 s. chart, verdict, clearance and commons asks each moved to a worker of their own after the same failure (e4714e460e32, 7c4138f7fa33); inspect is the verb left running in the handler. An asker also cannot tell waiting from running, because nothing answers until the end.",
   "traces_to": "Outline 9.4.2.3.7.7: a gate asked while busy queues the ask, answers that it is queued, and runs it when it frees.",
-  "how": "In cairn/devices/codemother/shim.py, _handle_inspect puts the envelope on one first-in-first-out queue with one daemon worker, the pattern cairn/devices/codemother/machines/clearance/gate.py already uses (_enqueue, _settle, _reply), and returns None. The worker runs today's body unchanged and posts today's answer dict to the asker by reply_to. A judge off the list, or arguments that do not rebuild, are still refused at once. When the ask's body carries receipt: true, she also posts {queued: true, ahead: n} at once and {started: true} when the worker takes it, each by reply_to and each marked so it cannot be read as the answer. An ask without receipt gets one reply, as today, so today's callers do not change.",
+  "how": "Builds after aa57c8333d97, which teaches both askers to read past a receipt. In cairn/devices/codemother/shim.py, _handle_inspect puts the envelope on one first-in-first-out queue with one daemon worker, the pattern cairn/devices/codemother/machines/clearance/gate.py already uses (_enqueue, _settle, _reply), and returns None. The worker runs today's body unchanged and posts today's answer dict to the asker by reply_to. A judge off the list, or arguments that do not rebuild, are still refused at once. When an ask arrives while another is running or waiting, she posts a receipt to its asker at once, {queued: true, ahead: n}, and {started: true} when the worker takes it. Every such ask gets both; no asker has to ask for them. An ask that arrives when she is free starts at once and gets the answer alone. A receipt carries no accepted field, so an asker too old to know it refuses loudly and never reads it as an answer.",
   "outcomes": [
     {
       "n": 1,
@@ -23,7 +23,7 @@
     },
     {
       "n": 2,
-      "claim": "an ask without receipt gets exactly one reply, equal to today's answer, for an accepted judge, a judge that raises and a judge off the list",
+      "claim": "an ask that arrives when no inspect is running or waiting gets exactly one reply, equal to today's answer, for an accepted judge, a judge that raises and a judge off the list",
       "writes_to": [
         "cairn/devices/codemother/shim.py",
         "cairn/devices/codemother/proofs/test_a_slow_inspect_never_holds_her_lock.py",
@@ -40,14 +40,15 @@
     },
     {
       "n": 3,
-      "claim": "an ask with receipt: true that arrives behind another hears queued with the number ahead at once, started when its turn comes, and then the answer",
+      "claim": "an ask that arrives behind another, sent as every ask is, hears queued with the number ahead at once, started when its turn comes, and then the answer; and inspect_wire.ask, with a limit shorter than its wait, returns the judge's value",
       "writes_to": [
         "cairn/devices/codemother/shim.py",
         "cairn/devices/codemother/proofs/test_a_slow_inspect_never_holds_her_lock.py",
         "cairn/devices/codemother/validations/test_a_slow_inspect_never_holds_her_lock.json"
       ],
       "reads": [
-        "cairn/devices/codemother/shim.py"
+        "cairn/devices/codemother/shim.py",
+        "cairn/tools/inspect_wire/inspect_wire.py"
       ],
       "after": [
         1
@@ -58,7 +59,9 @@
     "one inspect ask runs at a time, in arrival order",
     "a judge that asks codemother for another judge must not wait on itself",
     "the answer dict does not change",
-    "every failure in the worker is answered to its asker; the worker lives on"
+    "every failure in the worker is answered to its asker; the worker lives on",
+    "builds after aa57c8333d97 is PROVED and on the boxes that ask her",
+    "every ask that waits is receipted; the receipt is never optional (outline 9.4.2.3.7.7, 19.8)"
   ],
   "bounds": {
     "in": [
