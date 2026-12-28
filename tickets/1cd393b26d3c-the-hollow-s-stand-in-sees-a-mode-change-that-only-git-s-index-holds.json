@@ -1,0 +1,75 @@
+{
+  "id": "1cd393b26d3c",
+  "title": "the hollow's stand-in sees a mode change that only git's index holds",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "The mode-only proof's stand-in reads the mode from git's index, so it sees a mode change on a filesystem that holds no exec bit.",
+  "why": "The stand-in compares the exec bit on disk, and Windows holds none, so a build that changes only a file's mode is invisible to it there. The mode-only proof read green on Windows only because the hollow rewrote line endings, the bug 7c0a7bc40e90 fixes; with that fix the proof reads red on Windows although the hollow reverts the mode correctly.",
+  "traces_to": "Law 8 (a proof a hollow build could not pass) and Law 9 (the red is fixed, not explained away).",
+  "how": "In StandIn._same (cairn/devices/tester/stand_in.py), after the bytes and disk exec-bit comparisons, compare the mode each side's git index holds for the file, and call the two different when both indexes hold it and the modes differ. The disk comparison stays: the stand-in's own proof uses plain folders no index holds. The index is asked from the file's own folder, so a ../CairnCommons name reaches its own repo. Red-first proof: a scratch repo and worktree where only `git update-index --chmod` changed one file. The stand-in's own proof sets b.py's exec bit with os.chmod, which Windows does not hold; its fixture becomes a git repo and sets the mode in the index as well as on disk.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a tooth reds when only the index mode of a file it names differs from the fixture repo's, bytes and disk mode the same, and test_the_hollow_reverts_a_mode_only_build is green on Windows and on Linux",
+      "writes_to": [
+        "cairn/devices/tester/stand_in.py",
+        "cairn/devices/tester/proofs/test_the_stand_in_reads_a_mode_change_from_the_index.py",
+        "cairn/devices/tester/validations/test_the_stand_in_reads_a_mode_change_from_the_index.json",
+        "cairn/devices/tester/validations/test_the_hollow_reverts_a_mode_only_build.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/stand_in.py",
+        "cairn/devices/tester/proofs/test_the_hollow_reverts_a_mode_only_build.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a tooth whose files are unchanged stays green, a file no index holds is still compared by bytes and disk exec bit, and the stand-in's own proof is green on Windows and on Linux",
+      "writes_to": [
+        "cairn/devices/tester/stand_in.py",
+        "cairn/devices/tester/proofs/test_the_stand_in_reads_a_mode_change_from_the_index.py",
+        "cairn/devices/tester/validations/test_the_stand_in_reads_a_mode_change_from_the_index.json",
+        "cairn/devices/tester/proofs/test_the_stand_in_runner_reds_a_tooth_whose_file_is_reverted.py",
+        "cairn/devices/tester/validations/test_the_stand_in_runner_reds_a_tooth_whose_file_is_reverted.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/stand_in.py",
+        "cairn/devices/tester/proofs/test_the_stand_in_runner_reds_a_tooth_whose_file_is_reverted.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "builds after 7c0a7bc40e90 is PROVED",
+    "the disk exec-bit comparison stays, beside the index one: proofs hand the stand-in plain folders with no git",
+    "the red tooth changes the index mode only, so it is red on Linux as well as Windows before the build",
+    "a tooth for the disk exec bit alone reads unmeasured, not green, on a host whose filesystem holds none",
+    "every proof that uses the stand-in runs on Linux before the land",
+    "a Linux box lands it: a tester commit from Windows reseals about 154 proofs at about two minutes each"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/stand_in.py",
+      "cairn/devices/tester/proofs/test_the_stand_in_reads_a_mode_change_from_the_index.py",
+      "cairn/devices/tester/proofs/test_the_stand_in_runner_reds_a_tooth_whose_file_is_reverted.py",
+      "cairn/devices/tester/validations/test_the_stand_in_reads_a_mode_change_from_the_index.json",
+      "cairn/devices/tester/validations/test_the_stand_in_runner_reds_a_tooth_whose_file_is_reverted.json",
+      "cairn/devices/tester/validations/test_the_hollow_reverts_a_mode_only_build.json"
+    ],
+    "out": [
+      "cairn/devices/tester/hollow.py (ticket 7c0a7bc40e90)",
+      "the teeth of cairn/devices/tester/proofs/test_the_hollow_reverts_a_mode_only_build.py",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "platform": "windows",
+      "saw": "With 7c0a7bc40e90's patch, test_the_hollow_reverts_a_mode_only_build passes 1 of 3 teeth in 3 of 3 runs; without it, 3 of 3 teeth in one run. _revert run directly on a mode-only change: old and patched code both set the index mode 100755 -> 100644, and the disk mode reads 0o666 after either; under core.autocrlf=true only the old code also rewrote the bytes (LF over CRLF), and that was all the stand-in could see. Under autocrlf=false the two behave the same. The stand-in's own proof is also red here, 3 of 4 teeth, at its exec-bit step. A prototype of this how (not landed) turned the mode-only proof green, kept 4 other hollow proofs green (one run each), and left the stand-in's own proof red, so its fixture needs the change too. NOT MEASURED: Linux; the stand-in's other users.",
+      "how": "bin/cairn test unsealed in a worktree at a8ce1e693 on akienlivingroom, with and without the patch, and a direct _revert probe over both versions of hollow.py"
+    }
+  ]
+}
