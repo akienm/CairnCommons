@@ -1,0 +1,59 @@
+{
+  "id": "40c5ec473f7a",
+  "title": "a commons commit that meets another git process's index.lock waits for it, and never strands the records of an act it already decided",
+  "owning_intention": "cairn/devices/codemother/machines/commons/intention+why.json",
+  "intention": "Codemother's commons machine waits a bounded time for an index.lock another git process holds before it calls an ask's add or commit failed, so a decided act's records land with it; a lock that outlasts the wait still refuses as today.",
+  "why": "Measured 2026-12-28: c709647fa594's PROVED close at 10:24:37 was refused because the commons machine's commit met .git/index.lock ('File exists'), held by a git process outside its FIFO; the certificate of a decided crossing stood untracked until a commit-only ask landed it at 4dd69000e. n=2 strandings in three days (12-26 ea6e was a stale lock, a different mechanism).",
+  "traces_to": "Law 7 — records of truth are permanent; a decided crossing's certificate must land with the decision.",
+  "how": "In CommonsGate._run (gate.py ~292), wrap the git add and git commit in a retry: when _git's RuntimeError names index.lock and <root>/.git/index.lock exists, poll every 0.25 s up to a module constant LOCK_WAIT_S (30 s) and retry; past the wait, fail as today so the put-back (14f41609818f) runs unchanged. Red-first proof in the fixture world of test_an_ask_is_judged_whole_before_any_write_lands.py, a thread removing the lock after a delay.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "an ask whose commit meets an index.lock released within the wait lands as one commit and leaves the commons clean",
+      "writes_to": [
+        "cairn/devices/codemother/machines/commons/gate.py",
+        "cairn/devices/codemother/machines/commons/proofs/test_a_commit_waits_out_a_passing_index_lock.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/commons/gate.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "an index.lock held past the wait still refuses the ask, nothing lands, and the refusal names index.lock",
+      "writes_to": [
+        "cairn/devices/codemother/machines/commons/proofs/test_a_commit_waits_out_a_passing_index_lock.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/commons/gate.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the wait is bounded by a module constant the proof can shrink; a stale lock is never removed or moved by the machine",
+    "proofs run only through bin/cairn test --exec, in a scratch commons"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/commons/gate.py",
+      "cairn/devices/codemother/machines/commons/proofs/test_a_commit_waits_out_a_passing_index_lock.py"
+    ],
+    "out": [
+      "clearance",
+      "cast_ticket and transitions",
+      "stale-lock handling",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "saw": "clearance refused c709647fa594 at PROVED: codemother machines/commons/queueme ... fatal: Unable to create '/home/akien/dev/src/CairnCommons/.git/index.lock': File exists; the cert stood untracked, the lock gone at 10:27 with no holder",
+      "how": "close.sh output and git status in the house commons; commit-only ask landed the cert at 4dd69000e"
+    }
+  ]
+}

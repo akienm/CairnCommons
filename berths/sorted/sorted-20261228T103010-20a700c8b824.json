@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: (1) the 10:24:37 holder was a git process outside codemother's commons FIFO. Standing: the failed commit was the commons machine's own (message 'proved certifies c709647fa594 -> PROVED', Asked-by commons_client, gate.py:292), the next commons commit a50da4822 at 10:24:45 rode the same FIFO, and the lock was gone at 10:27 with no holder, so it was transient and held by a non-writer (git status refreshes the index under index.lock). (2) A bounded wait cannot hide a stale lock: past the wait the commit fails exactly as today.",
+    "builder_check": "A builder needs: (a) the commit site is _git(root, 'commit', ...) in CommonsGate._run, cairn/devices/codemother/machines/commons/gate.py ~292, preceded by _git(root, 'add', ...) which also takes index.lock; (b) _git raises RuntimeError carrying git's stderr, so 'index.lock' in the message is the signal; (c) the wait is a module constant (suggest 30 s, poll every 0.25 s while <root>/.git/index.lock exists), so the proof can shrink it; (d) the fixture world is the one test_an_ask_is_judged_whole_before_any_write_lands.py builds; (e) a thread in the proof removes the lock after a delay; (f) run proofs only through bin/cairn test --exec.",
+    "children": "none, because the change is one retry around the add and commit in cairn/devices/codemother/machines/commons/gate.py",
+    "collision_check": "7c4138f7fa33 (PROVED) serialises clearance's worker so a crossing's commit never holds codemother's lock: that is the bus-level lock, distinct from git's index.lock; no collision. 14f41609818f (PROVED) puts paths back on a failed commit: unchanged, it now runs only after the wait. The one-writer law (test_the_house_commons_has_one_writer.py) gains no writer.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Outcome 1's tooth: in a scratch commons, create .git/index.lock, ask the machine to commit, remove the lock after ~1 s; the ask lands as one commit and the tree is clean. Hollow (retry removed): it refuses with index.lock in the reason. Outcome 2: a lock held past the wait refuses, nothing landed, the refusal names index.lock. Horizon: no commons record stranded by a transient index.lock across the next 3 PROVED closes.",
+    "gates_bound": "code-seam: proof gate = red-first proof under cairn/devices/codemother/machines/commons/proofs/ sealed by the tester (bin/cairn test --seal), hollow reading at PROVEME, verdict at PROVED; failure feeds back to the ticket (Laws 3 + 8).",
+    "missing_check": "Out and named: a STALE lock with no live holder (12-26, ea6e) is not cured by waiting and stays a loud refusal; moving it aside is a hand's act. The put-back after a failed commit (14f41609818f) is unchanged. Only the commit step retries; git add is retried by the same rule since it takes the same lock.",
+    "node_class": "code-seam",
+    "questions": "none, because the wait's bound is CC's hypothesis carried in the ticket's constraints, and the one-component choice was set by the orchestrator against cairn/devices/codemother/machines/commons/gate.py",
+    "task_or_ticket": "ticket",
+    "title": "a commons commit that meets another git process's index.lock waits for it, and never strands the records of an act it already decided",
+    "watchme": "none, because its proof is the whole of its correctness, and a stranding shows at the gate it changes, cairn/devices/codemother/machines/commons/gate.py, as a refusal naming index.lock",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "n=2 strandings in three days, two mechanisms: 12-26 a stale lock (no holder), 12-28 a transient lock held by a git process outside the FIFO; only the second is this ticket."
+    },
+    {
+      "stratum": "tree",
+      "text": "The commit-only ask stages the journal on its own; naming .artifact-journal.jsonl in commits is refused ('has no journal line')."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "77acca78cd60",
+  "skill": "sorted",
+  "title": "a commons commit that meets another git process's index.lock waits for it, and never strands the records of an act it already decided",
+  "trace_id": "78ede40f7d32",
+  "when": "2026-12-28T10:30:10.769621"
+}
