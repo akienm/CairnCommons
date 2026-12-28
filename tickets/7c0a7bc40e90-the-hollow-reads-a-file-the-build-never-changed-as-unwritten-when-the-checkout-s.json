@@ -1,0 +1,84 @@
+{
+  "id": "7c0a7bc40e90",
+  "title": "the hollow reads a file the build never changed as unwritten when the checkout's line endings differ from git's",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "The hollow reads a file the build never changed as unwritten on every box, whatever line endings git gave the checkout.",
+  "why": "Measured 2026-12-28 on akienlivingroom (Windows): test_an_unchanged_move_reads_unwritten reds in every run that finished, \"an unchanged move read hollow\". It is the code and not the tooth: _revert compares the worktree's raw bytes with the anchor's blob, and with core.autocrlf=true, this box's git default, the checkout is CRLF and the blob LF, so an unchanged file reads as reverted and then as hollow. The tester cast no ticket for this red because 6f6e49b204b2, open at TICKETME, has the proof in bounds.in, so carried() counted it as covered; 6f6e49b204b2 only deletes the teeth that re-run a neighbour and does not fix this one.",
+  "traces_to": "Law 3 (nothing is known until measured) and Law 8 (a hollow reading must mean the proof misses the file).",
+  "how": "_revert in cairn/devices/tester/hollow.py calls a file unchanged when its raw worktree bytes equal the anchor's blob. Ask git instead: the worktree file's blob id after git's own line-ending conversion (git hash-object --path) against the anchor's blob id. Measured on Windows with core.autocrlf unset, true and false: the two ids match on an unchanged file in all three. The mode check stays beside it. A file git holds as CRLF was not measured; the builder checks it. The tooth and its fixture stay as written.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "in a checkout whose line endings differ from git's stored ones, a file unchanged since the anchor comes back from _revert as unchanged, and the hollow lists it as unwritten, not hollow",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_the_hollow_reads_an_unchanged_file_under_any_line_endings.py",
+        "cairn/devices/tester/validations/test_the_hollow_reads_an_unchanged_file_under_any_line_endings.json",
+        "cairn/devices/tester/validations/test_the_hollow_measures_the_repaired_build.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_the_hollow_measures_the_repaired_build.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "in the same checkout, a file the build did change still comes back as reverted, and its worktree file holds the anchor's content",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_the_hollow_reads_an_unchanged_file_under_any_line_endings.py",
+        "cairn/devices/tester/validations/test_the_hollow_reads_an_unchanged_file_under_any_line_endings.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the new proof sets core.autocrlf=true in its own scratch repo, so outcome 1's tooth reds before the fix on Linux and on Windows alike",
+    "test_an_unchanged_move_reads_unwritten and its fixture stay as written: pinning core.autocrlf there would turn the tooth green and leave the hollow misreading",
+    "the mode check in _revert stands: a build that changes only a file's mode still reads as reverted (ticket bfcb0d1cab45)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/hollow.py",
+      "cairn/devices/tester/proofs/test_the_hollow_measures_the_repaired_build.py",
+      "cairn/devices/tester/validations/test_the_hollow_measures_the_repaired_build.json",
+      "cairn/devices/tester/proofs/test_the_hollow_reads_an_unchanged_file_under_any_line_endings.py",
+      "cairn/devices/tester/validations/test_the_hollow_reads_an_unchanged_file_under_any_line_endings.json"
+    ],
+    "out": [
+      "every other component",
+      "the teeth of the same proof that re-run a neighbour (ticket 6f6e49b204b2)",
+      "the bytes _revert writes when it does revert",
+      "test_hollow_anchors_before_the_build_that_stands.py and its fixture pin (ticket 2c3ea22bc266)"
+    ]
+  },
+  "fixes": [
+    "cairn/devices/tester/proofs/test_the_hollow_measures_the_repaired_build.py"
+  ],
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "platform": "windows",
+      "saw": "cairn/devices/tester/proofs/test_the_hollow_measures_the_repaired_build.py ran red twice overnight, 1 of 5 teeth each time: test_an_unchanged_move_reads_unwritten, \"AssertionError: ('an unchanged move read hollow', ['new/mod.py'])\"; 220.69 s with other proofs running beside it, 142.25 s alone",
+      "how": "livingroom step 7, in scratch, logs written 00:30 and 01:14; keys red:cairn/devices/tester/proofs/test_the_hollow_measures_the_repaired_build.py::test_an_unchanged_move_reads_unwritten"
+    },
+    {
+      "when": "2026-12-28",
+      "platform": "windows",
+      "saw": "cairn/devices/tester/proofs/test_the_hollow_measures_the_repaired_build.py ran red alone in the house tree, the same 1 of 5 teeth with the same message, 155.50 s of teeth, 161 s in all; an earlier house run that overlapped other work timed out at the proof's own 240 s and gave no verdict",
+      "how": "livingroom step 7b, plain bin/cairn test at e576c7fbe, 10:18; keys red:cairn/devices/tester/proofs/test_the_hollow_measures_the_repaired_build.py::test_an_unchanged_move_reads_unwritten"
+    },
+    {
+      "when": "2026-12-28",
+      "platform": "windows",
+      "saw": "hollow._revert on a moved file unchanged since the anchor: core.autocrlf unset (box default true) or true, 40 CRLF lines in the worktree and 0 in the blob, returned 'reverted'; false, equal bytes, returned 'unchanged'. git hash-object --path matched the anchor's blob id in all three",
+      "how": "three scratch repos on akienlivingroom, _revert called directly, outside the proof"
+    }
+  ]
+}
