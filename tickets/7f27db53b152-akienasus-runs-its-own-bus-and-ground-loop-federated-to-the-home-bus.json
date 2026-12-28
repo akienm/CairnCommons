@@ -5,7 +5,7 @@
   "intention": "akienasus runs its own bus and ground loop, and its bus relays a request for a name it cannot hold to the home bus, so every device on akienasus talks only to its local bus (outline 5.5.3.8.1).",
   "why": "Measured 2026-12-28: akienasus has no bus of its own; its CAIRN_BUS_HOME points at akiendelllinux:7419. Outline 5.5.3.8.1 (each box runs a bus, a ground loop and the shims) and Akien's 10-28 'everybody is always just talking to the local bus' say otherwise. The cost showed up in ticket 267cdaed07d4: a system device for akienasus would run in the Dell's bus process and read the Dell's /var/run/reboot-required, so asus's own reboot flag reaches no one.",
   "traces_to": "Outline 5.5.3.8 and 5.5.3.8.1; CP6 (a box whose only bus is another box's goes deaf when the link drops).",
-  "how": "Stands on 85d2fe2a4b1d (pinned mutual TLS between boxes' buses on 7419, its outcomes Dell to yoga9i and tiny); this ticket does not redo that transport. Code: in cairn/devices/cairn/machines/bus/server.py, where hold_name raises LookupError 'no shim answers to <name>', a far bus whose house declares a home relays the request to the home bus over the pinned link and hands the reply back to the asker; a name it holds locally never leaves. Host part (the asus session, under the host-change convention): a cairn-bus user unit and the ground loop timer on akienasus, CAIRN_BUS_HOME removed there, the home named in the house declaration.",
+  "how": "Stands on 85d2fe2a4b1d (pinned mutual TLS between boxes' buses on 7419, its outcomes Dell to yoga9i and tiny); this ticket does not redo that transport. Code: in cairn/devices/cairn/machines/bus/server.py, where hold_name raises LookupError 'no shim answers to <name>', a far bus whose house declares a home relays the request to the home bus over the pinned link and hands the reply back to the asker; a name it holds locally never leaves. The relay runs both ways (outline 5.5.3.8: the buses talk to one another): the home bus, asked for a name a far bus has announced it holds, relays to that far bus the same way. Host part: the cairn-bus unit file and the ground loop timer on akienasus are put in place through Recovery (outline 6.6.3.1.1), never by hand; CAIRN_BUS_HOME is removed there and the home is named in the house declaration.",
   "outcomes": [
     {
       "n": 1,
@@ -30,13 +30,25 @@
       "after": [
         1
       ]
+    },
+    {
+      "n": 3,
+      "claim": "a request on the home bus to a name a far bus holds is relayed to that far bus and answered",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_box_bus_relays_to_the_home_bus.py"
+      ],
+      "reads": [],
+      "after": [
+        1
+      ]
     }
   ],
   "constraints": [
     "Not built until the orchestrator queues it (ruling 2026-12-28): cast after 267cdaed07d4.",
     "Transport is 85d2fe2a4b1d's pinned TLS; no new trust path, no pin admitted by CC.",
-    "Host changes on akienasus (unit, timer, env) are the asus session's, each logged to ~/.cairn/devices/recovery/0/host_changes.jsonl.",
-    "The relay runs one way, far to home; home to far waits on this one proving."
+    "Host changes on akienasus (the bus unit file, the ground loop timer) go through Recovery (outline 6.6.3.1.1); starting or stopping its own unit is the bus's. Each is also logged to ~/.cairn/devices/recovery/0/host_changes.jsonl.",
+    "The relay runs both ways (outline 5.5.3.8); a name each bus holds locally never leaves it."
   ],
   "bounds": {
     "in": [
