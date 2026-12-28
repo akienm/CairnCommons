@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "Proceed, after b361f46557df.",
+      "better_approach": "Having install-hook lay both hooks would be one call fewer, but the cairn repo's pre-commit is the tester's, so it never runs install-hook. A row per hook in the step that already does this is the smaller change.",
+      "hidden_assumption": "That a box runs cairn install after this lands. Landing the code changes no box; the hook arrives at that box's next install, and until then b6225d5c77ef, once built, is what names it. Also that install-title-hook knows its own older copy: it does so by the text 'artifact check-title', which b361f46557df must keep in the hook.",
+      "prior_art": "c140dfc35d09 (the installer lays both pre-commit hooks), cdac80129536 (the commit-msg hook and install-title-hook), b600a3247c3a (waiting: the install gate reads ensure_hooks), b6225d5c77ef (waiting: session open names a missing hook, and never installs). None lays commit-msg.",
+      "real_collision": "None. b600a3247c3a edits the same file's _checks, not ensure_hooks; whichever lands second rebases."
+    },
+    "exit": "routed_forward",
+    "falsifier": "After cairn install on a box with both repos, either repo has no commit-msg hook, or one whose bytes differ from the tracked source; or the step reads good while one is missing; or it overwrites a commit-msg that is not the artifact tool's.",
+    "from_idea": "none, because it is the rollout ticket b361f46557df names as its gap",
+    "how": "In cairn/devices/recovery/machines/installer/installer.py, ensure_hooks and _hook_fault know one hook per repo. Give them a row per (repo, hook): the two pre-commit rows as they are, and a commit-msg row for each repo whose source is cairn/tools/artifact/hooks/commit-msg and whose installer is `python -m cairn.tools.artifact install-title-hook <root>`, compared byte for byte as the commons pre-commit is. The step still writes no hook bytes itself, still offers in a dry run, and still reads RED where the installer refuses somebody else's hook. Builds after b361f46557df, which puts the house-writer check in that hook.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Outline 6.3.5 (a hook is a host change the installer lays) and Law 4 (a rule that matters is enforced by physics).",
+    "what": "cairn install lays the artifact tool's commit-msg hook in the cairn checkout and in CairnCommons, beside the pre-commit each already gets, and reads a box without it as not installed."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The commit-msg hook has been on main since cdac80129536 with no step that lays it, so whether a box has it depends on a hand."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "2a1461a6afd5",
+  "skill": "intent",
+  "title": "cairn install lays the artifact tool's commit-msg hook in the cairn checkout and in CairnCommons, beside the pre-commit",
+  "trace_id": "38ad1fe3eebb",
+  "when": "2026-12-28T16:21:10.193767"
+}
