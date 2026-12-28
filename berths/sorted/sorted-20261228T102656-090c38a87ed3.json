@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing and now measured: (1) BaseShim.on_pulse wires delivery on the first pulse and wiring announces the menu (cairn/tools/base/shim.py:650 -> _wire_delivery -> _announce_menu), so a pulse that holds the shim announces it with no change to the bus's op_pulse; (2) rack_ids lists system_rackmount (measured True 12-28); (3) the bus builds a device's shim from <device>/shim.py with obj(bus=bus), the first public BaseShim subclass in sorted dir(module) (bus_client._load_device_shim:192), so shim.py must expose exactly one public BaseShim subclass constructible with bus= alone; (4) under the tester's seal ~/.cairn is swapped, so ensure_bus and the child pulse.py reach the seal's own bus, never the live one.",
+    "builder_check": "A Haiku builder needs: (a) the exact pulse.py shape: copy cairn/devices/cairn/groundloop/pulse.py, device name system_rackmount; (b) the instance folder: cairn/devices/system_rackmount/0/bin/system_rackmount, an executable bash wrapper copied from cairn/devices/web_server/0/bin/web_server with SystemRackmountShim from cairn.devices.system_rackmount.rackmount; (c) the constructor: SystemRackmountShim.__init__(self, device=None, bus=None), building SystemRackmountDevice(bus=bus) when device is None, existing positional callers (dev, bus) unchanged; (d) shim.py holds only `from cairn.devices.system_rackmount.rackmount import SystemRackmountShim` plus a docstring, so the loader finds exactly one public BaseShim subclass. All four are in the ticket's how and outcomes.",
+    "children": "none, because the change is three files and one constructor default inside cairn/devices/system_rackmount/; akienasus's own bus is a sibling ticket owned by the cairn device, not a child",
+    "collision_check": "Outline 5.5.3.8.1 (every box runs its own bus) against measured akienasus (CAIRN_BUS_HOME at the Dell): a distinction, recorded as scope. This ticket wires instance 0 on the box whose bus is local; a host-qualified system_rackmount on the Dell's bus is ruled out (it would read the Dell's reboot-required); asus's own bus is a separate cairn-owned ticket (orchestrator ruling 12-28). Decision 12 (a pulse holds a shim cold) is kept: the announce comes from BaseShim's own first-pulse wiring. RULE 1 kept: the proof imports only published tools (pulse_entry, bus_client, rack, proof_coverage), never the cairn device.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Red-first proof cairn/devices/system_rackmount/proofs/test_the_system_device_runs_on_the_beat.py is red on main (no pulse.py, no instance 0, no shim.py: the pulse raises LookupError in the bus) and green after. Horizon: the next 06:00 cycle.json on this box lists system_rackmount in its roster, and with reboot-required standing the box posts reboot_pending into the cc mailcheck (Akien's acceptance test; the orchestrator watches). Wrong intent if the roster stays [] while stats shows the shim held and its announce carries sleep.",
+    "gates_bound": "code-seam: proof gate = red-first proof under cairn/devices/system_rackmount/proofs/ sealed by the tester (bin/cairn test --seal), hollow reading at PROVEME, verdict at PROVED; failure feeds back to the ticket (Laws 3 + 8).",
+    "missing_check": "My own earlier gap (d) was wrong and is retired: a pulse holds the shim cold but its first on_pulse wires and announces. What remains is three files and one constructor default, all inside system_rackmount. Not covered here, on purpose: akienasus has no bus of its own, which is a separate cairn-owned ticket cast after this one; and the 06:00 mint itself, which is the cairn device's and already reads token.roster.",
+    "node_class": "code-seam",
+    "questions": "none, because the one spec fork (asus) is settled by outline 5.5.3.8.1 at cairn/devices/cairn/requirements/05-cairn-device.md and the orchestrator's 12-28 ruling scopes it out",
+    "task_or_ticket": "ticket",
+    "title": "the system device runs on the ground loop's beat and joins the sleep rotation",
+    "watchme": "none, because its live acceptance is Akien's own test, watched by the orchestrator: the next 06:00 cycle at ~/.cairn/devices/cairn/0/machines/sleep_cycle/cycle.json lists system_rackmount and the box posts reboot_pending; the wiring itself is the whole of cairn/devices/system_rackmount/proofs/test_the_system_device_runs_on_the_beat.py",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "52c2 and 31c2 PROVED a reboot path no real box could reach: the device had no pulse.py, no instance folder, and no shim the bus could construct. Structure measured where behaviour was meant, again."
+    },
+    {
+      "stratum": "tree",
+      "text": "The red-first proof runs the real pulse.py against the sealed bus and reads the announced menu back, the way the 06:00 mint reads it."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "af0e58bd68ef",
+  "skill": "sorted",
+  "title": "the system device runs on the ground loop's beat and joins the sleep rotation",
+  "trace_id": "f8a184f56593",
+  "when": "2026-12-28T10:26:56.439670"
+}

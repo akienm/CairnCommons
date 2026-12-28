@@ -1,0 +1,79 @@
+{
+  "id": "267cdaed07d4",
+  "title": "the system device runs on the ground loop's beat and joins the sleep rotation",
+  "owning_intention": "cairn/devices/system_rackmount/intention+why.json",
+  "intention": "On the box whose bus is local, the ground loop's beat starts the system device's shim (instance 0), the shim announces its verb menu on its first pulse, so the 06:00 sleep rotation visits it and a box with reboot-required posts reboot_pending.",
+  "why": "Measured 2026-12-28: both akiendelllinux and akienasus carry /var/run/reboot-required (kernel 7.0.0-56, libc6, dbus) and no session was told. cycle.json reads roster [] closed_by 'nothing to visit' every morning since at least 12-24. The system device has never run live: no groundloop/pulse.py, no declared instance folder, and no shim.py the bus can construct with bus= alone, so the reboot path that 52c245af0adc and 31c2f45d714d proved in-process is unreachable on a real box.",
+  "traces_to": "Law 3 (nothing is known until measured: the reboot path was proved in-process, never live); outline 5.8.3.4 (the ground loop's pulse.py starts each device's shim) and 5.3.3 (sleep visits the devices whose menu carries sleep).",
+  "how": "Inside cairn/devices/system_rackmount/ only. (1) Declare instance 0: cairn/devices/system_rackmount/0/bin/system_rackmount, an executable bash wrapper copied from cairn/devices/web_server/0/bin/web_server, running cli_main(SystemRackmountShim, ...). (2) groundloop/pulse.py = cairn.tools.base.pulse_entry.main('system_rackmount'), the shape of cairn/devices/cairn/groundloop/pulse.py. (3) SystemRackmountShim.__init__(self, device=None, bus=None) builds SystemRackmountDevice(bus=bus) when no device is handed in; existing positional callers are unchanged. (4) shim.py holds only an import of SystemRackmountShim from rackmount.py, so bus_client._load_device_shim finds exactly one public BaseShim subclass and builds it with bus= alone. BaseShim.on_pulse already wires and announces on the first pulse (cairn/tools/base/shim.py:650), so no announce code is added.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "the ground loop's spawn list carries system_rackmount's groundloop/pulse.py, and that pulse names exactly the declared instance 0",
+      "writes_to": [
+        "cairn/devices/system_rackmount/groundloop/pulse.py",
+        "cairn/devices/system_rackmount/0/bin/system_rackmount",
+        "cairn/devices/system_rackmount/proofs/test_the_system_device_runs_on_the_beat.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/groundloop/pulse.py",
+        "cairn/tools/base/pulse_entry.py",
+        "cairn/devices/web_server/0/bin/web_server"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "one real run of that pulse.py on the run's own bus leaves system_rackmount held from this device's own shim.py, and its newest announced verb menu carries sleep",
+      "writes_to": [
+        "cairn/devices/system_rackmount/shim.py",
+        "cairn/devices/system_rackmount/rackmount.py",
+        "cairn/devices/system_rackmount/proofs/test_the_system_device_runs_on_the_beat.py"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/bus_client.py",
+        "cairn/tools/base/shim.py",
+        "cairn/devices/cairn/machines/sleep_cycle/token.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "Scope is instance 0 on the box whose bus is local (the Dell today). A host-qualified system_rackmount on the Dell's bus is ruled out: it would run in the Dell's bus process and read the Dell's /var/run/reboot-required, never asus's (orchestrator ruling 2026-12-28).",
+    "akienasus running its own bus and ground loop (outline 5.5.3.8.1) is a separate ticket owned by the cairn device, not built here.",
+    "No change to the bus's op_pulse: a pulse keeps holding a shim cold (decision 12); the announce comes from BaseShim's own first-pulse wiring.",
+    "The proof imports only published tools (pulse_entry, bus_client, rack, proof_coverage), never the cairn device (RULE 1)."
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/system_rackmount/groundloop/pulse.py",
+      "cairn/devices/system_rackmount/0/bin/system_rackmount",
+      "cairn/devices/system_rackmount/shim.py",
+      "cairn/devices/system_rackmount/rackmount.py",
+      "cairn/devices/system_rackmount/proofs/test_the_system_device_runs_on_the_beat.py"
+    ],
+    "out": [
+      "cairn/devices/cairn/ (the bus, the ground loop, the sleep mint)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "saw": "cycle.json roster [] closed_by 'nothing to visit' while /var/run/reboot-required stands (linux-image-7.0.0-56-generic, libc6)",
+      "how": "read ~/.cairn/devices/cairn/0/machines/sleep_cycle/cycle.json and /var/run/reboot-required.pkgs on akiendelllinux"
+    },
+    {
+      "when": "2026-12-28",
+      "saw": "no cairn/devices/system_rackmount/groundloop/, no numbered instance folder, no shim.py; SystemRackmountShim(device, bus) cannot be built by _load_device_shim's obj(bus=bus)",
+      "how": "ls of the device folder; read cairn/tools/bus_client/bus_client.py:192 and rackmount.py:703"
+    },
+    {
+      "when": "2026-12-28",
+      "saw": "rack_ids lists system_rackmount",
+      "how": "PYTHONPATH=. python3 -c 'from cairn.tools.rack.rack import rack_ids; print(rack_ids(None))'"
+    }
+  ]
+}
