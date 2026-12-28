@@ -5,7 +5,7 @@
   "intention": "The clearance gate's answer to a queued crossing carries, as 'stale', every STALE line the crossing's records commit relayed on stderr, so `cairn codemother cross` (which prints the whole reply) shows the asker the seals its crossing left stale.",
   "why": "Measured 2026-12-27 (b8a2d32421ee's measured field, CairnCommons f71b72236): the crossing's records commit runs on the gate's worker inside the bus process, whose stderr is ~/.cairn/logs/bus.log (readlink /proc/<bus pid>/fd/2), so b8a2's relay lands in a log no surface reads and the cross mouth prints only the reply dict.",
   "traces_to": "Law 7 (errors are loud at diagnostic surfaces) and Law 3; serves b8a2d32421ee's why (the warning reaches the one crossing) at the cross.",
-  "how": "In gate.py, around `new = ticket.passed(target, ...)`, swap sys.stderr for a tee that forwards every write to the saved stream and keeps each line whose stripped text starts with 'crossing records: STALE'; restore in finally. Add stale=[kept lines, the 'crossing records: ' prefix removed] to the crossed answer and to the after_crossing answer. A red-first proof reuses the scratch-world fixture of test_the_gate_crosses_with_the_askers_hand.py with clearance.clear patched to print the relay line.",
+  "how": "In gate.py, around `new = ticket.passed(target, ...)`, swap sys.stderr for a tee that forwards every write to the saved stream and keeps each line whose stripped text starts with 'crossing records: STALE' and that was written by the thread that entered ticket.passed (threading.get_ident() recorded at entry; the bus is a threaded server, so a write from any other thread is forwarded and never kept); restore in finally. Add stale=[kept lines, the 'crossing records: ' prefix removed] to the crossed answer and to the after_crossing answer. A red-first proof reuses the scratch-world fixture of test_the_gate_crosses_with_the_askers_hand.py with clearance.clear patched to print the relay line.",
   "outcomes": [
     {
       "n": 1,
@@ -45,12 +45,27 @@
       "after": [
         1
       ]
+    },
+    {
+      "n": 4,
+      "claim": "a STALE-shaped 'crossing records: STALE ...' line written on sys.stderr from another thread while the crossing runs does not reach this reply's stale and still reaches the original stderr: the tee keeps only writes from the thread that entered ticket.passed (threading.get_ident() taken at entry) and forwards every write",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_crossings_reply_carries_its_stale_lines.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py"
+      ],
+      "after": [
+        1
+      ]
     }
   ],
   "constraints": [
     "one component: cairn/devices/codemother/machines/clearance; cairn/machines/ticket/ticket.py, the cross mouth and cc's sail.py are not edited (RULE 1)",
     "the tee judges nothing and swallows nothing: every write reaches the saved stream",
-    "the proof runs in a scratch world, never the house tree; one tooth per outcome, red first; print_teeth_main footer"
+    "the proof runs in a scratch world, never the house tree; one tooth per outcome, red first; print_teeth_main footer",
+    "the tee keeps only writes from the crossing's own thread (threading.get_ident() at entry); every other thread's writes are forwarded untouched, so a concurrent ask's line can neither enter this reply nor be lost"
   ],
   "bounds": {
     "in": [
@@ -69,6 +84,11 @@
       "when": "2026-12-27",
       "saw": "the bus process (pid 1994282) holds fd 1 and 2 on ~/.cairn/logs/bus.log; the gate's deferred worker runs Ticket.passed -> commit_crossing_records in it; cairn/devices/codemother/0/bin/cross prints json.dumps of the reply only; gate.py's answers carry no stale lines",
       "how": "readlink /proc/1994282/fd/2; gate.py 30-40, 419-441; cat cairn/devices/codemother/0/bin/cross"
+    },
+    {
+      "when": "2026-12-27",
+      "saw": "the bus is a threaded server, so a global sys.stderr swap sees every thread's writes during the crossing: a concurrent ask's line could enter this reply (orchestrator's review of the cast, outcome 4 added)",
+      "how": "orchestrator review 2026-12-27 20:5x; gate.py docstring: one worker per process, but the bus serves requests on other threads"
     }
   ]
 }
