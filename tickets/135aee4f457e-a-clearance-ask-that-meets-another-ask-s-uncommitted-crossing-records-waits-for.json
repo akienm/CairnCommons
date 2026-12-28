@@ -1,0 +1,76 @@
+{
+  "id": "135aee4f457e",
+  "title": "a clearance ask that meets another ask's uncommitted crossing records waits for them to commit, and does not red the build gate over them",
+  "owning_intention": "cairn/devices/codemother/machines/clearance/intention+why.json",
+  "intention": "A clearance ask whose house trees are dirty only with clearance's own records from a previous ask, not yet committed by that ask's caller, waits a bounded time for the commit and then judges; any other dirt, or records that outlast the wait, refuse as today.",
+  "why": "Measured 2026-12-28: 267cdaed07d4's PROVED close at 12:29 was refused by working_tree_clean over cairn/devices/codemother/machines/clearance/history.json, state.json and .artifact-journal.jsonl. Those were 1baf6ab62b2c's crossing records, committed by its caller at 12:30:14 (2016f4724); the rerun at 12:30 closed clean. A gate queues and never refuses busy (Akien's standing rule), and the orchestrator is serialising clearance asks by hand until this lands.",
+  "traces_to": "Law 8 — nothing enters proven-space past a red gate, so the gate must measure the ask's own tree, not another ask's in-flight records.",
+  "how": "In clearance (clearance.py), before the ask runs the build gate: read git status over the repos working_tree_clean reads; when every dirty path is one of clearance's own record paths (its history_path, its state_path, .artifact-journal.jsonl), poll every 0.5 s up to a module constant RECORDS_WAIT_S (60 s) until they are clean, then run the gate as today. Any other dirty path skips the wait. Red-first proof in the fixture world of test_a_crossings_commit_never_holds_codemothers_lock.py, a thread committing the records after a delay.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "an ask whose trees hold only a previous ask's uncommitted clearance records, committed within the wait, crosses clean",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/clearance.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_crossing_waits_out_another_asks_uncommitted_records.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/clearance.py",
+        "cairn/tools/base/transitions.py",
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the same records left uncommitted past the wait still refuse the crossing, with working_tree_clean naming them",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_crossing_waits_out_another_asks_uncommitted_records.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/clearance.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "any dirty path that is not one of clearance's own records refuses at once, without waiting",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_crossing_waits_out_another_asks_uncommitted_records.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/clearance.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the wait is bounded by a module constant the proof can shrink; the gate never passes dirt, it only waits for it to go",
+    "the caller-side commit (sail.py cross, close.sh) and 7c4138f7fa33's lock shape are unchanged",
+    "proofs run only through bin/cairn test --exec, in a scratch house"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/clearance/clearance.py",
+      "cairn/devices/codemother/machines/clearance/proofs/test_a_crossing_waits_out_another_asks_uncommitted_records.py"
+    ],
+    "out": [
+      "cairn/tools/base/transitions.py",
+      "the build_inspector's working_tree_clean sieve",
+      "the commons machine and index.lock (ticket 40c5ec473f7a)",
+      "sail.py and close.sh",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "saw": "clearance refused 267cdaed07d4 at PROVED at 12:29: working_tree_clean dirty_count 3 in the house cairn repo (.artifact-journal.jsonl, clearance/history.json, clearance/state.json); 1baf6ab62b2c's 'crossing records' commit 2016f4724 landed those three paths at 12:30:14; the rerun at 12:30 crossed PROVED (709ad3e35)",
+      "how": "close.sh output, git status and git show --stat 2016f4724 in the house cairn repo on akiendelllinux"
+    }
+  ]
+}
