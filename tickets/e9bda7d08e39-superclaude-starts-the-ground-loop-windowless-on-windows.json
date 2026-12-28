@@ -5,11 +5,11 @@
   "intention": "On Windows, superclaude's fallback spawn of the ground loop runs it under the venv pythonw.exe, so the loop owns no console and nothing appears on the desktop.",
   "why": "Measured 2026-11-16 on akienlivingroom, the media box. Akien: \"something keeps popping up while were trying to watch videos. whatevr it is, make it stop\". The live loop was `python3 -m cairn.devices.cairn.machines.ground_loop` (pids 16556 and 10972) with a visible console; after CC stopped it the pop-ups stopped. The spawner is cairn/devices/cc/superclaude:683, `_sc_spawn_detached \"$_sc_loop_log\" python3 -m ...ground_loop`: DETACHED_PROCESS|CREATE_NO_WINDOW through python3, the pattern windowless_spawn.background_pythonw's docstring measured on akiendell 2026-11-13 to still own a conhost. The shim's fallback (cairn/tools/base/shim.py:237) and ground_loop/cli.py:123 already use background_pythonw(); superclaude is the one spawner that does not. Fields drafted by akienlivingroom_cc_0, 2026-11-17.",
   "traces_to": "CP4 (the box serves him: it is his media box); one spawner spelling (cairn/tools/windowless_spawn).",
-  "how": "On Windows, superclaude spawns the loop through the interpreter background_pythonw() resolves (the venv pythonw.exe beside the cairn venv's python): call the tool from the heredoc, or resolve the path the way the tool does. The Linux setsid branch is untouched.",
+  "how": "superclaude.py's main() spawns the ground loop as [py, -m cairn.devices.cairn.machines.ground_loop] through launch.service_spawn, with py = sys.executable (the venv python.exe on Windows). py becomes background_pythonw() from cairn.tools.windowless_spawn (superclaude.py already imports that module for windowless_kwargs): on Windows the venv pythonw.exe beside the caller's python, off Windows sys.executable itself, so the systemd and setsid argv are unchanged. service_spawn's detached branch is not touched. The web server spawn shares py and is started only on the cairn home.",
   "bounds": {
     "in": [
       "cairn/devices/cc/proofs/test_superclaude_spawns_the_loop_windowless.py",
-      "cairn/devices/cc/superclaude"
+      "cairn/devices/cc/superclaude.py"
     ],
     "out": [
       "every other component"
@@ -20,42 +20,56 @@
       "when": "2026-11-16",
       "saw": "a console window for `python3 -m ...ground_loop` (pids 16556/10972) during video playback; no pop-ups after the stop",
       "how": "Get-CimInstance Win32_Process command lines on akienlivingroom, then Stop-Process"
+    },
+    {
+      "when": "2026-12-27",
+      "saw": "the bash superclaude this ticket planned against is retired (a217f7bf9, ticket e179281f6eff); superclaude.py line 466 sets py = sys.executable and passes [py, -m ...ground_loop] to launch.service_spawn, whose Windows branch uses detached_kwargs; background_pythonw's docstring records that python.exe under DETACHED_PROCESS|CREATE_NO_WINDOW still owns a conhost.exe (akiendell 2026-11-13)",
+      "how": "grep -n 'sys.executable\\|_GROUND_LOOP\\|service_spawn' cairn/devices/cc/superclaude.py; read cairn/devices/system_rackmount/tools/launch/launch.py service_spawn and cairn/tools/windowless_spawn/windowless_spawn.py background_pythonw"
     }
   ],
   "outcomes": [
     {
       "n": 1,
-      "claim": "on Windows the process tree superclaude's fallback spawns holds no conhost.exe and no python.exe, only pythonw.exe",
+      "claim": "on Windows the ground loop superclaude.py spawns runs under the venv pythonw.exe: its argv[0] is pythonw.exe, so the process tree holds no conhost.exe and no python.exe",
       "writes_to": [
-        "cairn/devices/cc/superclaude",
+        "cairn/devices/cc/superclaude.py",
         "cairn/devices/cc/proofs/test_superclaude_spawns_the_loop_windowless.py"
       ],
-      "reads": [],
+      "reads": [
+        "cairn/devices/cc/superclaude.py",
+        "cairn/tools/windowless_spawn/windowless_spawn.py",
+        "cairn/devices/system_rackmount/tools/launch/launch.py"
+      ],
       "after": []
     },
     {
       "n": 2,
-      "claim": "the spawned loop still claims the singleton and its log lands in $_sc_loop_log",
+      "claim": "the spawned loop is still the ground_loop module under the cairn-ground-loop unit name, and its output lands in ~/.cairn/logs/ground_loop_nohup.log",
       "writes_to": [
-        "cairn/devices/cc/superclaude",
+        "cairn/devices/cc/superclaude.py",
         "cairn/devices/cc/proofs/test_superclaude_spawns_the_loop_windowless.py"
       ],
-      "reads": [],
+      "reads": [
+        "cairn/devices/cc/superclaude.py"
+      ],
       "after": []
     },
     {
       "n": 3,
-      "claim": "the Linux setsid branch is byte-identical",
+      "claim": "off Windows the ground loop's argv is byte-identical: argv[0] is sys.executable",
       "writes_to": [
-        "cairn/devices/cc/superclaude",
+        "cairn/devices/cc/superclaude.py",
         "cairn/devices/cc/proofs/test_superclaude_spawns_the_loop_windowless.py"
       ],
-      "reads": [],
+      "reads": [
+        "cairn/devices/cc/superclaude.py",
+        "cairn/tools/windowless_spawn/windowless_spawn.py"
+      ],
       "after": []
     }
   ],
   "constraints": [
-    "(migrated plan text, aa3e 11-14) the Windows branch of the ground-loop fallback spawns through the interpreter background_pythonw() resolves; the setsid branch is unchanged.",
-    "(migrated plan text, aa3e 11-14) the proof reads the spawn's argv on Windows (and on a Windows box the live tree), one tooth per clause."
+    "the ground loop's interpreter comes from background_pythonw(); launch.service_spawn and windowless_spawn are read, never written (RULE 1: one ticket per component)",
+    "the proof reads the spawn's argv through superclaude.py's seams (spawn injected) with os.name forced each way, one tooth per outcome; on a Windows box it may read the live tree, marked as such"
   ]
 }
