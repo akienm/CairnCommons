@@ -1,0 +1,74 @@
+{
+  "id": "1baf6ab62b2c",
+  "title": "a crossing's reply carries the STALE lines its records commit relayed",
+  "owning_intention": "cairn/devices/codemother/machines/clearance/intention+why.json",
+  "intention": "The clearance gate's answer to a queued crossing carries, as 'stale', every STALE line the crossing's records commit relayed on stderr, so `cairn codemother cross` (which prints the whole reply) shows the asker the seals its crossing left stale.",
+  "why": "Measured 2026-12-27 (b8a2d32421ee's measured field, CairnCommons f71b72236): the crossing's records commit runs on the gate's worker inside the bus process, whose stderr is ~/.cairn/logs/bus.log (readlink /proc/<bus pid>/fd/2), so b8a2's relay lands in a log no surface reads and the cross mouth prints only the reply dict.",
+  "traces_to": "Law 7 (errors are loud at diagnostic surfaces) and Law 3; serves b8a2d32421ee's why (the warning reaches the one crossing) at the cross.",
+  "how": "In gate.py, around `new = ticket.passed(target, ...)`, swap sys.stderr for a tee that forwards every write to the saved stream and keeps each line whose stripped text starts with 'crossing records: STALE'; restore in finally. Add stale=[kept lines, the 'crossing records: ' prefix removed] to the crossed answer and to the after_crossing answer. A red-first proof reuses the scratch-world fixture of test_the_gate_crosses_with_the_askers_hand.py with clearance.clear patched to print the relay line.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a crossing whose commit relays 'crossing records: STALE <proof> (...)' on stderr is answered with that line, prefix removed, in reply['stale']",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_crossings_reply_carries_its_stale_lines.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the relayed line still reaches the stderr that stood before the crossing (the tee forwards; bus.log keeps it), and sys.stderr is restored after the crossing, a raise included",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/gate.py",
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_crossings_reply_carries_its_stale_lines.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a crossing whose commit relays nothing is answered with stale == [] and its other reply keys unchanged",
+      "writes_to": [
+        "cairn/devices/codemother/machines/clearance/proofs/test_a_crossings_reply_carries_its_stale_lines.py"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/clearance/gate.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "one component: cairn/devices/codemother/machines/clearance; cairn/machines/ticket/ticket.py, the cross mouth and cc's sail.py are not edited (RULE 1)",
+    "the tee judges nothing and swallows nothing: every write reaches the saved stream",
+    "the proof runs in a scratch world, never the house tree; one tooth per outcome, red first; print_teeth_main footer"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/codemother/machines/clearance/gate.py",
+      "cairn/devices/codemother/machines/clearance/proofs/test_a_crossings_reply_carries_its_stale_lines.py"
+    ],
+    "out": [
+      "every other component",
+      "cairn/machines/ticket (b8a2's relay stands)",
+      "cairn/devices/cc/scripts/sail.py (prints only workflow; its own ticket if wanted)",
+      "clearance.py's FIXME-path commit at clearance.py:1281 (recorded gap)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-27",
+      "saw": "the bus process (pid 1994282) holds fd 1 and 2 on ~/.cairn/logs/bus.log; the gate's deferred worker runs Ticket.passed -> commit_crossing_records in it; cairn/devices/codemother/0/bin/cross prints json.dumps of the reply only; gate.py's answers carry no stale lines",
+      "how": "readlink /proc/1994282/fd/2; gate.py 30-40, 419-441; cat cairn/devices/codemother/0/bin/cross"
+    }
+  ]
+}

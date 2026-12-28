@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered changing commit_crossing_records (cairn/machines/ticket) to return the lines: its return (HEAD sha) is read by Ticket.passed, Ticket.failed, sail.py and clearance.py, so the change spans machines/ticket, codemother and cc, three tickets under RULE 1. Considered sending the lines over the bus as a separate post: the asker reads only the reply its request waits for. A tee in the gate is one component and reads only the relay b8a2 published.",
+      "hidden_assumption": "That sys.stderr is read at print time by the relay (print(..., file=sys.stderr) in ticket.py looks it up per call, so a swap is seen). That only one crossing runs at a time in the process (gate.py: one FIFO and one worker per process), so a kept line belongs to this crossing; another thread's write during the window passes through the tee unharmed, and only a line with the relay prefix is kept.",
+      "prior_art": "Grepped CairnCommons/tickets for bus.log and for reply plus STALE: 48519f4789b1 (one bus hosts every shim, why the commit runs in the bus), 7c4138f7fa33 (the deferred worker), b8a2d32421ee (the relay itself). None carries hook output into the reply.",
+      "real_collision": "None exclusive. b8a2d32421ee's outcome (the caller's stderr) is kept: the tee forwards, so bus.log still gets the line. The gate's answer keys stay; 'stale' is added."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when a gate crossing whose clear prints 'crossing records: STALE <proof> (...)' on stderr answers with that line in reply['stale'], the line still reaches the original stderr, and a crossing printing none answers stale == []. Wrong intent if the next crossing that stales a seal shows nothing in `cairn codemother cross`'s printed reply.",
+    "from_idea": "none, because born of the orchestrator's instruction (cross-session 2026-12-27 20:4x) after the measurement recorded in b8a2d32421ee's measured field (CairnCommons f71b72236): the relay's stderr lands in ~/.cairn/logs/bus.log, the bus process's fd 2, at cairn/devices/codemother/machines/clearance/gate.py's deferred worker",
+    "how": "In cairn/devices/codemother/machines/clearance/gate.py, around the ticket.passed call in the queued crossing, swap sys.stderr for a tee that forwards every write to the original stream and keeps each line starting 'crossing records: STALE'; restore it in finally. Put the kept lines, prefix stripped, in the answer as 'stale' (a list, empty when none) on the crossed and the after_crossing replies. The mouth cairn/devices/codemother/0/bin/cross already prints the whole reply as JSON, so it needs no change. A proof in the clearance machine's proofs/ patches clearance.clear to print one relay line on stderr and reads the gate's answer.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 7 (errors are loud at diagnostic surfaces): b8a2d32421ee relays the STALE line to the committing process's stderr, and at the cross that process is the bus, whose stderr is bus.log, which no surface reads; Law 3 (measured, b8a2's measured field 2026-12-27).",
+    "what": "The clearance gate's reply to a crossing carries every STALE line the crossing's records commit relayed, so `cairn codemother cross` shows the asker the seals its crossing left stale."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Measured 2026-12-27: a crossing's records commit runs in the bus process (pid 1994282, fd 2 -> ~/.cairn/logs/bus.log), so b8a2's STALE relay reaches a log, not the asker; the cross mouth prints only gate.py's reply dict."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "794cec9e21a7",
+  "skill": "intent",
+  "title": "The clearance gate's reply to a crossing carries every STALE line the crossing's records commit relayed, so `cairn codem",
+  "trace_id": "6d1bcd6ef8db",
+  "when": "2026-12-27T20:48:40.016886"
+}

@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "assumption_check": "Two assumptions stand, both read on disk. (1) b8a2's relay calls print(..., file=sys.stderr) inside commit_crossing_records (cairn/machines/ticket/ticket.py), which looks up sys.stderr at call time, so a stream swapped in around ticket.passed in gate.py sees it. (2) gate.py runs one FIFO and one worker per process (its docstring, ticket 7c4138f7fa33), so while the swap stands only this crossing commits; a write from another thread passes through the tee to the original stream and is kept only if it carries the relay prefix 'crossing records: STALE'.",
+    "builder_check": "A Haiku builder needs: (a) the place: cairn/devices/codemother/machines/clearance/gate.py, the try around `new = ticket.passed(target, ...)` near line 429; (b) the tee: a small class with write(s) that forwards to the saved stream and buffers text, splitting on newlines and keeping lines whose stripped text starts with 'crossing records: STALE', plus flush(); swap sys.stderr before the call and restore in finally; (c) the reply: add stale=[line.removeprefix('crossing records: ').strip() ...] to the crossed answer and the after_crossing answer; (d) the proof: copy the scratch-world fixture of cairn/devices/codemother/machines/clearance/proofs/test_the_gate_crosses_with_the_askers_hand.py (_asked), with recording_clear printing the relay line to sys.stderr, the outer stderr captured by contextlib.redirect_stderr; PROVES keys 1..3 under 1baf6ab62b2c; the print_teeth_main footer. The ticket carries all four.",
+    "children": "none, because the change is one call site in one component (cairn/devices/codemother/machines/clearance/gate.py) with one proof",
+    "collision_check": "b8a2d32421ee (why: the warning reaches the one crossing) is served, not changed: its stderr line still lands, and the tee only copies it. 7c4138f7fa33 (why: a crossing answers off the request thread) is kept: the tee lives on the worker, around the same call. 48519f4789b1 (one bus hosts every shim) is why the commit is in the bus; nothing here moves it. No exclusive-and-terminal collision.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Falsifier: with clearance.clear patched to print 'crossing records: STALE   x/proofs/test_x.py  (not re-run; ...)' on sys.stderr and return the next workflow, the gate's answer carries stale == ['STALE   x/proofs/test_x.py  (not re-run; ...)'] and the same line reaches the stderr that stood before the crossing; with clear printing nothing, stale == []. Horizon: the next crossing that leaves a seal stale shows it in `cairn codemother cross`'s printed reply.",
+    "gates_bound": "code-seam's gates: a red-first proof cairn/devices/codemother/machines/clearance/proofs/test_a_crossings_reply_carries_its_stale_lines.py sealed by the tester, a hollow build that reds its teeth, and feedback to origin on failure (FIXME).",
+    "missing_check": "Checked each reply path in gate.py's queued crossing: the crossed answer (answer(True, **said, workflow=new)) and the after_crossing answer (the crossing stood, then something raised) both follow a commit that may have relayed, so both carry 'stale'. The refusal before any crossing (answer(False, ...)) and the parked/queued answers run no commit, so they carry none. The FIXME path in clearance.py:1281 (refused at PROVED) also commits; it is outside this ticket's writes, and recorded here as a gap, not covered.",
+    "node_class": "code-seam",
+    "questions": "none, because the one design choice (a tee in the gate vs a changed return of cairn/machines/ticket/ticket.py commit_crossing_records) is CC's hypothesis under outline 0.6.1: a changed return touches three components (RULE 1)",
+    "task_or_ticket": "ticket",
+    "title": "a crossing's reply carries the STALE lines its records commit relayed",
+    "watchme": "none, because the recurrence is watched by the STALE line cairn/devices/tester/cli.py prints (_print_stale, ticket 420b962c6080) and relayed by ticket b8a2d32421ee; the proof is the whole of the reply's correctness",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "Measured 2026-12-27: the crossing's records commit runs in the bus process, whose stderr is ~/.cairn/logs/bus.log; b8a2's relay reaches a log nobody reads until the gate carries it in its reply."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "0d53364f2df9",
+  "skill": "sorted",
+  "title": "a crossing's reply carries the STALE lines its records commit relayed",
+  "trace_id": "e8ab83553a1c",
+  "when": "2026-12-27T20:48:58.688635"
+}
