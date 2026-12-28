@@ -1,0 +1,88 @@
+{
+  "id": "aa57c8333d97",
+  "title": "an inspect ask's 300 seconds are counted from when codemother starts it, not from when it joins her queue",
+  "owning_intention": "cairn/tools/inspect_wire/intention+why.json",
+  "intention": "An asker of codemother's inspect waits through the queue without spending its time limit, and the limit is counted from the moment she starts the judge.",
+  "why": "Codemother runs inspect asks one at a time. On 2026-12-28 a hollow's ask timed out at 300 s while she was busy with one that took 5.5 minutes, so the hollow stopped over work that had, by inference, not begun. The limit was meant to bound a judge, and it bounds the queue as well, so the busier the fleet, the more good runs it stops.",
+  "traces_to": "Outline 9.4.2.3.7.7: a gate asked while busy queues the ask, never refuses it. Law 7: a wait is not reported as a failure.",
+  "how": "After a1d22642d660, in cairn/tools/inspect_wire/inspect_wire.py, ask for a receipt (receipt: true), then read the replies to the ask's id: queued keeps waiting, started begins the 300 s, and the answer ends it. While queued, a silence longer than a bound still refuses, so a dead codemother stays loud; codemother's presence is what it checks, not a longer clock. Put the wait in one function here, and have _ask_once in cairn/tools/base/transitions.py, which today sends its own request with its own 300 s, call it.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "with a short limit, an ask that waits in the queue longer than the limit and then runs quickly is answered, through a launched codemother",
+      "writes_to": [
+        "cairn/tools/inspect_wire/inspect_wire.py",
+        "cairn/tools/inspect_wire/proofs/test_an_ask_is_not_charged_for_its_wait_in_the_queue.py",
+        "cairn/tools/inspect_wire/validations/test_an_ask_is_not_charged_for_its_wait_in_the_queue.json"
+      ],
+      "reads": [
+        "cairn/tools/inspect_wire/inspect_wire.py",
+        "cairn/tools/inspect_wire/proofs/test_ask_reaches_a_launched_codemother.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a judge that runs past the limit once started is refused by name, and an ask to a codemother who has died while it was queued is refused, not left waiting",
+      "writes_to": [
+        "cairn/tools/inspect_wire/inspect_wire.py",
+        "cairn/tools/inspect_wire/proofs/test_an_ask_is_not_charged_for_its_wait_in_the_queue.py",
+        "cairn/tools/inspect_wire/validations/test_an_ask_is_not_charged_for_its_wait_in_the_queue.json"
+      ],
+      "reads": [
+        "cairn/tools/inspect_wire/inspect_wire.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "a crossing's ask in transitions waits by the same function, and its refusals keep their types",
+      "writes_to": [
+        "cairn/tools/base/transitions.py",
+        "cairn/tools/inspect_wire/proofs/test_an_ask_is_not_charged_for_its_wait_in_the_queue.py",
+        "cairn/tools/inspect_wire/validations/test_an_ask_is_not_charged_for_its_wait_in_the_queue.json"
+      ],
+      "reads": [
+        "cairn/tools/base/transitions.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "builds after a1d22642d660 is PROVED",
+    "the 300 s limit is not raised",
+    "one function holds the wait for both callers",
+    "a dead codemother is still refused loudly"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/inspect_wire/inspect_wire.py",
+      "cairn/tools/base/transitions.py",
+      "cairn/tools/inspect_wire/proofs/test_an_ask_is_not_charged_for_its_wait_in_the_queue.py",
+      "cairn/tools/inspect_wire/validations/test_an_ask_is_not_charged_for_its_wait_in_the_queue.json"
+    ],
+    "out": [
+      "cairn/devices/codemother/shim.py (ticket a1d22642d660)",
+      "the bus's request()",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "platform": "linux",
+      "saw": "akienasus's hollow ask (195b, sent 15:36:47) timed out at 300 s while codemother served another (fcfa) for 5.5 min.",
+      "how": "reported by the orchestrator from ~/.cairn/logs/bus/0, 22:36 to 22:42Z"
+    },
+    {
+      "when": "2026-12-28",
+      "platform": "windows",
+      "saw": "ask passes timeout=300 to request; _ask_once passes INSPECT_TIMEOUT = 300.0 to its own. Neither hears anything before the answer.",
+      "how": "read cairn/tools/inspect_wire/inspect_wire.py and cairn/tools/base/transitions.py on origin/main at 5839c8074; nothing run"
+    }
+  ]
+}
