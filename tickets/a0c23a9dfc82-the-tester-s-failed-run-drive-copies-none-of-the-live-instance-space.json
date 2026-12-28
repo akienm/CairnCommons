@@ -1,0 +1,80 @@
+{
+  "id": "a0c23a9dfc82",
+  "title": "the tester's failed-run drive copies none of the live instance-space",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "cairn test --drive-a-failed-run runs its throwaway proof against the scratch instance root it is given, so it never copies the live ~/.cairn and a loaded box cannot make it look like a runner that leaves no trail.",
+  "why": "build_inspector's sieve a_run_that_fails_to_run_leaves_a_trail runs this verb with a 180 s limit at every tester crossing. On 2026-12-28 it timed out under fleet load and the sieve reported that the tester's failed run leaves no trail, which refused 7c0a7bc40e90's close. The proof it runs is killed at 2 s; the rest is set-up. A fresh process copies the live instance root twice (the pristine copy, then the swap), and seals taken the same afternoon record that copying at 184 s and 204 s. The drive reads nothing from the copy.",
+  "traces_to": "Outline 9.4.8.1 and Law 9: a red must measure the thing it names. Law 1: the copy is spent on nothing.",
+  "how": "In drive_a_failed_run (cairn/devices/tester/cli.py), have the instance seal copy <scratch>/.cairn, not the live root. isolation.py takes the root from address.ROOTS['instance'], which is Path.home()/.cairn read at import, so the smallest way is for the verb to run itself once more, with the same interpreter, under HOME=<scratch>. The instance seal stays on and gains no off switch. Measure first on Linux: time the verb as it is and read snapshot_s from the trail it writes. If the copy is not most of the time, go back to TICKETME with the number.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "on a box with bwrap, the verb run under a home whose .cairn holds a marker file never copies that marker into a pristine copy or a swap",
+      "writes_to": [
+        "cairn/devices/tester/cli.py",
+        "cairn/devices/tester/proofs/test_the_failed_run_drive_copies_no_live_instance_space.py",
+        "cairn/devices/tester/validations/test_the_failed_run_drive_copies_no_live_instance_space.json"
+      ],
+      "reads": [
+        "cairn/devices/tester/cli.py",
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the verb still prints verdict=timeout, exits 0 and leaves its trail at <scratch>/.cairn/logs/tester/0/*.TesterDevice.run_proof.json, with the instance seal still in the record",
+      "writes_to": [
+        "cairn/devices/tester/cli.py",
+        "cairn/devices/tester/proofs/test_the_failed_run_drive_copies_no_live_instance_space.py",
+        "cairn/devices/tester/validations/test_the_failed_run_drive_copies_no_live_instance_space.json"
+      ],
+      "reads": [
+        "cairn/devices/codemother/machines/build_inspector/inspector.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the instance seal stays on and run_proof gains no parameter to skip it",
+    "the sieve's 180 s limit is not raised",
+    "the verb is timed on Linux before and after, and both numbers go on the ticket",
+    "a box without bwrap reads outcome 1 as UNMEASURED, never green",
+    "a Linux box lands it: any tester commit is a suite reseal"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/cli.py",
+      "cairn/devices/tester/proofs/test_the_failed_run_drive_copies_no_live_instance_space.py",
+      "cairn/devices/tester/validations/test_the_failed_run_drive_copies_no_live_instance_space.json"
+    ],
+    "out": [
+      "cairn/devices/tester/isolation.py",
+      "cairn/devices/codemother/machines/build_inspector/inspector.py",
+      "the cost of the snapshot for ordinary proofs",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "platform": "linux",
+      "saw": "7c0a7bc40e90's PROVED close was refused: runner tester 'leaves a trail' expected >= 1, actual 0, exit 'un-runnable: TimeoutExpired ... bin/cairn test --drive-a-failed-run ... timed out after 180 seconds'.",
+      "how": "the refusal in the ticket's log.jsonl at 15:46"
+    },
+    {
+      "when": "2026-12-28",
+      "platform": "linux",
+      "saw": "snapshot_s across 417 sealed runs that copied: median 12.0 s, 90th percentile 55.8 s, 23 over 90 s, 6 over 180 s, longest 284.2 s. Two on this day: 203.6 s at 15:07 and 184.1 s at 15:12.",
+      "how": "read evidence.snapshot_s from every validations file on origin/main at 5839c8074"
+    },
+    {
+      "when": "2026-12-28",
+      "platform": "windows",
+      "saw": "The verb took 4.0, 3.3 and 3.3 s, where no copy is made.",
+      "how": "timed 3 runs in a worktree on akienlivingroom"
+    }
+  ]
+}
