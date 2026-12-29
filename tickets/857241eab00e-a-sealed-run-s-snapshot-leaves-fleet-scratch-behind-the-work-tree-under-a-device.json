@@ -1,0 +1,80 @@
+{
+  "id": "857241eab00e",
+  "title": "a sealed run's snapshot leaves fleet scratch behind, the work tree under a device's tools/scratch",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "A sealed run's instance snapshot, and the pristine it is copied from, arrive with every fleet scratch berth (devices/<device>/<instance>/tools/scratch/<n>/work under the instance root) present, empty and writable, so whatever is parked there is never copied per proof, and a write into it is still named in the run's instance writes.",
+  "why": "Measured 2026-12-29 by the orchestrator on akiendelllinux: isolation.py's pristine copies the whole ~/.cairn/devices per proof and rebuilds every 60 s with cp -a --reflink=auto, a true copy on ext4. The fleet berth ~/.cairn/devices/cc/0/tools/scratch/0/work held 5.2 GB of weather DBs, so the pristine was 6.0 GB; /proc/pressure/io full avg60 was 60.8%, the reseal process did ~1 GB/s r+w, and nvme0n1 wrote 40.3 TB in 12 days of uptime. With the DBs moved out (Akien OK'd it) the pristine is 812 MB and IO pressure ~2%. d388aa882d62 emptied devices/cc/0/scratch by exact address; the fleet berth moved to tools/scratch/0/work on 12-17 (d87f262cbb99) and was never in the list, so anything parked there comes back as a disk peg.",
+  "traces_to": "Law 1 (the wall clock and the disk are spent on proofs, not on copying what no proof reads) and Law 8 (the seal still sees every write into the emptied berth)",
+  "how": "In cairn/devices/tester/isolation.py add _is_fleet_scratch(directory): true when the directory's path relative to _INSTANCE_ROOT has parts ('devices', <d>, <i>, 'tools', 'scratch', <n>, 'work'). _snapshot_ignore returns set(names) for it, as it does for _EMPTIED, so the full copy and the pristine refresh walk (which applies the same hook) both leave the berth empty. Red-first proof cairn/devices/tester/proofs/test_a_snapshot_leaves_fleet_scratch_behind.py over a fixture root, mirroring test_a_snapshot_leaves_the_bulk_folders_behind.py.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "a snapshot of a fixture instance root carrying files under devices/cc/0/tools/scratch/0/work and devices/x/0/tools/scratch/1/work keeps each work dir as an empty writable directory, keeps tools/scratch/0 itself and every other file byte-equal, and copies a 'work' dir anywhere else whole",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_a_snapshot_leaves_fleet_scratch_behind.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_a_snapshot_leaves_the_bulk_folders_behind.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a file written into an emptied fleet berth inside a swap is named by the run's instance writes",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_snapshot_leaves_fleet_scratch_behind.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/device.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "the walk the pristine refresh uses lists no entry beneath a fleet berth",
+      "writes_to": [
+        "cairn/devices/tester/isolation.py",
+        "cairn/devices/tester/proofs/test_a_snapshot_leaves_fleet_scratch_behind.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/isolation.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the exclusion is named by what it is (the fleet scratch berth's shape), never by size",
+    "the proof builds fixture roots only and never seeds or reads the live berth",
+    "d388's _EMPTIED entries and the metrics-recorder rule are unchanged"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/isolation.py",
+      "cairn/devices/tester/proofs/test_a_snapshot_leaves_fleet_scratch_behind.py"
+    ],
+    "out": [
+      "every other component",
+      "the scratch tool's fleet_scratch_root and its 24h sweep (outline 17.21)",
+      "device.py's manifest and instance-writes are read, not written",
+      "size caps or closure-only copying (waits on d6b28bb73a08)"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-29",
+      "saw": "pristine 6.0 GB, 5.2 GB of it weather DBs in ~/.cairn/devices/cc/0/tools/scratch/0/work; IO pressure full avg60 60.8%; after moving the DBs out, 812 MB and ~2%",
+      "how": "orchestrator on akiendelllinux: du of the pristine, /proc/pressure/io, the reseal process's io counters"
+    },
+    {
+      "when": "2026-12-29",
+      "saw": "_EMPTIED (isolation.py:284) holds logs, devices/cc/0/scratch, devices/cc/0/mail, devices/inferenceproxy/0/temp and not the fleet berth; the only code naming tools/scratch/0/work is scratch.fleet_scratch_root, and its proofs use fixture homes",
+      "how": "akienasus_cc_0: sed of isolation.py, grep -rn over the cairn tree on akiendelllinux"
+    }
+  ]
+}
