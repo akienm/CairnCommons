@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: a systemd Restart=always on cairn-bus.service, or the ground loop starting the bus itself. Both are keep-alive daemons, which the lazy-init design forbids (memory launch-chain-lazy-init, told twice; outline 5.3.5.5 names the pulse as the waker). Making the existing caller wake what it calls is the smallest move.",
+      "hidden_assumption": "That ensure_bus is safe from many concurrent pulse children (one per device each beat): it must take bus.lock so only one bus starts (ticket 99258e9bbdb1 measured a lost bus.lock race). Also assumed: a bus that just self-stopped as 'stale' restarting at once on the new code is the wanted outcome, not a loop; a bus idle-stopping and being re-woken every beat would be a flap to measure.",
+      "prior_art": "Ticket 4d4ac5963fdc (a device's pulse reaches its running shim) built pulse_entry and proved D3 'a down bus is recorded as bus-down'; this changes that tooth. The trouble heartbeat-is-not-a-caller-a-stale-bus-stays-down holds CC's hypothesis that the pulse should dial through the lazy-launching client; no ticket was cast for it. Ticket 3264ef726e35 (cairn restart cycles the system) restarts by command, not by beat.",
+      "real_collision": "Lazy init (intentions-not-beside-code/I-the-command-lazy-inits-the-system.md): no collision; the beat is the caller that is always there, and the pulse is a first caller like any other. 4d4ac's D3 tooth: a real constraint change, carried in the proof with its why (corrosion, 17.11.6)."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when a proof starts with no bus at a scratch home, runs the pulse entry, and a bus is answering afterwards with the pulse delivered; a bus that cannot start leaves bus-down and exit 0. Live: after the next idle self-stop, the next beat brings the bus back within one cadence and the 23:00 pulse.json is written. Wrong intent if the bus that stops itself is meant to stay down until a human calls (Akien's lazy-init rule read as 'only a command wakes').",
+    "from_idea": "none, because it is the measured failure filed as the open trouble /home/akien/.cairn/logs/cairn/0/troubletickets/heartbeat-is-not-a-caller-a-stale-bus-stays-down.json (n=3, 2026-12-14) and measured again 2026-12-28/29 against ticket 267cdaed07d4: the bus stopped 21:19 MST and no pulse came after 21:00 MST, so the nightly sleep never ran",
+    "how": "In cairn/tools/base/pulse_entry.py, _send calls cairn.tools.bus_client.remote.ensure_bus() before exchange, so a down bus is started the way any first caller starts it (outline 5.3.5.5: the cairn command wakes the ground loop, its pulse then wakes the shims). The entry still never raises into the beat and the beat still waits on nothing (spawn_pulses launches pulse.py detached). Tooth D3 of cairn/tools/base/proofs/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.py ('a down bus is recorded as bus-down and nothing raises') changes in the same act: a down bus is started and then told, and a bus that cannot be started is recorded as bus-down and nothing raises.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 4 (a rule that matters is enforced by physics): outline 5.3.5.5 says the pulse wakes the shims, and the code says 'the ground loop does not start the bus'. CP: the system serves Akien without a human having to poke it (telos 19.2).",
+    "what": "A device's pulse that finds the bus not running starts it through the published lazy-launch client, then tells it the beat, so a bus that stopped itself is woken by the next beat instead of by the next human."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "The beat never woke a stopped bus: pulse_entry records bus-down to a DEVNULL stdout, so the 12-28 night had no pulses after 21:00 MST and no 23:00 sleep (267cdaed07d4 got no acceptance run). n=4 with the 12-14 trouble."
+    },
+    {
+      "stratum": "code",
+      "text": "The 21:19 bus stop itself was a stale self-stop after cc_0 reset house main; the stop is normal, the missing restart is the defect."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "f143e2170842",
+  "skill": "intent",
+  "title": "A device's pulse that finds the bus not running starts it through the published lazy-launch client, then tells it the be",
+  "trace_id": "f485afb31381",
+  "when": "2026-12-29T07:12:29.690543"
+}

@@ -1,0 +1,84 @@
+{
+  "id": "d576f0ef97f9",
+  "title": "a device's pulse starts a bus that is not running, then tells it the beat",
+  "owning_intention": "cairn/tools/base/intention+why.json",
+  "intention": "A device's pulse that finds the bus not running starts it through the published lazy-launch client and then tells it the beat, so a bus that stopped itself is woken by the next beat, not by the next human.",
+  "why": "Measured 2026-12-28/29 on akiendelllinux: the bus stopped itself at 21:19:27 MST (bus.log 'stale, drained'), the ground loop beat on until 06:09 (beat.json), and no cairn pulse arrived after 21:00 MST, so the nightly sleep never ran and ticket 267cdaed07d4 got no acceptance run. Measured n=3 on 2026-12-14 as the open trouble heartbeat-is-not-a-caller-a-stale-bus-stays-down (a 61-minute gap with 60 silent bus-down beats). pulse_entry.py records a down bus as bus-down to a stdout spawn_pulses sends to DEVNULL; its docstring says 'the ground loop does not start the bus'. Outline 5.3.5.5 says the cairn command wakes the ground loop and 'its pulse then wakes the shims (5.8.3.4)'.",
+  "traces_to": "Law 4 (outline 5.3.5.5 held by the code, not by a human noticing); telos 19.2 (the system serves without being poked).",
+  "how": "In cairn/tools/base/pulse_entry.py _send, call cairn.tools.bus_client.remote.ensure_bus() before exchange, so a down bus starts the way any first caller starts it; the existing _DOWN and Exception arms still catch, so a bus that cannot start is recorded bus-down and nothing raises into the beat. Update the module docstring's 'the ground loop does not start the bus' line. Tooth D3 of the pulse proof changes in the same act with a why naming this ticket; a new tooth runs two pulse entries at once at a scratch home with no bus and finds exactly one bus answering. At PROVED, retire the trouble heartbeat-is-not-a-caller-a-stale-bus-stays-down.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "at a scratch home with no bus, one pulse entry run leaves a bus answering and its output line records the instance as sent",
+      "writes_to": [
+        "cairn/tools/base/pulse_entry.py",
+        "cairn/tools/base/proofs/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.py",
+        "cairn/tools/base/validations/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.json"
+      ],
+      "reads": [
+        "cairn/tools/base/pulse_entry.py",
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a bus whose start raises leaves the instance in bus-down in the output line and the entry exits 0",
+      "writes_to": [
+        "cairn/tools/base/proofs/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.py",
+        "cairn/tools/base/validations/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.json"
+      ],
+      "reads": [
+        "cairn/tools/base/pulse_entry.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "two pulse entries started together at a scratch home with no bus leave exactly one bus process answering",
+      "writes_to": [
+        "cairn/tools/base/proofs/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.py",
+        "cairn/tools/base/validations/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.json"
+      ],
+      "reads": [
+        "cairn/tools/bus_client/remote.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the ground loop is not edited and spawn_pulses still waits on nothing (memory ground-loop-is-just-the-heartbeat)",
+    "the start goes through the published bus_client (RULE 1); no private bus is constructed",
+    "no proof touches the live bus; every tooth runs at a scratch home",
+    "D3's tooth change carries its why in the proof and passes corrosion in the same act (17.11.6)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/tools/base/pulse_entry.py",
+      "cairn/tools/base/proofs/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.py",
+      "cairn/tools/base/validations/test_a_device_pulse_tells_the_bus_and_waits_on_nothing.json"
+    ],
+    "out": [
+      "cairn/devices/cairn/machines/ground_loop/",
+      "cairn/tools/bus_client/ (read only)",
+      "the bus's idle self-stop policy",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-29",
+      "saw": "bus stop 21:19:27 MST 'stale, drained'; no cairn pulse after 21:00 MST; beat.json beating to 06:09",
+      "how": "tail ~/.cairn/logs/bus.log; ls ~/.cairn/logs/cairn/0; read ~/.cairn/devices/cairn/0/machines/sleep_cycle/pulse.json"
+    },
+    {
+      "when": "2026-12-14",
+      "saw": "61-minute bus-down gap, ground loop beating, n=3",
+      "how": "/home/akien/.cairn/logs/cairn/0/troubletickets/heartbeat-is-not-a-caller-a-stale-bus-stays-down.json"
+    }
+  ]
+}
