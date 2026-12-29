@@ -1,0 +1,32 @@
+{
+  "answers": {
+    "challenge": {
+      "back_up": "proceed",
+      "better_approach": "Considered: (i) the librarian device creates its logs folder at instance assembly; it never runs here, so nothing would create it, and RULE 1 keeps the cairn device from creating another device's folder. (ii) drop librarian from SOURCES; contradicts Akien's answer open-91f17c211689. (iii) read the folder's absence as quiet only for a device with no running process; that is a liveness read, larger than needed. The reader treating absence-under-a-present-root as a measurement is the smallest.",
+      "hidden_assumption": "That a device's chat records only ever land under log_path(device, 0) on this box's roots, so absence means no chats; and that the 30-day logs prune (log_path's docstring) can empty the folder but leaves it in place (a pruned-away folder would also read quiet, which is right: nothing within 30 days).",
+      "prior_art": "Ticket da8530deb082 (TICKETME) raises a trouble when a source is unread and leaves the decision unchanged; it measured this same librarian absence on 2026-12-15. This ticket removes the false unread at its cause; da8530 still covers a source that truly cannot be read. Ticket 4de7baf7e255 made the 23:00 clock open sleep when a source is unread, so this is not a 'never sleeps' bug, it is 'only ever sleeps on the clock'.",
+      "real_collision": "The safe direction in idle.py's docstring ('a source that cannot be read is named unread and holds sleep'): no collision, the source CAN be read and says nothing; the rule's wording is kept and its tooth narrowed to real unreadability, carried in the proof with its why (corrosion, 17.11.6). da8530: a distinction to record, not a collision."
+    },
+    "exit": "routed_forward",
+    "falsifier": "Done when the proof shows a scratch home with logs/ present and no logs/librarian/0 reading librarian as at=None, unread=None, and the quiet trigger fires after the threshold; a missing logs root still reads unread and holds sleep. Live: the next pulse.json on akiendelllinux reads the librarian source with unread null. Wrong intent if the librarian on this box logs to a different root, so the absent folder hides real chats (then the folder is the librarian's to create where it logs).",
+    "from_idea": "none, because it is measured 2026-12-28 21:00 MST at /home/akien/.cairn/devices/cairn/0/machines/sleep_cycle/pulse.json: due=false, why \"unread source(s) ['librarian'] hold sleep\", the librarian source raising FileNotFoundError on the absent /home/akien/.cairn/logs/librarian/0 (the librarian device has never logged on this box); measured before at CairnCommons/tickets/da8530deb082-an-activity-source-sleep-cannot-read-raises-a-trouble.json (2026-12-15)",
+    "how": "In cairn/devices/cairn/machines/sleep_cycle/idle.py _read_log_stamps: when log_path(device, 0, roots) is absent but its logs root (log_path's parent of the device segment) is a directory, return None (read, nothing after since); when the logs root itself is absent, or the device path exists and is not a directory, raise as today (unread). The source list (SOURCES) is unchanged: Akien's answer open-91f17c211689 names the librarian. Tooth f of cairn/devices/cairn/machines/sleep_cycle/proofs/test_idle_trigger.py, which today removes logs/librarian/0 as its unread example, changes in the same act: an absent device folder reads quiet; an unread source is shown by removing the logs root (or placing a file where the folder should be), and still holds sleep.",
+    "shape": "aside",
+    "task_or_ticket": "ticket",
+    "traces_to": "Law 3 and Law 10: an absent folder under a present root is a measurement (the device wrote nothing there, and the logs tree is the device's own address), not an unreadable source. Telos: sleep (maintenance) runs on the box's real quiet, outline 5.3.3.4.",
+    "what": "A sleep activity source whose device has never written a log folder, under a logs root that is there, reads as quiet rather than unread, so a device that has never run cannot hold the idle trigger off every night."
+  },
+  "block": "skill:intent",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "On akiendelllinux sleep can only ever start at the 23:00 clock: the librarian has never logged here, so its absent log folder reads 'unread' every pulse and the 3-hour quiet trigger is dead. CC's answer, a hypothesis: absence under a present logs root is a measurement of quiet."
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "fa26ad125c83",
+  "skill": "intent",
+  "title": "A sleep activity source whose device has never written a log folder, under a logs root that is there, reads as quiet rat",
+  "trace_id": "e62e4b0ebb91",
+  "when": "2026-12-29T07:13:27.598074"
+}

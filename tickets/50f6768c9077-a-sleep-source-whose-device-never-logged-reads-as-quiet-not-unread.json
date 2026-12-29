@@ -1,0 +1,63 @@
+{
+  "id": "50f6768c9077",
+  "title": "a sleep source whose device never logged reads as quiet, not unread",
+  "owning_intention": "cairn/devices/cairn/machines/sleep_cycle/intention+why.json",
+  "intention": "A sleep activity source whose device has never written its log folder, under a logs root that is there, reads as quiet rather than unread, so a device that has never run on this box cannot hold the idle trigger off.",
+  "why": "Measured 2026-12-28 21:00 MST at ~/.cairn/devices/cairn/0/machines/sleep_cycle/pulse.json: due=false, why \"unread source(s) ['librarian'] hold sleep\"; the librarian source raised FileNotFoundError on the absent ~/.cairn/logs/librarian/0, because the librarian device has never logged on this box. Measured the same on 2026-12-15 (ticket da8530deb082). With a source unread, sleep can only start at the 23:00 clock (ticket 4de7baf7e255), so the 3-hour quiet trigger never fires here. Akien's answer open-91f17c211689 names the librarian as a source, so the list stays; the reader is what misreads absence. CC's hypothesis (outline 0.6.1): absence under a present logs root is a measurement of quiet.",
+  "traces_to": "Law 3 and Law 10 (an absent folder at the device's own log address is a measurement); outline 5.3.3.4 (measured interaction overrides the clock).",
+  "how": "In cairn/devices/cairn/machines/sleep_cycle/idle.py _read_log_stamps: when log_path(device, 0, roots) does not exist but the logs root above the device segment is a directory, return None (read, nothing after since). When the logs root is absent, or the device path exists and is not a directory, raise as today (unread). SOURCES is not edited. Tooth f of test_idle_trigger.py changes in the same act with a why naming this ticket: its unread case removes the logs root instead of logs/librarian/0, and still holds sleep. A new tooth removes only logs/librarian/0 and finds librarian read with at None, and the quiet trigger firing past the threshold.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "with logs/ present and no logs/librarian/0, the pulse reads librarian as at None and unread None, and past the threshold the pulse is due",
+      "writes_to": [
+        "cairn/devices/cairn/machines/sleep_cycle/idle.py",
+        "cairn/devices/cairn/machines/sleep_cycle/proofs/test_idle_trigger.py",
+        "cairn/devices/cairn/machines/sleep_cycle/validations/test_idle_trigger.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/sleep_cycle/idle.py",
+        "cairn/tools/base/address.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "with the logs root absent, the librarian and web_server sources read unread and hold sleep outside the clock hour",
+      "writes_to": [
+        "cairn/devices/cairn/machines/sleep_cycle/proofs/test_idle_trigger.py",
+        "cairn/devices/cairn/machines/sleep_cycle/validations/test_idle_trigger.json"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/sleep_cycle/idle.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "SOURCES and the 23:00 clock fallback (4de7baf7e255) are unchanged",
+    "the cairn device creates no folder under another device's log address (RULE 1)",
+    "tooth f's narrowing carries its why in the proof and passes corrosion in the same act (17.11.6)"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/sleep_cycle/idle.py",
+      "cairn/devices/cairn/machines/sleep_cycle/proofs/test_idle_trigger.py",
+      "cairn/devices/cairn/machines/sleep_cycle/validations/test_idle_trigger.json"
+    ],
+    "out": [
+      "cairn/devices/librarian/",
+      "cairn/devices/cairn/device.py (ticket da8530deb082's trouble on a truly unread source)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-28",
+      "saw": "pulse.json due=false, librarian unread 'FileNotFoundError: no logs folder at /home/akien/.cairn/logs/librarian/0'",
+      "how": "cat ~/.cairn/devices/cairn/0/machines/sleep_cycle/pulse.json; ls ~/.cairn/logs/librarian"
+    }
+  ]
+}
