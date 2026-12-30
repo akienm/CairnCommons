@@ -1,0 +1,257 @@
+{
+  "id": "ee88c2126abc",
+  "title": "a request runs when its turn comes, whatever its asker's deadline, and only a reply it cannot deliver is dropped and logged",
+  "owning_intention": "cairn/devices/cairn/machines/bus/intention+why.json",
+  "intention": "A request is run when its turn comes, whatever its asker's request() deadline (outline 19.8: busy = queue, do it in turn). A request the previous bus handed over at a stop is run in turn by the next bus. Only a reply that cannot be delivered, because its client socket has closed, is dropped, with one log line naming the request id and verb. The handler is never skipped.",
+  "why": "Measured 2026-11-12: codemother ran a constrain ask under her shim lock for minutes after its asker's reach timed out at 120 s, starving every later codemother request; and a replaced bus took over unanswered asks whose envelopes still stood for delivery.",
+  "traces_to": "The bus intention (outline 5.5.3.9: a wake never takes more than 60 s) and Law 1 (work nobody is waiting for spends the resolver on nothing).",
+  "how": "Undo the given-up gate in delivery: bus.py no longer turns an envelope whose id is in _abandoned or the handed-over asks into a given-up receipt instead of calling its handler. Delivery calls the handler in turn. _abandoned keeps only its first meaning: a reply that arrives after its asker's deadline is receipted late, not errored. server.py: when the client connection has closed before the reply, the reply is dropped and logged once (id, verb); the handler is not cancelled. A handed-over ask taken over at start is queued for delivery like any other. The red-first proof cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_still_runs.py replaces cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py: one tooth per outcome on a scratch bus with a slow fixture device, counting the fixture handler's runs.",
+  "bounds": {
+    "in": [
+      "cairn/devices/cairn/machines/bus/bus.py",
+      "cairn/devices/cairn/machines/bus/server.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_still_runs.py",
+      "cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py"
+    ],
+    "out": [
+      "cairn/devices/codemother (a cooperative cancel there, if open-98ebd82e7a02 asks for one, is its own ticket)",
+      "cairn/tools/bus_client",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-11-12",
+      "saw": "home bus pid 1881010 at 100% of one core in codemother queueme -> constrain -> tester run_proof for minutes after reach timed out at 120 s; later codemother requests starved",
+      "how": "py-spy dump on akiendelllinux, relayed by the orchestrator"
+    },
+    {
+      "when": "2026-11-12",
+      "saw": "bus: took over 2 unanswered ask(s) as given up, after a replace",
+      "how": "bus log on the home box, recorded in ticket 1029d5146152's why"
+    },
+    {
+      "when": "2026-11-12",
+      "saw": "request()'s deadline adds the id to _abandoned, which receipts a late reply only; the request envelope stays in _pending for delivery",
+      "how": "read cairn/devices/cairn/machines/bus/bus.py request() and the _abandoned comment, ticket cd2d27fe3261"
+    },
+    {
+      "when": "2026-12-29",
+      "saw": "the code on main since 2026-11-13 implements the old plan: cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py runs 3/3 green and its teeth assert the handler does NOT run",
+      "how": "ran the proof on main 2026-12-29 (measurements/questions/q0271-ee88-measured.md)"
+    }
+  ],
+  "chart": {
+    "orient": {
+      "request": "ee88c2126abc: a request whose client has gone is not run, and not replayed after a restart (cairn/devices/cairn/machines/bus/bus.py, cairn/devices/cairn/machines/bus/server.py)",
+      "intent": "The bus refuses before delivery any request whose asker has gone (deadline reached, client socket closed, or handed over at a stop), receipting it bus-asker-gave-up; a handler already running is not cancelled.",
+      "scope": "cairn/devices/cairn/machines/bus/bus.py, cairn/devices/cairn/machines/bus/server.py and cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py only",
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent": "claude",
+        "scope": "claude"
+      }
+    },
+    "constrain": {
+      "constraints": [
+        {
+          "text": "Answer to open-98ebd82e7a02: refuse before delivery only; no cooperative cancel",
+          "source": "CairnCommons/questions/open-98ebd82e7a02.json",
+          "kind": "law"
+        },
+        {
+          "text": "Law 7: the record of truth says why nobody took it (bus-asker-gave-up receipt)",
+          "source": "cairn/devices/cairn/machines/bus/bus.py",
+          "kind": "law"
+        },
+        {
+          "text": "Law 8: each tooth counts what a fixture device took, with a plain mail behind the same lock taken, so a vacuous drain reds",
+          "source": "cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py",
+          "kind": "law"
+        }
+      ],
+      "bounds": {
+        "in": [
+          "cairn/devices/cairn/machines/bus/bus.py",
+          "cairn/devices/cairn/machines/bus/server.py",
+          "cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py"
+        ],
+        "out": [
+          "cairn/tools/base/shim.py (composed, not changed)",
+          "every other component"
+        ]
+      },
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "intent_ref": "floor",
+        "bounds": "claude"
+      }
+    },
+    "survey": {
+      "sought": [
+        "which path every delivery reads through",
+        "how the server can see a client gone"
+      ],
+      "holdings": [
+        {
+          "what": "_abandoned / take_over_asks / hand_over_asks",
+          "address": "cairn/devices/cairn/machines/bus/bus.py"
+        },
+        {
+          "what": "set_while_waiting, _serve_held, _holding",
+          "address": "cairn/devices/cairn/machines/bus/server.py"
+        },
+        {
+          "what": "_check_mail drains through bus.undelivered(to=device)",
+          "address": "cairn/tools/base/shim.py"
+        }
+      ],
+      "absences": [
+        {
+          "what": "a gate refusing a gone asker's request before delivery",
+          "measure": "2026-11-12: queued codemother gate requests ran after their askers left; the next bus replayed handed-over asks (idea 7306eaa10907)"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "constrain_ref": "floor",
+        "sought": "claude",
+        "holdings": "claude",
+        "absences": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "decompose": {
+      "sub_problems": [
+        {
+          "what": "the given-up gate in undelivered() and the closed-client check in the request wait",
+          "why": "a gone asker's request still runs and wedges the gate behind it",
+          "kind": "build",
+          "fills": "a gate refusing a gone asker's request before delivery",
+          "uses": [
+            "cairn/devices/cairn/machines/bus/bus.py",
+            "cairn/devices/cairn/machines/bus/server.py",
+            "cairn/tools/base/shim.py"
+          ],
+          "writes_to": [
+            "cairn/devices/cairn/machines/bus/bus.py",
+            "cairn/devices/cairn/machines/bus/server.py",
+            "cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "survey_ref": "floor",
+        "sub_problems": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "triage": {
+      "order": [
+        {
+          "what": "the given-up gate in undelivered() and the closed-client check in the request wait",
+          "why_now": "the wedge left the home bus serial behind dead requests"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "decompose_ref": "floor",
+        "order": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "hypothesize": {
+      "hypotheses": [
+        {
+          "piece": "the given-up gate in undelivered() and the closed-client check in the request wait",
+          "expect": "3 teeth green twice; bus proofs 30/30",
+          "falsifier": "a gone asker's request is taken by the device, or its receipt is not bus-asker-gave-up",
+          "instrument": "bin/cairn test cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py"
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "triage_ref": "floor",
+        "hypotheses": "claude",
+        "unknowns": "claude"
+      }
+    },
+    "validate": {
+      "criteria": [
+        {
+          "claim": "falsifier clauses 1-3 hold at the bus",
+          "instrument": "bin/cairn test cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py",
+          "timeout_s": 300,
+          "covers": [
+            "the given-up gate in undelivered() and the closed-client check in the request wait"
+          ]
+        }
+      ],
+      "unknowns": [],
+      "confidence": 0.85,
+      "provenance": {
+        "hypothesize_ref": "floor",
+        "criteria": "claude",
+        "unknowns": "claude"
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "an envelope whose asker's request() deadline passed before delivery still has its handler run once, in turn, and its late reply is receipted late, not errored",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_still_runs.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "after a restart, an ask the previous bus handed over at its stop is run once, in turn, by the next bus",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_still_runs.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 3,
+      "claim": "a request whose client socket closes before its reply still has its handler run once; the reply is dropped and exactly one log line names its request id and verb",
+      "writes_to": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/server.py",
+        "cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_still_runs.py"
+      ],
+      "reads": [
+        "cairn/devices/cairn/machines/bus/bus.py",
+        "cairn/devices/cairn/machines/bus/server.py"
+      ],
+      "after": []
+    }
+  ],
+  "constraints": [
+    "(re-plan 2026-12-29, orchestrator, after open-02717352f3f6) Outline 19.8 stands (Akien, open-a7512c680eee, 2026-12-14): a component asked for work while busy takes the ask, says it is queued, and does it in turn. A deadline can pass only because the bus was busy, so skipping the handler then is the busy refusal 19.8 forbids.",
+    "TOOTH CHANGE, DECLARED (corrosion, outline 17.11.6): this build removes cairn/devices/cairn/machines/bus/proofs/test_a_gone_clients_request_is_not_run.py and its three teeth, test_a_request_past_its_deadline_is_not_run, test_a_handed_over_ask_is_not_replayed and test_a_request_whose_socket_closed_is_not_run, because each asserts the handler does NOT run. The decision behind the change is open-02717352f3f6's answer (measurements/questions/q0271-ee88-measured.md). The build commit that removes them cites it in the same act, and the rung-4 diff names the removed file and its three teeth.",
+    "Before building, grep the consumers of the given-up receipt (cairn/tools/bus_client and every caller of request()): a caller that reads given-up as 'not run' changes meaning, and is named in the rung-4 diff.",
+    "read measurements/a-queued-verb-times-out-its-caller.jsonl before building (orchestrator 2026-12-17): a queued verb answers with an accepted/queued receipt and replies when it ends (Akien 12-14, busy = queue).",
+    "the red-first proof, one tooth per outcome, on a scratch bus with a slow fixture device."
+  ]
+}
