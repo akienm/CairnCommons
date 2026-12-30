@@ -1,0 +1,36 @@
+{
+  "answers": {
+    "assumption_check": "Load-bearing: (a) bootstrap.sh is still sourced on some path (its last line in logs/boot is 2026-12-28 10:46, so yes); (b) CAIRN_BOOT_LOG keeps meaning 'one file override' for each writer that honours it, unchanged; (c) the reported_but_unfixed probe parses lognote stamps YYYYMMDD.HHMMSS.us.pid, so floor.log lines must carry that stamp shape for the probe to count them. All three checked by reading the code 2026-12-30.",
+    "builder_check": "A builder needs: the exact migration (if [ -f ~/.cairn/logs/boot ]: mv boot boot.migrating; mkdir boot; mv boot.migrating boot/bootstrap.log); that CAIRN_BOOT_LOG overrides stay file paths; floor.log's stamp format = lognote's (time.strftime('%Y%m%d.%H%M%S') + '.%06d' microseconds + '.' + pid); the probe's DEFAULT_BOOT_LOG becomes the directory and _records reads floor.log and bootstrap.log both; stderr warning once per process, prefixed 'floor: cannot write boot log <path>: <err>'. All carried in the ticket's outcomes and constraints.",
+    "children": "none, because the cross-device half is its own ticket (recovery 5cd06deed4a7, cc 1733714b1584), each inside one device per Rule 1",
+    "collision_check": "Ticket 8610b4aa2477 (floor callable from Python) chose boot/floor.log as floor's trail \u2014 this agrees, and makes the probe follow. Ticket e179281f6eff kept superclaude's boot/superclaude.log by name \u2014 agrees. bootstrap.sh line 77 calls ~/.cairn/logs/boot 'its own namespace' \u2014 a namespace is a directory; this is the distinction made concrete, not a collision.",
+    "disposition": "cast",
+    "exit": "routed_forward",
+    "falsifier_check": "Red-first proof under a scratch HOME: with logs/boot seeded as a file, floor._log and _cairn_boot_log both land lines in boot/floor.log and boot/bootstrap.log with the old content preserved in bootstrap.log; an unwritable boot dir yields exactly one stderr line from floor; the probe reads a floor.log 'report: unfixed' record. Against today's code each tooth fails. Horizon: the next reboot of akiendelllinux leaves boot/floor.log.",
+    "gates_bound": "code-seam: proof gate (red-first proof whose PROVES names this ticket, clearance rule x; the tester seals it) + durability gate (commit+push); invariant proved + feeds back to origin on failure (Laws 3+8)",
+    "missing_check": "Migration order: whichever of bootstrap.sh or floor.py runs first on a box where logs/boot is still a file must move it to boot/bootstrap.log; both writers carry the same three-step move (rename aside, mkdir, move in) so neither depends on the other. Covered as outcome 2.",
+    "node_class": "code-seam",
+    "questions": "none, because CC's answer stands as the ticket's hypothesis (outline 0.6.1) and the measurement is the code at cairn/devices/recovery/bootstrap.sh",
+    "task_or_ticket": "ticket",
+    "title": "the boot log is one directory, and its writers and its probe agree on it",
+    "watchme": "none, because cairn/devices/recovery/probes/reported_but_unfixed_floor.py is already the standing watch on this trail and outcome 4 makes it see again",
+    "workflow": "code-seam@v2: THINKME -> [TICKETME:waiting] -> BUILDME -> PROVEME -> PROVED"
+  },
+  "block": "skill:sorted",
+  "bullets": [
+    {
+      "stratum": "code",
+      "text": "~/.cairn/logs/boot was a file (bootstrap.sh) while floor.py and superclaude.py wrote boot/<x>.log: every floor and superclaude launch log was lost silently, including the 12-30 reboot's"
+    },
+    {
+      "stratum": "code",
+      "text": "the reported_but_unfixed WATCHME has been blind since floor's Python port: it reads only the bash file and only bash stamps"
+    }
+  ],
+  "exit": "routed_forward",
+  "finding_id": "1a93b7570003",
+  "skill": "sorted",
+  "title": "the boot log is one directory, and its writers and its probe agree on it",
+  "trace_id": "41eda7a3007b",
+  "when": "2026-12-30T10:26:20.615275"
+}

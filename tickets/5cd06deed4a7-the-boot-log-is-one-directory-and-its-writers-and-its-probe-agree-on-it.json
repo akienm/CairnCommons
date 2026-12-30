@@ -1,0 +1,91 @@
+{
+  "id": "5cd06deed4a7",
+  "title": "the boot log is one directory, and its writers and its probe agree on it",
+  "owning_intention": "cairn/devices/recovery/intention+why.json",
+  "intention": "~/.cairn/logs/boot is a directory: bootstrap.sh writes boot/bootstrap.log, floor.py writes boot/floor.log in the stamp shape the reported_but_unfixed probe parses, a file left at logs/boot is migrated into boot/bootstrap.log, a floor log that cannot be written says so once on stderr, and the probe reads both files.",
+  "why": "bootstrap.sh wrote logs/boot as a FILE while floor.py (and cc's superclaude.py) wrote boot/<x>.log expecting a DIRECTORY; every write to the directory form failed silently, so the floor's trail and every superclaude launch log were lost, and the reported_but_unfixed WATCHME has read nothing from the Python floor since its port. Lived symptom: the 12-30 reboot started no session and the log that would have said why was never written.",
+  "traces_to": "Law 7 — errors are loud at diagnostic surfaces and permanent in records of truth; Law 3 — the probe cannot measure a trail it cannot read.",
+  "how": "bootstrap.sh _cairn_boot_log default -> $HOME/.cairn/logs/boot/bootstrap.log, migrating a regular file at logs/boot first; floor.py _log migrates the same way, stamps lines as lognote does, warns once on stderr; the probe's default becomes the directory and reads floor.log + bootstrap.log. Red-first proof under a scratch HOME.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "bootstrap.sh's _cairn_boot_log, with CAIRN_BOOT_LOG unset, appends to $HOME/.cairn/logs/boot/bootstrap.log; CAIRN_BOOT_LOG set still names the one file written",
+      "writes_to": [
+        "cairn/devices/recovery/bootstrap.sh",
+        "cairn/devices/recovery/proofs/test_the_boot_log_is_one_directory.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/bootstrap.sh"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "a regular file found at $HOME/.cairn/logs/boot is moved to logs/boot/bootstrap.log with its content intact, by whichever of bootstrap.sh or floor.py writes first, and the new line lands after the old content",
+      "writes_to": [
+        "cairn/devices/recovery/bootstrap.sh",
+        "cairn/devices/recovery/floor.py",
+        "cairn/devices/recovery/proofs/test_the_boot_log_is_one_directory.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/floor.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "floor.py _log writes boot/floor.log lines stamped YYYYMMDD.HHMMSS.uuuuuu.<pid> as lognote does; when the log cannot be written it prints exactly one 'floor: cannot write boot log <path>: <error>' line to stderr per process and never raises",
+      "writes_to": [
+        "cairn/devices/recovery/floor.py",
+        "cairn/devices/recovery/proofs/test_the_boot_log_is_one_directory.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/floor.py"
+      ],
+      "after": [
+        2
+      ]
+    },
+    {
+      "n": 4,
+      "claim": "reported_but_unfixed_floor's default trail is the logs/boot directory and its records come from floor.log and bootstrap.log both: a 'report: unfixed — X' line written by floor._log is counted",
+      "writes_to": [
+        "cairn/devices/recovery/probes/reported_but_unfixed_floor.py",
+        "cairn/devices/recovery/proofs/test_the_boot_log_is_one_directory.py"
+      ],
+      "reads": [
+        "cairn/devices/recovery/probes/reported_but_unfixed_floor.py"
+      ],
+      "after": [
+        3
+      ]
+    }
+  ],
+  "constraints": [
+    "CAIRN_BOOT_LOG keeps its meaning in every writer that honours it: one file path, an override, no migration applied to it",
+    "the migration is three steps and the same in bash and Python: rename logs/boot aside, mkdir logs/boot, move the renamed file to logs/boot/bootstrap.log",
+    "the proof runs under a scratch HOME and never touches ~/.cairn",
+    "a logger never takes its caller down (CP1): the warning never raises, floor's stdout stays JSON"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/recovery/bootstrap.sh",
+      "cairn/devices/recovery/floor.py",
+      "cairn/devices/recovery/probes/reported_but_unfixed_floor.py",
+      "cairn/devices/recovery/proofs/test_the_boot_log_is_one_directory.py"
+    ],
+    "out": [
+      "cairn/devices/cc (ticket 1733714b1584)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-30",
+      "saw": "~/.cairn/logs/boot on akiendelllinux is a 10548-line regular file (last line 2026-12-28 10:46, bootstrap's wire step); no boot/floor.log or boot/superclaude.log exists anywhere; the 12-30 00:01 reboot started no superclaude session and left no launch log",
+      "how": "file ~/.cairn/logs/boot; tail; grep of superclaude.py:354, floor.py:63, bootstrap.sh:92, reported_but_unfixed_floor.py:67"
+    }
+  ]
+}
