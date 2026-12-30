@@ -1,21 +1,12 @@
-# open-8b0bad35ac41, open-39bca136ae62, open-9a08d8716409 — measured
+# open-8b0bad35ac41, open-39bca136ae62, open-9a08d8716409 — on 2a208067d036's outline check (corrected)
 
-**Questions.** The outline check on 2a208067d036 (2026-12-29, outline_checks/2a208067d036-20261230T010802.json) opened three conflicts: 9.4.2.3.7.5, 9.4.2.3.7.6 and 9.4.8.1.4. Each one opens "Ticket <other id> says '...'" and quotes another ticket, never 2a208067d036.
+**Correction (2026-12-29 18:2x, CC).** An earlier version of this record called these three questions "misbound" on 2a208067d036. That was a misreading. No answer was written from it: the question door refused all three, because each was already answered.
 
-**Answer: misbound, so nothing for 2a208067d036 to answer.** Its ticket carries none of the quoted phrases. Its plan covers test_artifact_door.py running every tooth to the end on Windows, the two hook teeth on Windows, and posix results unchanged. It says nothing about resealing, writes_to widening, or the Windows python as a sealing instrument.
+**What the check actually recorded** (outline_checks/2a208067d036-20261230T010802.json):
+- `questions_opened: []`: the check opened no question on 2a208067d036.
+- `questions_already_answered`: open-8b0bad35ac41 (ticket 198c8d4a4c85), open-39bca136ae62 (ee1de970bf83), open-9a08d8716409 (8f2d0095bb43).
+- `prior_answers`: the reader judged each earlier answer `settled: True` for 2a208067d036's matching conflict (9.4.2.3.7.5, 9.4.2.3.7.6, 9.4.8.1.4). The questions quote the earlier tickets because they ARE those tickets' questions.
 
-| question | names ticket | quoted phrase | in 2a208067d036? | in the named ticket? |
-|---|---|---|---|---|
-| open-8b0bad35ac41 | 198c8d4a4c85 | "the proof reseals green" | 0 | not verbatim (paraphrase of its red-proof template; the phrase is verbatim in other red-proof tickets, e.g. 0179eb1e4d36) |
-| open-39bca136ae62 | ee1de970bf83 | "a code fix widens writes_to" | 0 | yes, verbatim |
-| open-9a08d8716409 | 8f2d0095bb43 | "the instrument it seals is the Windows python" | 0 | not verbatim (paraphrase; ticket title "a windows host proof gets a verdict path") |
+So nothing stands open against 2a208067d036 from this check, and nothing reaches Akien's questions file.
 
-## Measured (2026-12-29, CairnCommons at the time of the check)
-
-    f=tickets/2a208067d036-*.json (not .state/.log)
-    grep -c "reseals green" $f                                   -> 0
-    grep -c "widens writes_to" $f                                -> 0
-    grep -c "the instrument it seals is the Windows python" $f   -> 0
-    grep -l -F "a code fix widens writes_to" tickets/ee1de970bf83*.json -> the ticket file
-    grep -l -F "the proof reseals green" tickets/198c8d4a4c85*.json     -> none
-    grep -c -F "the instrument it seals" tickets/8f2d0095bb43*.json     -> 0
+The grep still holds: 2a208067d036's ticket carries none of the three quoted phrases (counts 0). The quotes belong to the earlier questions' own tickets.
