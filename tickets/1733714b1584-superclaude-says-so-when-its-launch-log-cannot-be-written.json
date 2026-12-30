@@ -1,0 +1,57 @@
+{
+  "id": "1733714b1584",
+  "title": "superclaude says so when its launch log cannot be written",
+  "owning_intention": "cairn/devices/cc/intention+why.json",
+  "intention": "superclaude.py's launch log, when it cannot be written, prints exactly one 'superclaude: cannot write launch log <path>: <error>' line to stderr per launch, and the launch proceeds.",
+  "why": "superclaude.py's log() swallowed every OSError; on akiendelllinux its log path was unwritable (logs/boot is a file) and no launch since has left a record or a warning, including the 12-30 reboot that started no session.",
+  "traces_to": "Law 7 — errors are loud at diagnostic surfaces.",
+  "how": "In run()'s log closure: on OSError, once per process (closure flag), emit through s['err']; never raise. Red-first proof drives run() with stub seams and CAIRN_BOOT_LOG under a regular file.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "with CAIRN_BOOT_LOG naming a path under a regular file, a launch through run() with stubbed seams writes exactly one 'superclaude: cannot write launch log' line naming the path to its err seam, however many log() calls fire",
+      "writes_to": [
+        "cairn/devices/cc/superclaude.py",
+        "cairn/devices/cc/proofs/test_superclaude_says_when_its_log_cannot_be_written.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/superclaude.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "the same launch still reaches its exec/spawn step: an unwritable log never stops the launch",
+      "writes_to": [
+        "cairn/devices/cc/proofs/test_superclaude_says_when_its_log_cannot_be_written.py"
+      ],
+      "reads": [
+        "cairn/devices/cc/superclaude.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the warning goes through the seams dict's err, never print to sys.stderr directly, so the proof captures it",
+    "the launch must always be reachable: the warning never raises"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/cc/superclaude.py",
+      "cairn/devices/cc/proofs/test_superclaude_says_when_its_log_cannot_be_written.py"
+    ],
+    "out": [
+      "cairn/devices/recovery (ticket 5cd06deed4a7)",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-30",
+      "saw": "~/.cairn/logs/boot on akiendelllinux is a 10548-line regular file (last line 2026-12-28 10:46, bootstrap's wire step); no boot/floor.log or boot/superclaude.log exists anywhere; the 12-30 00:01 reboot started no superclaude session and left no launch log",
+      "how": "file ~/.cairn/logs/boot; tail; grep of superclaude.py:354, floor.py:63, bootstrap.sh:92, reported_but_unfixed_floor.py:67"
+    }
+  ]
+}
