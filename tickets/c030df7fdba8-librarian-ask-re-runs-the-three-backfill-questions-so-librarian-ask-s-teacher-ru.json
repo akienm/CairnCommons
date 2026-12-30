@@ -3,9 +3,9 @@
   "title": "librarian ask re-runs the three backfill questions so librarian-ask's teacher runs carry provides",
   "owning_intention": "cairn/machines/learning_block/intention+why.json",
   "intention": "librarian-ask's trace at librarian/0 gains three training engine_run records, re-asked from the 2026-09-29 backfill questions through today's engine, whose candidates carry provides, so the first compile (e889b197a3f6, outcome 5) has a teacher it can learn from.",
-  "why": "Measured 2026-12-29: compile_floor over the live librarian-ask trace is refused, because 42 of 42 candidates carry no provides. All seven runs (2026-09-29) predate e889's D1, and provides cannot be recovered from name/killed_by/outcome. Outline 16.1.3 names the three backfill runs as the teacher. Orchestrator ruling 2026-12-29: cast it as its own task, measure one backfill round's inference cost first, run behind normal work.",
+  "why": "Measured 2026-12-29: compile_floor over the live librarian-ask trace is refused, because 42 of 42 candidates carry no provides. All seven runs (2026-09-29 and 2026-10-14) predate e889's D1, and provides cannot be recovered from name/killed_by/outcome. Outline 16.1.3 names the three backfill runs as the teacher. Orchestrator ruling 2026-12-29: cast it as its own task, measure one backfill round's inference cost first, run behind normal work.",
   "traces_to": "Law 1 (settled decisions become code, and the compile needs a corpus it can learn from) and Law 3 (the teacher's features are measured, not inferred).",
-  "how": "Step 1, before any run: measure the inference cost of ONE backfill round. Build loop.backfill_prompt for one of the questions and send it through the inference client the librarian loop already uses (inference_domain owns the host). Record tokens in/out and wall time, and write the number into this ticket (measured) through the artifact door. Step 2, queued behind normal work: for each question, call cairn.devices.librarian.ask.ask(question, resolve=<as ask.main builds it>, testing='e889-teacher-rerun'). Step 3: read read_trace('librarian-ask', holder='librarian/0') and confirm the three new engine_run records have input.backfills > 0 and provides on every candidate. The questions, verbatim from runs 65a6cf8211ef, 6cd8d29deab4, f9c5283d6df2: Should the librarian's answers tree ever be pruned by age? | What colour should the kitchen bus shelter be painted in springtime? | What colour is the operator bike shed?",
+  "how": "Step 1, before any run: measure the inference cost of ONE backfill round. Build loop.backfill_prompt for one of the questions and send it through the inference client the librarian loop already uses (inference_domain owns the host). Record tokens in/out and wall time, and write the number into this ticket (measured) through the artifact door. Step 2, queued behind normal work: for each question, call cairn.devices.librarian.ask.ask(question, resolve=<as ask.main builds it>), with no testing marker: these are the librarian's real records (outline 4.3.1.5.1.5.1, open-299175a9a83d). Step 3: read read_trace('librarian-ask', holder='librarian/0') and confirm the three new engine_run records have input.backfills > 0 and provides on every candidate. The questions, verbatim from runs 65a6cf8211ef, 6cd8d29deab4, f9c5283d6df2: Should the librarian's answers tree ever be pruned by age? | What colour should the kitchen bus shelter be painted in springtime? | What colour is the operator bike shed?",
   "outcomes": [
     {
       "n": 1,
@@ -18,7 +18,7 @@
     },
     {
       "n": 2,
-      "claim": "librarian/0's librarian-ask trace holds at least three new training engine_run records, one per backfill question, each with input.backfills > 0, input.testing set, and provides on every candidate",
+      "claim": "librarian/0's librarian-ask trace holds at least three new training engine_run records, one per backfill question, each with input.backfills > 0, no testing key, and provides on every candidate",
       "writes_to": [],
       "reads": [
         "cairn/devices/librarian/ask.py",
@@ -30,7 +30,7 @@
     }
   ],
   "constraints": [
-    "Testing marker on every ask (test against live, marked): the deposited nodes land in the live librarian_answers tree.",
+    "No testing marker (open-299175a9a83d, outline 4.3.1.5.1.5.1 stands): a test's writes are ignored by the system, and these runs must teach the compile, so they are the librarian's real records, not a test.",
     "Does not run on 2026-12-29: queued behind normal work (orchestrator).",
     "If a re-asked question no longer backfills (backfills=0), that is a finding for e889, not a retry: report it."
   ],
@@ -44,8 +44,13 @@
   "measured": [
     {
       "when": "2026-12-29",
-      "saw": "compile_floor('librarian-ask', holder='librarian/0') refused: 7 runs of 4 distinct input; 42 of 42 candidates carry no provides. The 3 runs with input.backfills=3 (65a6cf8211ef, 6cd8d29deab4, f9c5283d6df2) are the ones where carries_his_answer killed 5, 6 and 5 of 6",
+      "saw": "compile_floor('librarian-ask', holder='librarian/0') refused: 7 runs of 4 distinct input; 42 of 42 candidates carry no provides. The 3 runs with input.backfills=3 (one 2026-09-29, two 2026-10-14) (65a6cf8211ef, 6cd8d29deab4, f9c5283d6df2) are the ones where carries_his_answer killed 5, 6 and 5 of 6",
       "how": "read_trace over librarian/0 and compile_floor into a scratch floors_root, on main 2026-12-29"
+    },
+    {
+      "when": "2026-12-29",
+      "saw": "0 of the 7 librarian-ask trace records carry a testing key; they are real records (measurements/questions/q2991-c030-measured.md)",
+      "how": "read_trace over librarian/0; engine.py:301 records the payload verbatim, and ask.py:156 adds testing only when set"
     }
   ]
 }
