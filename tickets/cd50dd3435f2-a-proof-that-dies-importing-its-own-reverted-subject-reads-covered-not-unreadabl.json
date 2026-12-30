@@ -1,0 +1,88 @@
+{
+  "id": "cd50dd3435f2",
+  "title": "a proof that dies importing its own reverted subject reads covered, not unreadable",
+  "owning_intention": "cairn/devices/tester/intention+why.json",
+  "intention": "When a hollow reading reverts a file and a proof dies at import with an error naming that file's own module, which the proof file itself imports, the reading counts the proof's declared teeth as redded (covered) and says why; every other no-teeth outcome stays unreadable.",
+  "why": "Measured n=5 (latest 03daad62ef1b, 2026-12-29, hollow c18003c69): a builder who binds the subject at module level gets an unreadable hollow and pays a FIXME round, though reverting the subject is exactly what changed the outcome. Approval C (Akien): a failure at n>=3 becomes structure.",
+  "traces_to": "Law 1 (a settled fix re-derived five times is a defect) and Law 8 (the reading stays one a hollow build could not pass: only an import of the subject itself counts).",
+  "how": "In cairn/devices/tester/hollow.py: run_all hands back each no-teeth proof's last stderr line (it already reads ev['stderr_tail'] into why_none). A new pure function subject_import_death(last_line, proof_source, rel) -> bool is true when the line is an ImportError/ModuleNotFoundError naming rel's module (No module named '<dotted>'; cannot import name '<stem>' from '<package>'; cannot import name '<X>' from '<dotted>') AND the proof's own ast imports that module (Import or ImportFrom of <dotted>, or from <package> import <stem>). In measure()'s per-file loop, a broke proof for which it is true adds its declared teeth to redded, with a reason 'redded by import: <proof> could not import the reverted <module>', and is not filed in unran. A package __init__.py maps to its directory's dotted name.",
+  "outcomes": [
+    {
+      "n": 1,
+      "claim": "subject_import_death is true for each of the three measured spellings when the proof imports the reverted module itself, and a hollow measure over a scratch repo whose proof imports a module the build added reads that file in measured with the proof's declared teeth and a reason naming the import, not in unran and not in hollow",
+      "writes_to": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_a_proof_that_dies_importing_its_reverted_subject_reads_covered.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py",
+        "cairn/devices/tester/proofs/test_hollow.py"
+      ],
+      "after": []
+    },
+    {
+      "n": 2,
+      "claim": "subject_import_death is false, so the reading stays unreadable, for an import error naming a module other than the reverted file, for a proof that reaches the reverted module only through another module, for a timeout (returncode None) and for a crash that is not an import error",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_a_proof_that_dies_importing_its_reverted_subject_reads_covered.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/hollow.py"
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "n": 3,
+      "claim": "test_hollow's removed-not-emptied tooth keeps its distinction under the new reading: the removed added_by_build.py reads redded by import, and an emptied one would import and read as an ordinary measurement",
+      "writes_to": [
+        "cairn/devices/tester/proofs/test_hollow.py"
+      ],
+      "reads": [
+        "cairn/devices/tester/proofs/test_hollow.py"
+      ],
+      "after": [
+        1
+      ]
+    }
+  ],
+  "constraints": [
+    "the build waits for 7c0a's PROVED: hollow.py is the tester's component and one ticket per component is in flight (orchestrator 12-29)",
+    "the rewrite of test_hollow's test_a_file_absent_before_the_build_is_REMOVED_and_not_emptied changes a sealed tooth's expected reading: it is named in the rung-4 diff to the orchestrator before it lands",
+    "a timeout, a non-import crash, an import error naming another module, and a transitive-only import stay unreadable: run_all's coin-toss concern stands for every case but the subject's own import",
+    "every commit under cairn/devices/tester/ is a suite reseal: one at a time, and report every RED, TIMEOUT or STALE before PROVEME"
+  ],
+  "bounds": {
+    "in": [
+      "cairn/devices/tester/hollow.py",
+      "cairn/devices/tester/proofs/test_a_proof_that_dies_importing_its_reverted_subject_reads_covered.py",
+      "cairn/devices/tester/validations/test_a_proof_that_dies_importing_its_reverted_subject_reads_covered.json",
+      "cairn/devices/tester/proofs/test_hollow.py",
+      "cairn/devices/tester/validations/test_hollow.json"
+    ],
+    "out": [
+      "the reseal's closure gap (n=1, cast at n=2)",
+      "a proof template or a land-time lint",
+      "the PROVED gate",
+      "every other component"
+    ]
+  },
+  "measured": [
+    {
+      "when": "2026-12-29",
+      "saw": "03daad62ef1b's first hollow read unreadable: with unseen_patches.py reverted the proof printed no teeth, its last stderr line 'ImportError: cannot import name 'unseen_patches' from 'cairn.devices.codemother.machines.build_inspector''",
+      "how": "bin/cairn test --hollow 03daad62ef1b --seal (c18003c69) and the proof run under bin/cairn test --exec with the file moved aside"
+    },
+    {
+      "when": "2026-12-29",
+      "saw": "every import spelling names the module: cannot import name '<stem>' from '<pkg>', No module named '<dotted>' (three spellings), cannot import name '<X>' from '<dotted>'",
+      "how": "python3 -c over a scratch package, Python 3.14.4"
+    },
+    {
+      "when": "2026-12-29",
+      "saw": "test_hollow.py line 806 asserts added_by_build.py in unran; its fixture proof imports added_by_build directly (line 136)",
+      "how": "grep -n added_by_build cairn/devices/tester/proofs/test_hollow.py"
+    }
+  ]
+}
